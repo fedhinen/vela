@@ -19,7 +19,8 @@
             "gantt",
             "timeline",
             "kanban",
-            "journey"
+            "journey",
+            "swimlane"
           ],
           "description": "Diagram kind."
         },

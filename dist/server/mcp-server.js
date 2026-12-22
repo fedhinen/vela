@@ -993,8 +993,8 @@ function createSpecRenderer(deps) {
     portableSpec(r2, layoutRef) {
       const ref2 = layoutRef ?? r2.spec.layout;
       if (ref2 == null || !r2.resolvedLayout) return { spec: r2.spec, notes: [] };
-      const { layout: layout2, notes } = layouts.portableLayout(ref2, r2.resolvedLayout);
-      return { spec: { ...r2.spec, layout: layout2 }, notes };
+      const { layout: layout3, notes } = layouts.portableLayout(ref2, r2.resolvedLayout);
+      return { spec: { ...r2.spec, layout: layout3 }, notes };
     }
   };
 }
@@ -1749,8 +1749,8 @@ ${css}
     return deps.bundles.read(key);
   }
   __name(basePageFor, "basePageFor");
-  function saveLayout(layout2, { overwrite = false } = {}) {
-    const parsed = layoutSchema.safeParse(layout2);
+  function saveLayout(layout3, { overwrite = false } = {}) {
+    const parsed = layoutSchema.safeParse(layout3);
     if (!parsed.success) throw new Error(`Invalid layout: ${formatIssues(parsed.error)}`);
     const name = layoutName.parse(parsed.data.name);
     if (PRESETS[name]) throw new Error(`"${name}" is a preset (read-only). Save under another name with extends: "${name}".`);
@@ -1791,7 +1791,7 @@ ${css}
     if (css) theme.cssText = css;
     const branding = {};
     for (const k of ["name", "logo", "favicon"]) if (resolved.branding[k]) branding[k] = resolved.branding[k];
-    const layout2 = {
+    const layout3 = {
       name: resolved.name !== "inline" ? resolved.name : void 0,
       extends: "default",
       slots: Object.fromEntries(SLOTS.map((s) => [s, slotPayload(resolved.slots[s])])),
@@ -1799,9 +1799,9 @@ ${css}
       ...Object.keys(branding).length ? { branding } : {},
       ...resolved.shell === "app" ? { shell: "app", app: resolved.app } : {}
     };
-    if (!layout2.name || PRESETS[layout2.name]) delete layout2.name;
+    if (!layout3.name || PRESETS[layout3.name]) delete layout3.name;
     const notes = resolved.custom.length ? [`the layout uses custom components (${resolved.custom.map((c) => c.id).join(", ")}); their code is not embedded in the spec — the target machine needs them in its components folder`] : [];
-    return { layout: layout2, notes };
+    return { layout: layout3, notes };
   }
   __name(portableLayout, "portableLayout");
   function deleteLayout(name) {
@@ -1917,7 +1917,7 @@ function createSpecRendering(deps) {
     return { ref: arg, baseDir: ws.resolve("."), fromFile: false };
   }
   __name(layoutArg, "layoutArg");
-  async function renderSpecFile(specPath, { outPath, layout: layout2, writeSpec = true, autoBuild = true } = {}) {
+  async function renderSpecFile(specPath, { outPath, layout: layout3, writeSpec = true, autoBuild = true } = {}) {
     const files = new WrittenFiles(ws);
     const abs = ws.resolve(specPath);
     const spec = readJsonFile(ws, abs);
@@ -1927,7 +1927,7 @@ function createSpecRendering(deps) {
     const base = out.replace(/\.html?$/i, "");
     const jsonOut = base + ".elements.json";
     if (out === abs || jsonOut === abs) throw new Error(`render: output ${out === abs ? out : jsonOut} is the input spec; choose another --out`);
-    const { ref: ref2, baseDir, fromFile } = layoutArg(layout2);
+    const { ref: ref2, baseDir, fromFile } = layoutArg(layout3);
     const r2 = await renderSpec(spec, { layoutOverride: ref2, baseDir: fromFile ? baseDir : ws.dirname(abs), autoBuild });
     files.text(out, r2.html);
     const jsonPath = writeSidecar(files, out, r2, r2.spec.title, r2.spec.subtitle, r2.spec.direction, jsonOut);
@@ -2377,14 +2377,14 @@ function createArchitecture(deps) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(input.outputPath);
       const allServices = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
-      const layout2 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
-      const model = architectureModel(input.title, input.subtitle || "", layout2.services, layout2.connections, layout2.groups, {
-        users: layout2.users,
-        externals: layout2.externals,
-        steps: layout2.badges
+      const layout3 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
+      const model = architectureModel(input.title, input.subtitle || "", layout3.services, layout3.connections, layout3.groups, {
+        users: layout3.users,
+        externals: layout3.externals,
+        steps: layout3.badges
       });
       files.text(out, drawioFile([{ name: "Architecture", model }, ...input.pages || []]));
-      return { layout: layout2, written: files.list };
+      return { layout: layout3, written: files.list };
     },
     /** generate_diagram: manual x/y → .drawio. */
     generateDrawio(input) {
@@ -2912,20 +2912,20 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
   const stem = /* @__PURE__ */ __name((ev, i) => edge(`stem-${ev.id}`, "", `endArrow=none;html=1;strokeColor=${colorOf(ev, i)};strokeWidth=2;`, { source: `dot-${ev.id}`, target: `event-${ev.id}` }), "stem");
   const axis = /* @__PURE__ */ __name((x1, y1, x2, y2) => edge("axis", "", `endArrow=block;endFill=1;html=1;strokeColor=${LINE};strokeWidth=3;`, { sourcePoint: { x: x1, y: y1 + dy }, targetPoint: { x: x2, y: y2 + dy } }), "axis");
   if (!vertical) {
-    const CW2 = 210, SP = 128, STEM = 34;
-    const hs2 = events.map((ev) => cardH(ev, CW2));
+    const CW3 = 210, SP = 128, STEM = 34;
+    const hs2 = events.map((ev) => cardH(ev, CW3));
     const upH = Math.max(0, ...hs2.filter((_, i) => i % 2 === 0));
     const axisY = M3 + upH + STEM;
-    const W = M3 * 2 + Math.max(0, events.length - 1) * SP + CW2;
+    const W = M3 * 2 + Math.max(0, events.length - 1) * SP + CW3;
     cells.push(axis(M3 / 2, axisY, W - M3 / 2, axisY));
     events.forEach((ev, i) => {
-      const cx = M3 + CW2 / 2 + i * SP, up = i % 2 === 0;
-      cells.push(card(ev, i, cx - CW2 / 2, up ? axisY - STEM - hs2[i] : axisY + STEM, CW2, hs2[i]), dot(ev, i, cx, axisY), stem(ev, i));
+      const cx = M3 + CW3 / 2 + i * SP, up = i % 2 === 0;
+      cells.push(card(ev, i, cx - CW3 / 2, up ? axisY - STEM - hs2[i] : axisY + STEM, CW3, hs2[i]), dot(ev, i, cx, axisY), stem(ev, i));
     });
     return cells;
   }
-  const CW = 320, GAP3 = 46, TOP = 22;
-  const hs = events.map((ev) => cardH(ev, CW));
+  const CW2 = 320, GAP3 = 46, TOP = 22;
+  const hs = events.map((ev) => cardH(ev, CW2));
   const ys = [];
   events.forEach((_, i) => {
     let y = M3 + TOP;
@@ -2933,12 +2933,12 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
     if (i >= 2) y = Math.max(y, ys[i - 2] + hs[i - 2] + 18);
     ys.push(y);
   });
-  const AX = M3 + CW + GAP3;
+  const AX = M3 + CW2 + GAP3;
   const H = Math.max(M3 * 2 + 60, ...events.map((_, i) => ys[i] - TOP + hs[i] + M3));
   cells.push(axis(AX, M3 / 2, AX, H - M3 / 2));
   events.forEach((ev, i) => {
     const left = i % 2 === 0;
-    cells.push(card(ev, i, left ? AX - GAP3 - CW : AX + GAP3, ys[i] - TOP, CW, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
+    cells.push(card(ev, i, left ? AX - GAP3 - CW2 : AX + GAP3, ys[i] - TOP, CW2, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
   });
   return cells;
 }, "timelineCells");
@@ -3125,6 +3125,174 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   return cells;
 }, "journeyCells");
 
+// server/domain/typed/drawio-swimlane.ts
+var M5 = 24;
+var LH = 140;
+var CW = 192;
+var NW = 152;
+var SH = 116;
+var R = 18;
+var DW = 146;
+var FS = 14;
+var FLH = 17;
+var SS2 = 12.5;
+var SLH2 = 15;
+var DS = 12;
+function nodeGeom(s) {
+  const type = s.type || "task";
+  if (type === "start" || type === "end") return { type, hw: R, hh: R };
+  if (type === "decision") {
+    const words = String(s.label || "").split(/\s+/);
+    const lines2 = wrapText(s.label, Math.max(DW * 0.56, ...words.map((w2) => textW(w2, DS))), DS);
+    const lw = Math.max(...lines2.map((l) => textW(l, DS))) + 16;
+    const w = Math.min(CW - 14, Math.max(DW, lw / 0.62));
+    const dy = (lines2.length - 1) / 2 * SLH2 + 9;
+    const hh = Math.min(SH / 2 - 6, Math.max(44, dy / Math.max(0.2, 1 - lw / w)));
+    return { type, hw: w / 2, hh };
+  }
+  const lines = wrapText(s.label, NW - 22, FS);
+  return { type, hw: NW / 2, hh: Math.max(25, (lines.length * FLH + 20) / 2) };
+}
+__name(nodeGeom, "nodeGeom");
+function layout2(doc) {
+  const lanes = doc.lanes || [];
+  const laneIdx = new Map(lanes.map((l, i) => [l.id, i]));
+  const steps = (doc.steps || []).filter((s) => laneIdx.has(s.lane));
+  const cols = [...new Set(steps.map((s) => Number(s.col) || 0))].sort((a, b) => a - b);
+  const colIdx = new Map(cols.map((c, i) => [c, i]));
+  const cellCount = /* @__PURE__ */ new Map();
+  const nodes = steps.map((s) => {
+    const li = laneIdx.get(s.lane) ?? 0, ci = colIdx.get(Number(s.col) || 0) ?? 0;
+    const key = `${li}:${ci}`;
+    const slot = cellCount.get(key) || 0;
+    cellCount.set(key, slot + 1);
+    return { s, li, ci, slot, g: nodeGeom(s), row: 0, x: 0, y: 0 };
+  });
+  const laneSlots = lanes.map((_, li) => Math.max(1, ...nodes.filter((n) => n.li === li).map((n) => n.slot + 1)));
+  const laneTop = [];
+  const rowTop = [];
+  const rowOfLaneSlot = /* @__PURE__ */ new Map();
+  let y = M5;
+  lanes.forEach((_, li) => {
+    laneTop[li] = y;
+    for (let k = 0; k < laneSlots[li]; k++) {
+      rowOfLaneSlot.set(`${li}:${k}`, rowTop.length);
+      rowTop.push(y);
+      y += SH;
+    }
+  });
+  const H = y + M5;
+  const X0 = M5 + LH;
+  const W = X0 + Math.max(1, cols.length) * CW + M5;
+  const bx = /* @__PURE__ */ __name((c) => X0 + c * CW, "bx");
+  const occ = /* @__PURE__ */ new Set();
+  for (const n of nodes) {
+    n.row = rowOfLaneSlot.get(`${n.li}:${n.slot}`) ?? 0;
+    n.x = bx(n.ci) + CW / 2;
+    n.y = rowTop[n.row] + SH / 2;
+    occ.add(`${n.row}:${n.ci}`);
+  }
+  return { lanes, laneTop, laneSlots, nodes, byId: new Map(nodes.map((n) => [n.s.id, n])), rowTop, occ, W, H, bx };
+}
+__name(layout2, "layout");
+function route(L, a, b) {
+  const free = /* @__PURE__ */ __name((row, c0, c1) => {
+    for (let c = c0; c <= c1; c++) if (L.occ.has(`${row}:${c}`)) return false;
+    return true;
+  }, "free");
+  const right = /* @__PURE__ */ __name((n) => [n.x + n.g.hw, n.y], "right"), left = /* @__PURE__ */ __name((n) => [n.x - n.g.hw, n.y], "left");
+  const rowB = /* @__PURE__ */ __name((r2) => L.rowTop[r2] + SH, "rowB");
+  if (b.ci > a.ci) {
+    const [x1, y1] = right(a), [x22, y22] = left(b);
+    if (a.row === b.row && free(a.row, a.ci + 1, b.ci - 1)) return { kind: "straight", pts: [[x1, y1], [x22, y22]] };
+    if (a.row !== b.row && free(b.row, a.ci + 1, b.ci - 1)) return { kind: "early", v: a.ci + 1, pts: [[x1, y1], [L.bx(a.ci + 1), y1], [L.bx(a.ci + 1), y22], [x22, y22]] };
+    if (a.row !== b.row && free(a.row, a.ci + 1, b.ci - 1)) return { kind: "late", v: b.ci, pts: [[x1, y1], [L.bx(b.ci), y1], [L.bx(b.ci), y22], [x22, y22]] };
+    const hy2 = b.row > a.row ? L.rowTop[b.row] : rowB(b.row);
+    const hRow = b.row > a.row ? b.row : b.row + 1;
+    return { kind: "over", v: a.ci + 1, v2: b.ci, h: hRow, pts: [[x1, y1], [L.bx(a.ci + 1), y1], [L.bx(a.ci + 1), hy2], [L.bx(b.ci), hy2], [L.bx(b.ci), y22], [x22, y22]] };
+  }
+  if (b.ci === a.ci && a.row !== b.row) {
+    const lo = Math.min(a.row, b.row), hi = Math.max(a.row, b.row);
+    let clear = true;
+    for (let r2 = lo + 1; r2 < hi; r2++) if (L.occ.has(`${r2}:${a.ci}`)) clear = false;
+    if (clear) {
+      const down = b.row > a.row;
+      return { kind: down ? "down" : "up", pts: [[a.x, down ? a.y + a.g.hh : a.y - a.g.hh], [b.x, down ? b.y - b.g.hh : b.y + b.g.hh]] };
+    }
+  }
+  const up = b.row < a.row;
+  const sy = up ? a.y - a.g.hh : a.y + a.g.hh;
+  const hy = up ? L.rowTop[a.row] : rowB(a.row);
+  const [x2, y2] = left(b);
+  return { kind: up ? "back-up" : "back-down", v: b.ci, h: up ? a.row : a.row + 1, pts: [[a.x, sy], [a.x, hy], [L.bx(b.ci), hy], [L.bx(b.ci), y2], [x2, y2]] };
+}
+__name(route, "route");
+var PORTS = {
+  straight: "exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+  early: "exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+  late: "exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+  over: "exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+  down: "exitX=0.5;exitY=1;entryX=0.5;entryY=0;",
+  up: "exitX=0.5;exitY=0;entryX=0.5;entryY=1;",
+  "back-down": "exitX=0.5;exitY=1;entryX=0;entryY=0.5;",
+  "back-up": "exitX=0.5;exitY=0;entryX=0;entryY=0.5;"
+};
+var stepId = /* @__PURE__ */ __name((id) => `step-${id}`, "stepId");
+var swimlaneCells = /* @__PURE__ */ __name((doc, dy) => {
+  const L = layout2(doc);
+  const cells = [];
+  const laneColor = /* @__PURE__ */ __name((i) => {
+    const l = L.lanes[i];
+    return l.tone ? diagramToneColor(l.tone) : paletteColor(i);
+  }, "laneColor");
+  L.lanes.forEach((l, i) => {
+    const c = laneColor(i);
+    cells.push(vertex(`lane-${l.id}`, label(l.label), `${TEXT}swimlane;horizontal=0;startSize=${LH};fillColor=${c}24;swimlaneFillColor=${i % 2 ? BG : PANEL};strokeColor=${LINE};fontSize=14;fontStyle=1;container=1;collapsible=0;`, M5, L.laneTop[i] + dy, L.W - 2 * M5, L.laneSlots[i] * SH));
+  });
+  for (const n of L.nodes) {
+    const { g } = n, c = laneColor(n.li);
+    let style;
+    if (g.type === "start") style = `ellipse;fillColor=${diagramToneColor("success")};strokeColor=${BG};strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;fontSize=${SS2};fontStyle=1;`;
+    else if (g.type === "end") style = `ellipse;fillColor=${BG};strokeColor=${diagramToneColor("danger")};strokeWidth=4;verticalLabelPosition=bottom;verticalAlign=top;fontSize=${SS2};fontStyle=1;`;
+    else if (g.type === "decision") style = `rhombus;fillColor=${BG};strokeColor=${diagramToneColor("warn")};strokeWidth=1.8;fontSize=${DS};fontStyle=1;`;
+    else style = `rounded=1;arcSize=14;fillColor=${BG};strokeColor=${c};strokeWidth=1.8;fontSize=${FS};fontStyle=1;`;
+    cells.push(vertex(stepId(n.s.id), label(n.s.label), TEXT + style, n.x - g.hw, n.y - g.hh + dy, g.hw * 2, g.hh * 2));
+  }
+  const edges = [];
+  (doc.flows || []).forEach((f, k) => {
+    const a = L.byId.get(f.from), b = L.byId.get(f.to);
+    if (!a || !b || a === b) return;
+    edges.push({ f, k, a, b, r: route(L, a, b) });
+  });
+  const vUse = /* @__PURE__ */ new Map(), hUse = /* @__PURE__ */ new Map();
+  const push = /* @__PURE__ */ __name((m, key, e) => {
+    if (!m.has(key)) m.set(key, []);
+    m.get(key).push(e);
+  }, "push");
+  for (const e of edges) {
+    if (e.r.v != null) push(vUse, e.r.v, e);
+    if (e.r.v2 != null && e.r.v2 !== e.r.v) push(vUse, e.r.v2, e);
+    if (e.r.h != null) push(hUse, e.r.h, e);
+  }
+  const spread = /* @__PURE__ */ __name((list) => new Map(list.map((e, i) => [e, (i - (list.length - 1) / 2) * 8])), "spread");
+  for (const [c, list] of vUse) {
+    const off = spread(list), X = L.bx(c);
+    for (const e of list) e.r.pts = e.r.pts.map(([x, y]) => [Math.abs(x - X) < 0.01 ? x + (off.get(e) ?? 0) : x, y]);
+  }
+  for (const [h, list] of hUse) {
+    const off = spread(list), Y = L.rowTop[h] ?? L.H - M5;
+    for (const e of list) {
+      const pts = e.r.pts;
+      e.r.pts = pts.map(([x, y], i) => [x, i > 0 && i < pts.length - 1 && Math.abs(y - Y) < 0.01 ? y + (off.get(e) ?? 0) : y]);
+    }
+  }
+  for (const e of edges) {
+    const points = e.r.pts.slice(1, -1).map(([x, y]) => ({ x, y: y + dy }));
+    cells.push(edge(`flow-${e.k}`, label(e.f.label ?? ""), `edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;${PORTS[e.r.kind]}strokeColor=${MUTED};strokeWidth=1.5;endArrow=block;endFill=1;fontSize=11.5;fontStyle=1;fontColor=${MUTED};labelBackgroundColor=${BG};`, { source: stepId(e.a.s.id), target: stepId(e.b.s.id), points }));
+  }
+  return cells;
+}, "swimlaneCells");
+
 // server/domain/typed/drawio-typed.ts
 var GENERATORS = {
   tree: treeCells,
@@ -3132,7 +3300,8 @@ var GENERATORS = {
   gantt: ganttCells,
   timeline: timelineCells,
   kanban: kanbanCells,
-  journey: journeyCells
+  journey: journeyCells,
+  swimlane: swimlaneCells
 };
 var DRAWIO_TYPED_KINDS = Object.keys(GENERATORS);
 function generateTypedDrawio(doc) {
@@ -3447,9 +3616,9 @@ function generateTools(app) {
         includeUsers: z7.boolean().optional().default(true)
       },
       async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers }) => {
-        const { layout: layout2, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers });
+        const { layout: layout3, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers });
         return text(`Diagram saved: ${outputPath}
-Services: ${layout2.services.length} | Edges: ${connections.length} | Groups: ${layout2.groups.length} | Steps: ${layout2.badges.length}
+Services: ${layout3.services.length} | Edges: ${connections.length} | Groups: ${layout3.groups.length} | Steps: ${layout3.badges.length}
 Use export_diagram to convert to PNG.`, written);
       }
     ),
@@ -3581,8 +3750,8 @@ function builderTools(app) {
       "diagram_create",
       "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_sequence in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use auto_generate_diagram for a single-shot build.",
       { title: z10.string(), subtitle: z10.string().optional(), caption: captionSchema.optional().describe("OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas."), direction: z10.enum(["LR", "TB"]).optional(), stepZoom: z10.boolean().optional(), stepFocus: z10.boolean().optional(), startStep: z10.number().int().optional().describe("Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat."), startCardScale: z10.number().int().min(0).max(3).optional().describe("Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card."), flowDots: z10.boolean().optional().describe("Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look."), lang: z10.string().optional(), languages: z10.array(z10.string()).optional().describe("Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }."), uiStrings: z10.record(z10.string(), z10.record(z10.string(), z10.string())).optional().describe("Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language."), langLabels: z10.record(z10.string(), z10.string()).optional().describe("Toolbar switch label per language, e.g. { ja: '日本語' }."), costUrl: htmlDiagramInputSchema.shape.costUrl, costLabel: htmlDiagramInputSchema.shape.costLabel, showTitle: htmlDiagramInputSchema.shape.showTitle, layout: htmlDiagramInputSchema.shape.layout },
-      ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout2 }) => {
-        const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout2 });
+      ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout3 }) => {
+        const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout3 });
         return text(`Created ${id}. Add pieces with diagram_add_* (draftId="${id}"), then diagram_render.`);
       }
     ),

@@ -46,6 +46,14 @@ const EXPECT: Record<string, (d: Doc) => [RegExp, number][]> = {
       [/^opp-/, d.steps.reduce((a: number, s: Doc) => a + (s.opportunities?.length || 0), 0)],
     ];
   },
+  swimlane: d => {
+    const ids = new Set(d.steps.map((s: Doc) => s.id));
+    return [
+      [/^lane-/, d.lanes.length],
+      [/^step-/, d.steps.length],
+      [/^flow-/, (d.flows || []).filter((f: Doc) => ids.has(f.from) && ids.has(f.to) && f.from !== f.to).length],
+    ];
+  },
 };
 // A document each spec must reject.
 const INVALID: Record<string, Doc> = {
@@ -55,6 +63,7 @@ const INVALID: Record<string, Doc> = {
   timeline: { kind: 'timeline', events: [{ id: 'e', label: 'E' }] },
   kanban: { kind: 'kanban', columns: [{ id: 'a', label: 'A' }], cards: [{ id: 'c', column: 'ghost', title: 'C' }] },
   journey: { kind: 'journey', stages: [], steps: [] },
+  swimlane: { kind: 'swimlane', lanes: [{ id: 'l', label: 'L' }], steps: [{ id: 's', lane: 'nope', label: 'S', col: 1 }] },
 };
 
 const docsOf = (kind: string): Doc[] => {
