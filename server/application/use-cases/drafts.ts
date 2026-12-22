@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // The drafts of the staged builders, as kept in a SessionStore.
-import type { Connection, Group, Service, Step, Tab } from "#domain/schemas/architecture.ts";
+import type { Connection, Group, Service, Tab } from "#domain/schemas/architecture.ts";
 import type { FlowEdge, FlowNode, FlowType } from "#domain/schemas/flow.ts";
 import type { Participant, SeqEvent, SeqFragment, SeqGroup } from "#domain/schemas/sequence.ts";
 
@@ -13,7 +13,6 @@ export interface DiagramDraft {
   services: Service[];
   connections: Connection[];
   groups: Group[];
-  steps: Step[];
   tabs?: Tab[];
   stepZoom: boolean;
   stepFocus: boolean;

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT-0
 //
 // The staged builders: a draft lives in a SessionStore between calls
-// (create → add_* → render). Architecture drafts render through the spec path
-// (same validation and files as generate_html_diagram); sequence and flow
-// drafts through their players.
-import type { Connection, Group, Service, Step, Tab } from "#domain/schemas/architecture.ts";
+// (create → add_* → render). Architecture drafts render through the .drawio
+// auto-layout (plus a page per sequence tab); sequence and flow drafts through
+// their writers.
+import type { Connection, Group, Service, Tab } from "#domain/schemas/architecture.ts";
 import type { FlowEdge, FlowNode, FlowType } from "#domain/schemas/flow.ts";
 import type { SequenceTabBody } from "#domain/schemas/architecture.ts";
 import type { Participant, SeqEvent, SeqFragment, SeqGroup, SeqMessage, SeqNote } from "#domain/schemas/sequence.ts";
@@ -48,26 +48,18 @@ export function createBuilders(deps: AppDeps, architecture: Architecture, player
     createDiagram(o: DiagramDraftOptions): { id: string } {
       // Same key order as every earlier release (the draft becomes the spec).
       const { title, subtitle, caption, direction, stepZoom, stepFocus, ...rest } = o;
-      const id = diagrams.create({ title, subtitle: subtitle || "", caption, direction: direction || "LR", services: [], connections: [], groups: [], steps: [], stepZoom: !!stepZoom, stepFocus: !!stepFocus, ...rest });
+      const id = diagrams.create({ title, subtitle: subtitle || "", caption, direction: direction || "LR", services: [], connections: [], groups: [], stepZoom: !!stepZoom, stepFocus: !!stepFocus, ...rest });
       return { id };
     },
     getDraft,
     addServices(id: string, services: Service[]): DiagramDraft { const d = getDraft(id); d.services.push(...services); return d; },
     addConnections(id: string, connections: Connection[]): DiagramDraft { const d = getDraft(id); d.connections.push(...connections); return d; },
     addGroups(id: string, groups: Group[]): DiagramDraft { const d = getDraft(id); d.groups.push(...groups); return d; },
-    addSteps(id: string, steps: Step[]): DiagramDraft { const d = getDraft(id); d.steps.push(...steps); return d; },
     addSequenceTab(id: string, sequence: SequenceTabBody, tabLabel?: string | Record<string, string>, tabId?: string): { draft: DiagramDraft; tabId: string } {
       const d = getDraft(id);
       const tabs = archTabs(d);
       const tid = tabId || `seq${tabs.filter(t => t.kind === "sequence").length + 1}`;
       tabs.push({ id: tid, kind: "sequence", ...(tabLabel ? { label: tabLabel } : {}), sequence } as Tab);
-      return { draft: d, tabId: tid };
-    },
-    addDocTab(id: string, tab: Omit<Tab, "kind" | "sequence" | "id"> & { id?: string }): { draft: DiagramDraft; tabId: string } {
-      const d = getDraft(id);
-      const tabs = archTabs(d);
-      const tid = tab.id || `doc${tabs.filter(t => t.kind === "doc").length + 1}`;
-      tabs.push({ ...tab, id: tid, kind: "doc" } as Tab);
       return { draft: d, tabId: tid };
     },
     /** Render a draft to .drawio (the auto-layout path, plus a page per sequence tab), then discard it unless `keep`. */

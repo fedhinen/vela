@@ -26,18 +26,6 @@ beforeAll(async () => {
 });
 afterAll(async () => { await client.close(); rmSync(tmp, { recursive: true, force: true }); });
 
-describe('spec.json', () => {
-  it('is written next to the HTML by default', async () => {
-    await client.callTool({ name: 'generate_html_diagram', arguments: { ...spec, outputPath: join(tmp, 'a.html') } });
-    expect(existsSync(join(tmp, 'a.spec.json'))).toBe(true);
-  });
-  it('writeSpec:false skips it', async () => {
-    await client.callTool({ name: 'generate_html_diagram', arguments: { ...spec, outputPath: join(tmp, 'c.html'), writeSpec: false } });
-    expect(existsSync(join(tmp, 'c.spec.json'))).toBe(false);
-    expect(existsSync(join(tmp, 'c.json'))).toBe(true);
-  });
-});
-
 describe('CLI', () => {
   const env = () => ({ ...process.env, DIAGRAM_LAYOUTS_DIR: join(tmp, 'layouts') });
   it('render writes html, elements json and spec json', () => {

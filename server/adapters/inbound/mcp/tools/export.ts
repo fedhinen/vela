@@ -20,8 +20,7 @@ export function exportTools(app: Application): ToolDef[] {
         "draw.io CLI not found, so this tool can't rasterize the file.\n" +
         "Options:\n" +
         "  - Install it: https://github.com/jgraph/drawio-desktop/releases (or `brew install --cask drawio`), then retry.\n" +
-        "  - Or open the .drawio in https://app.diagrams.net and File > Export.\n" +
-        "  - For PNG, prefer generate_html_diagram and use the in-browser PNG button (no CLI needed).");
+        "  - Or open the .drawio in https://app.diagrams.net and File > Export.");
       case "failed": return failure(`Export failed: ${r.message}\nIf on a headless Linux host, install xvfb (apt-get install xvfb).`);
       case "no-output": return failure(`Export ran but no output was produced at ${outputPath}. On headless Linux, ensure xvfb is installed (apt-get install xvfb).`);
       default: return text(`Exported: ${outputPath}`, r.written);

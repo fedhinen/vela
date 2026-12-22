@@ -6,7 +6,7 @@
   "properties": {
     "name": {
       "type": "string",
-      "description": "Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/generate_html_diagram', 'openapi'. Call with 'list' to get every name."
+      "description": "Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name."
     }
   },
   "required": [

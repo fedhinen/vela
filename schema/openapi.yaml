@@ -14,7 +14,7 @@ paths:
     post:
       operationId: "auto_generate_diagram"
       summary: "Generate a fully positioned AWS architecture .drawio diagram."
-      description: "Generate a fully positioned AWS architecture .drawio diagram. Computes layout, container sizing, badge positions, and edge routing with the SAME ELK compound engine as the interactive HTML — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree."
+      description: "Generate a fully positioned AWS architecture .drawio diagram. Computes layout, container sizing, badge positions, and edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree."
       x-transport:
         - "mcp"
       requestBody:
@@ -50,31 +50,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/generate_html_diagram:
-    post:
-      operationId: "generate_html_diagram"
-      summary: "Generate an interactive animated HTML diagram with React Flow in ONE call."
-      description: "Generate an interactive animated HTML diagram with React Flow in ONE call. Nodes are draggable and clickable (detail modal), edges animate + carry label pills, optional guided walkthrough. Self-contained single HTML file. For staged assembly, use diagram_create + diagram_add_* + diagram_render instead."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/GenerateHtmlDiagramInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/validate_diagram:
     post:
       operationId: "validate_diagram"
-      summary: "Validate a diagram IR (services + connections + groups + steps) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references, group cycles,"
-      description: "Validate a diagram IR (services + connections + groups + steps) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references, group cycles, and unreachable/dangling walkthrough steps. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. The render tools (generate_html_diagram / diagram_render) run this same pass automatically; call this to lint first or in CI."
+      summary: "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references and group cycles."
+      description: "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI."
       x-transport:
         - "mcp"
       requestBody:
@@ -134,7 +114,7 @@ paths:
     post:
       operationId: "diagram_create"
       summary: "Start an incremental diagram draft."
-      description: "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_steps in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use generate_html_diagram for a single-shot build."
+      description: "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_sequence in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use auto_generate_diagram for a single-shot build."
       x-transport:
         - "mcp"
       requestBody:
@@ -154,7 +134,7 @@ paths:
     post:
       operationId: "diagram_add_services"
       summary: "Append services (nodes) to a draft."
-      description: "Append services (nodes) to a draft. Same service shape as generate_html_diagram: { id, service, shape, category, icon?, role?, parentId?, subnet?, config? }."
+      description: "Append services (nodes) to a draft. Service shape: { id, service, shape, category, icon?, role?, parentId?, subnet?, config? }."
       x-transport:
         - "mcp"
       requestBody:
@@ -174,7 +154,7 @@ paths:
     post:
       operationId: "diagram_add_connections"
       summary: "Append connections (edges) to a draft."
-      description: "Append connections (edges) to a draft. Same shape as generate_html_diagram: { id, source, target, label?, type?, dashed? }."
+      description: "Append connections (edges) to a draft. Shape: { id, source, target, label?, type?, dashed? }."
       x-transport:
         - "mcp"
       requestBody:
@@ -194,7 +174,7 @@ paths:
     post:
       operationId: "diagram_add_groups"
       summary: "Append container groups to a draft."
-      description: "Append container groups to a draft. Same shape as generate_html_diagram: { id, label, parent?, variant?, icon? }."
+      description: "Append container groups to a draft. Shape: { id, label, parent?, variant?, icon? }."
       x-transport:
         - "mcp"
       requestBody:
@@ -210,31 +190,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/diagram_add_steps:
-    post:
-      operationId: "diagram_add_steps"
-      summary: "Append guided-walkthrough beats to a draft."
-      description: "Append guided-walkthrough beats to a draft. Same step shape as generate_html_diagram (tone/color/cardSide/nodes/edges/groups/eyebrow/icon/title/body/bullets/chips/sections…)."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DiagramAddStepsInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/diagram_add_sequence:
     post:
       operationId: "diagram_add_sequence"
-      summary: "Attach an animated UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes)."
-      description: "Attach an animated UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered HTML becomes a two-tab document: Architecture + Sequence. Call once per sequence tab; pass `tabLabel` to name the tab."
+      summary: "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes)."
+      description: "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered .drawio gets one extra page per sequence: Architecture + Sequence. Call once per sequence; pass `tabLabel` to name the page."
       x-transport:
         - "mcp"
       requestBody:
@@ -243,26 +203,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/DiagramAddSequenceInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
-  /tools/diagram_add_doc_tab:
-    post:
-      operationId: "diagram_add_doc_tab"
-      summary: "Attach a prose tab (readable sections: title + body + bullets + code) to a draft — the written companion to the architecture and sequence tabs in the same self-contained file."
-      description: "Attach a prose tab (readable sections: title + body + bullets + code) to a draft — the written companion to the architecture and sequence tabs in the same self-contained file."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DiagramAddDocTabInput"
       responses:
         "200":
           description: "MCP tool result: text content (and isError on failure)."
@@ -886,8 +826,6 @@ components:
       $ref: "./tools/auto_generate_diagram.input.schema.json"
     GenerateDiagramInput:
       $ref: "./tools/generate_diagram.input.schema.json"
-    GenerateHtmlDiagramInput:
-      $ref: "./tools/generate_html_diagram.input.schema.json"
     ValidateDiagramInput:
       $ref: "./tools/validate_diagram.input.schema.json"
     ExportDiagramInput:
@@ -902,12 +840,8 @@ components:
       $ref: "./tools/diagram_add_connections.input.schema.json"
     DiagramAddGroupsInput:
       $ref: "./tools/diagram_add_groups.input.schema.json"
-    DiagramAddStepsInput:
-      $ref: "./tools/diagram_add_steps.input.schema.json"
     DiagramAddSequenceInput:
       $ref: "./tools/diagram_add_sequence.input.schema.json"
-    DiagramAddDocTabInput:
-      $ref: "./tools/diagram_add_doc_tab.input.schema.json"
     DiagramRenderInput:
       $ref: "./tools/diagram_render.input.schema.json"
     GenerateSequenceDiagramInput:

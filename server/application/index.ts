@@ -15,7 +15,7 @@ export type { AppDeps } from "#application/use-cases/deps.ts";
 export function createApplication(deps: AppDeps) {
   const rendering = createSpecRendering(deps);
   const players = createPlayers(deps);
-  const architecture = createArchitecture(deps, rendering);
+  const architecture = createArchitecture(deps);
   return {
     pkg: deps.pkg,
     rendering,

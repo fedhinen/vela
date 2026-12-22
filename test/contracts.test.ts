@@ -5,7 +5,8 @@
 // — committed schema/, what the running server announces and serves — and
 // that real specs validate against them.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from 'fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { execFileSync } from 'child_process';
 import { join, resolve, relative } from 'path';
 import { tmpdir } from 'os';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -54,7 +55,7 @@ describe('the running server serves the same contracts', () => {
     const { resources } = await client.listResources();
     const uris = resources.map(r => r.uri).sort();
     expect(uris).toEqual(schemaNames().map((n: string) => `schema://${n}`).sort());
-    for (const name of ['diagram', 'typed/er', 'layout', 'components', 'openapi', 'tools/generate_html_diagram']) {
+    for (const name of ['diagram', 'typed/er', 'layout', 'components', 'openapi', 'tools/auto_generate_diagram']) {
       const r = await client.readResource({ uri: `schema://${name}` });
       const key = name === 'openapi' ? 'openapi.yaml' : name === 'components' ? 'component-catalog.schema.json' : name.startsWith('tools/') ? `${name}.input.schema.json` : `${name}.schema.json`;
       expect((r.contents[0] as { text: string }).text, name).toBe(files[key]);
@@ -90,10 +91,11 @@ describe('specs validate against the generated schemas', () => {
       expect(r.ok, `${f}: ${JSON.stringify(r.errors)}`).toBe(f !== 'event-bus-radial.json');
     }
   });
-  it('the rich golden document and a spec.json written by the server validate (spec schema)', async () => {
+  it('the rich golden document and a spec.json written by the render CLI validate (spec schema)', () => {
     const rich = spec(join(__dirname, 'golden', 'specs', 'rich-document.json'));
     expect(validate('diagram', rich).ok).toBe(true);
-    await client.callTool({ name: 'generate_html_diagram', arguments: { ...rich, outputPath: join(tmp, 'r.html') } });
+    writeFileSync(join(tmp, 'r.json'), JSON.stringify(rich));
+    execFileSync(process.execPath, [join(ROOT, 'mcp-server.js'), 'render', join(tmp, 'r.json'), '--out', join(tmp, 'r.html')], { encoding: 'utf-8' });
     const written = JSON.parse(readFileSync(join(tmp, 'r.spec.json'), 'utf-8'));
     // No unresolvable URL by default (the $ids are identifiers, not a published location).
     expect(written.$schema).toBeUndefined();

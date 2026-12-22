@@ -118,7 +118,7 @@ export function createContracts(tools: () => readonly ToolDef[], version: string
 export function getSchemaTool(contracts: Contracts): ToolDef {
   return tool("get_schema",
     "Return one published contract of THIS running server, generated from its own definitions: a document schema (diagram, sequence, flow-workflow|dataflow|lifecycle, typed/<kind>, typed-diagram, layout, layout-ref, components, spec, and the parts under diagram/, sequence/, flow/, layout/, common/), a tool's input (tools/<tool name>), or the OpenAPI 3.1 document (openapi). The same content is served as MCP resources schema://<name>.",
-    { name: z.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/generate_html_diagram', 'openapi'. Call with 'list' to get every name.") },
+    { name: z.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
     ({ name }) => {
       if (name === "list") return text(JSON.stringify(contracts.names(), null, 2));
       try { return text(contracts.text(name)); }

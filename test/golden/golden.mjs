@@ -2,48 +2,27 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Golden snapshot of what a release produces WITHOUT any of the newer optional
-// fields: each example spec rendered through the real MCP server (stdio), and
-// the core's React components rendered server-side with fixed props. The
-// fixtures in test/golden/fixtures were captured from the commit before the
-// layout/cost work; test/golden.test.ts re-runs this against the working tree.
+// fields: every tool's input schema as the real MCP server (stdio) lists it, and
+// the core's React components rendered server-side with fixed props.
+// test/golden.test.ts re-runs this against the working tree.
 //
-//   node test/golden/golden.mjs <repoRoot> <out.json> [extra-spec.json ...]
-import { readFileSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
-import { join, basename, resolve } from 'path';
-import { tmpdir } from 'os';
+//   node test/golden/golden.mjs <repoRoot> <out.json>
+import { writeFileSync } from 'fs';
+import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 
-const archDataOf = (html) => JSON.parse(html.match(/id="arch-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
-const iconKeysOf = (html) => Object.keys(JSON.parse(html.match(/id="icon-data"[^>]*>([\s\S]*?)<\/script>/)[1])).sort();
-
-export async function renderExamples(root, extraSpecs = []) {
+/** { toolName: inputSchema } as tools/list announces them. */
+export async function toolSchemas(root) {
   const { Client } = await import(pathToFileURL(join(root, 'node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js')).href);
   const { StdioClientTransport } = await import(pathToFileURL(join(root, 'node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js')).href);
-  const transport = new StdioClientTransport({ command: process.execPath, args: [join(root, 'mcp-server.js')], cwd: root, stderr: 'ignore' });
   const client = new Client({ name: 'golden', version: '1' });
-  await client.connect(transport);
-  const tmp = mkdtempSync(join(tmpdir(), 'golden-'));
-  const out = {};
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(root, 'mcp-server.js')], cwd: root, stderr: 'ignore' }));
   try {
-    const specs = readdirSync(join(root, 'examples')).filter(f => f.endsWith('.json')).sort().map(f => [f, join(root, 'examples', f)]);
-    for (const p of extraSpecs) specs.push([basename(p), resolve(p)]);
-    for (const [name, file] of specs) {
-      const spec = JSON.parse(readFileSync(file, 'utf-8'));
-      delete spec.outputPath;
-      const outputPath = join(tmp, name.replace(/\.json$/, '.html'));
-      const res = await client.callTool({ name: 'generate_html_diagram', arguments: { ...spec, outputPath } });
-      const text = res.content.map(c => c.text).join('\n').split(tmp).join('<tmp>');
-      let html = null;
-      try { html = readFileSync(outputPath, 'utf-8'); } catch { /* the tool rejected the input */ }
-      out[name] = html ? { archData: archDataOf(html), iconKeys: iconKeysOf(html), text } : { isError: !!res.isError, text };
-    }
     const { tools } = await client.listTools();
-    out.__tools = Object.fromEntries(tools.map(t => [t.name, t.inputSchema]));
+    return Object.fromEntries(tools.map(t => [t.name, t.inputSchema]));
   } finally {
     await client.close();
-    rmSync(tmp, { recursive: true, force: true });
   }
-  return out;
 }
 
 export async function renderComponents(root) {
@@ -70,11 +49,10 @@ export async function renderComponents(root) {
   };
 }
 
-// CLI: capture the example renders (components are captured by
+// CLI: capture the tool schemas (components are captured by
 // GOLDEN_CAPTURE=1 GOLDEN_ROOT=<root> npx vitest run test/golden.test.ts).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [root, outFile, ...extra] = process.argv.slice(2);
-  const examples = await renderExamples(resolve(root), extra);
-  writeFileSync(outFile, JSON.stringify({ examples }, null, 2) + '\n');
-  console.log(`wrote ${outFile}: ${Object.keys(examples).length} specs`);
+  const [root, outFile] = process.argv.slice(2);
+  writeFileSync(outFile, JSON.stringify({ examples: { __tools: await toolSchemas(resolve(root)) } }, null, 2) + '\n');
+  console.log(`wrote ${outFile}`);
 }
