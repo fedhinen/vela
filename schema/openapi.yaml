@@ -326,26 +326,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/render_diagram_media:
-    post:
-      operationId: "render_diagram_media"
-      summary: "Rasterize an interactive diagram HTML (from generate_html_diagram / diagram_render) into publishable assets: a PNG @2x figure, an animated GIF, and/or an animated SVG."
-      description: "Rasterize an interactive diagram HTML (from generate_html_diagram / diagram_render) into publishable assets: a PNG @2x figure, an animated GIF, and/or an animated SVG. GIF has two modes: 'flow' (the dots travelling the edges, one seamless loop) and 'walkthrough' (one animated segment PER guided beat/step, concatenated into a looping tour). The SVG is vector + STILL ANIMATED (the flow-dot SMIL is preserved) — sharp at any size and tiny to serve, but many CMSs incl. the AWS Blog/WordPress BLOCK svg upload, so use SVG for your OWN site/embed and GIF for WordPress. Use this to embed a diagram where JS can't run — blog post, PDF, email, slide. Needs headless Chromium (Playwright) and, for GIF, a full ffmpeg on PATH."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RenderDiagramMediaInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/list_service_configs:
     post:
       operationId: "list_service_configs"
@@ -1310,8 +1290,6 @@ components:
       $ref: "./tools/diagram_delta.input.schema.json"
     ExportDiagramInput:
       $ref: "./tools/export_diagram.input.schema.json"
-    RenderDiagramMediaInput:
-      $ref: "./tools/render_diagram_media.input.schema.json"
     ListServiceConfigsInput:
       $ref: "./tools/list_service_configs.input.schema.json"
     ExportDiagramJsonInput:

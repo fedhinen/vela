@@ -13,7 +13,7 @@ import { mkdtempSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { tmpdir } from 'os';
 import { pathToFileURL } from 'url';
-import { importChromium } from '#adapters/outbound/rasterizer.ts';
+import { importChromium } from './support/chromium';
 
 interface Saved { filename: string; kind: 'url' | 'blob'; type: string; head: string }
 interface Calls { clipboard: string[]; urls: string[]; saved: Saved[]; env: string[] }

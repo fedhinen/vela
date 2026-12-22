@@ -57,36 +57,6 @@ export interface SessionStore<T> {
   delete(id: string): void;
 }
 
-/** Rasterizes an interactive HTML diagram into a PNG figure, an animated GIF and/or an animated SVG. */
-export interface Rasterizer {
-  render(request: RasterizeRequest): Promise<RasterizeResult>;
-}
-export interface RasterizeRequest {
-  /** Absolute paths (resolved by the Workspace). */
-  readonly htmlPath: string;
-  readonly pngPath?: string;
-  readonly gifPath?: string;
-  readonly svgPath?: string;
-  readonly mode: "flow" | "walkthrough";
-  readonly theme: "light" | "dark";
-  readonly width: number;
-  readonly height: number;
-  readonly scale: number;
-  readonly period: number;
-  readonly frames: number;
-  readonly beatDuration: number;
-  readonly beatFrames: number;
-}
-export interface RasterizeResult {
-  /** The paths written (as requested). */
-  readonly png?: string;
-  readonly gif?: string;
-  readonly svg?: string;
-  readonly mode: "flow" | "walkthrough";
-  /** walkthrough: the number of beats found in the page. */
-  readonly beats?: number;
-  readonly warnings: readonly string[];
-}
 
 /** Converts a .drawio file to PNG/SVG/PDF with the draw.io desktop application. */
 export interface DrawioExporter {

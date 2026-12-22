@@ -3169,201 +3169,9 @@ var MemorySessionStore = class {
   }
 };
 
-// server/adapters/outbound/rasterizer.ts
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, existsSync as existsSync6, rmSync as rmSync3, readdirSync as readdirSync3, writeFileSync as writeFileSync3 } from "node:fs";
-import { join as join6 } from "node:path";
-import { tmpdir, homedir as homedir3 } from "node:os";
-import { pathToFileURL } from "node:url";
-async function importChromium() {
-  const pick = /* @__PURE__ */ __name((m) => m.chromium ? { chromium: m.chromium } : m.default, "pick");
-  const name = "playwright";
-  try {
-    return pick(await import(name));
-  } catch {
-  }
-  const npxRoot = join6(homedir3(), ".npm/_npx");
-  if (existsSync6(npxRoot)) {
-    for (const d of readdirSync3(npxRoot)) {
-      const entry = join6(npxRoot, d, "node_modules/playwright/index.js");
-      if (existsSync6(entry)) return pick(await import(pathToFileURL(entry).href));
-    }
-  }
-  throw new Error("playwright not found — install it once: `npx playwright install chromium` (or add playwright as a dep).");
-}
-__name(importChromium, "importChromium");
-function findFfmpeg() {
-  for (const c of ["ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"]) {
-    try {
-      const out = execFileSync(c, ["-version"], { stdio: ["ignore", "pipe", "ignore"] }).toString();
-      if (!/playwright-build/.test(out)) return c;
-    } catch {
-    }
-  }
-  return null;
-}
-__name(findFfmpeg, "findFfmpeg");
-var UNIFORM_FLOW_SCRIPT = /* @__PURE__ */ __name((period) => `
-  (function () {
-    function apply() {
-      document.querySelectorAll('animateMotion').forEach(function (m) {
-        m.setAttribute('dur', '${period}s');
-        // restart so all dots share phase → clean loop
-        if (m.beginElement) { try { m.setAttribute('begin', '0s'); } catch (e) {} }
-      });
-    }
-    apply();
-    new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true });
-  })();
-`, "UNIFORM_FLOW_SCRIPT");
-async function waitForDiagram(page, settleMs) {
-  await page.waitForSelector(".react-flow__renderer", { timeout: 2e4 });
-  await page.waitForTimeout(settleMs);
-}
-__name(waitForDiagram, "waitForDiagram");
-async function extractAnimatedSvg(page, { pad = 40 } = {}) {
-  return page.evaluate((pad2) => {
-    const rf = document.querySelector(".react-flow");
-    const vp = document.querySelector(".react-flow__viewport");
-    if (!rf || !vp) throw new Error("react-flow viewport not found");
-    const m = new DOMMatrixReadOnly(getComputedStyle(vp).transform);
-    const nodes = Array.from(document.querySelectorAll(".react-flow__node"));
-    const rfBox = rf.getBoundingClientRect();
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const n of nodes) {
-      const r = n.getBoundingClientRect();
-      const pts = [[r.left, r.top], [r.right, r.bottom]].map(([x, y]) => {
-        const lx = x - rfBox.left, ly = y - rfBox.top;
-        return { x: (lx - m.e) / m.a, y: (ly - m.f) / m.d };
-      });
-      minX = Math.min(minX, pts[0].x);
-      minY = Math.min(minY, pts[0].y);
-      maxX = Math.max(maxX, pts[1].x);
-      maxY = Math.max(maxY, pts[1].y);
-    }
-    if (!isFinite(minX)) {
-      minX = 0;
-      minY = 0;
-      maxX = rfBox.width;
-      maxY = rfBox.height;
-    }
-    minX -= pad2;
-    minY -= pad2;
-    maxX += pad2;
-    maxY += pad2;
-    const W = Math.round(maxX - minX), H = Math.round(maxY - minY);
-    const clone = vp.cloneNode(true);
-    clone.style.transform = "";
-    const origAll = vp.querySelectorAll("*"), cloneAll = clone.querySelectorAll("*");
-    for (let i = 0; i < origAll.length; i++) {
-      const cs = getComputedStyle(origAll[i]);
-      let s = "";
-      for (const prop of Array.from(cs)) s += `${prop}:${cs.getPropertyValue(prop)};`;
-      cloneAll[i].setAttribute("style", s);
-    }
-    const xhtml = new XMLSerializer().serializeToString(clone);
-    const bg = getComputedStyle(document.body).backgroundColor || "#ffffff";
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${minX} ${minY} ${W} ${H}"><rect x="${minX}" y="${minY}" width="${W}" height="${H}" fill="${bg}"/><foreignObject x="${minX}" y="${minY}" width="${W}" height="${H}">${xhtml}</foreignObject></svg>`;
-  }, pad);
-}
-__name(extractAnimatedSvg, "extractAnimatedSvg");
-function assembleGif(ffmpeg, tmp, gifPath, fps, width) {
-  const filter = `fps=${fps},scale=${width}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`;
-  execFileSync(ffmpeg, ["-y", "-framerate", String(fps), "-i", join6(tmp, "frame-%03d.png"), "-vf", filter, "-loop", "0", gifPath], { stdio: "ignore" });
-}
-__name(assembleGif, "assembleGif");
-var ChromiumRasterizer = class {
-  static {
-    __name(this, "ChromiumRasterizer");
-  }
-  constructor({ settleMs = 1500 } = {}) {
-    this.settleMs = settleMs;
-  }
-  async render(o) {
-    const { htmlPath, pngPath, gifPath, svgPath, mode, theme, width, height, scale, period, frames, beatDuration, beatFrames } = o;
-    const warnings = [];
-    if (!existsSync6(htmlPath)) throw new Error(`html not found: ${htmlPath}`);
-    if (!pngPath && !gifPath && !svgPath) throw new Error("nothing to do: pass pngPath, gifPath and/or svgPath");
-    let ffmpeg = null;
-    if (gifPath) {
-      ffmpeg = findFfmpeg();
-      if (!ffmpeg) throw new Error("a full ffmpeg is required for GIF output (e.g. `brew install ffmpeg`). The Playwright-bundled ffmpeg is video-only.");
-    }
-    const { chromium } = await importChromium();
-    const browser = await chromium.launch();
-    const tmp = mkdtempSync(join6(tmpdir(), "diagram-shot-"));
-    try {
-      const ctx = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: width + 40, height: height + 40 } });
-      const page = await ctx.newPage();
-      await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
-      await page.goto(pathToFileURL(htmlPath).href, { waitUntil: "load" });
-      if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
-      await waitForDiagram(page, this.settleMs);
-      const canvas = await page.$(".react-flow");
-      if (!canvas) throw new Error("react-flow canvas not found");
-      const out = { warnings, mode };
-      if (pngPath) {
-        await page.addStyleTag({ content: "* { animation-play-state: paused !important; }" });
-        await canvas.screenshot({ path: pngPath });
-        await page.evaluate(() => {
-          for (const s of Array.from(document.querySelectorAll("style"))) {
-            if (s.textContent && s.textContent.includes("animation-play-state: paused")) s.remove();
-          }
-        });
-        out.png = pngPath;
-      }
-      if (gifPath || svgPath) {
-        await page.addScriptTag({ content: UNIFORM_FLOW_SCRIPT(period) });
-        await page.waitForTimeout(150);
-      }
-      if (svgPath) {
-        const svg = await extractAnimatedSvg(page);
-        writeFileSync3(svgPath, svg, "utf-8");
-        out.svg = svgPath;
-      }
-      if (!gifPath || !ffmpeg) return out;
-      if (mode === "walkthrough") {
-        const beats = await page.evaluate(() => window.__diagramStepCount || 0);
-        if (!beats) {
-          warnings.push("mode=walkthrough but the diagram has no steps — falling back to a single flow segment. Pass steps to generate_html_diagram for a per-beat tour.");
-        }
-        const segments = beats || 1;
-        const beatGap = period * 1e3 / beatFrames;
-        let f = 0;
-        for (let b = 0; b < segments; b++) {
-          if (beats) {
-            await page.evaluate((i) => window.__diagramGoToStep && window.__diagramGoToStep(i), b);
-            await page.waitForTimeout(900);
-          }
-          for (let k = 0; k < beatFrames; k++) {
-            await canvas.screenshot({ path: join6(tmp, `frame-${String(f++).padStart(3, "0")}.png`) });
-            if (k < beatFrames - 1) await page.waitForTimeout(beatGap);
-          }
-        }
-        const fps = +(beatFrames / beatDuration).toFixed(3);
-        assembleGif(ffmpeg, tmp, gifPath, fps, width);
-        out.gif = gifPath;
-        out.beats = beats;
-      } else {
-        const gap = period * 1e3 / frames;
-        for (let i = 0; i < frames; i++) {
-          await canvas.screenshot({ path: join6(tmp, `frame-${String(i).padStart(3, "0")}.png`) });
-          if (i < frames - 1) await page.waitForTimeout(gap);
-        }
-        assembleGif(ffmpeg, tmp, gifPath, +(frames / period).toFixed(3), width);
-        out.gif = gifPath;
-      }
-      return out;
-    } finally {
-      await browser.close();
-      rmSync3(tmp, { recursive: true, force: true });
-    }
-  }
-};
-
 // server/adapters/outbound/drawio.ts
-import { execFileSync as execFileSync2 } from "node:child_process";
-import { existsSync as existsSync7 } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync as existsSync6 } from "node:fs";
 var CANDIDATES = [
   "drawio",
   "/Applications/draw.io.app/Contents/MacOS/draw.io",
@@ -3384,9 +3192,9 @@ var DrawioCliExporter = class {
     for (const cmd of CANDIDATES) {
       try {
         if (cmd.includes("/")) {
-          if (existsSync7(cmd)) return cmd;
+          if (existsSync6(cmd)) return cmd;
         } else {
-          execFileSync2("which", [cmd], { stdio: "ignore" });
+          execFileSync("which", [cmd], { stdio: "ignore" });
           return cmd;
         }
       } catch {
@@ -3403,21 +3211,21 @@ var DrawioCliExporter = class {
     const drawioArgs = ["--export", "--format", String(format), "--scale", String(scale), "--output", outputPath, inputPath];
     const needsXvfb = this.platform === "linux" && !this.env.DISPLAY;
     const [bin, argv] = needsXvfb ? ["xvfb-run", ["-a", cli, ...drawioArgs]] : [cli, drawioArgs];
-    execFileSync2(bin, argv, { timeout: 6e4, stdio: "ignore" });
+    execFileSync(bin, argv, { timeout: 6e4, stdio: "ignore" });
   }
 };
 
 // server/adapters/outbound/icon-installer.ts
-import { execFileSync as execFileSync3 } from "node:child_process";
-import { readdirSync as readdirSync4 } from "node:fs";
-import { join as join7 } from "node:path";
+import { execFileSync as execFileSync2 } from "node:child_process";
+import { readdirSync as readdirSync3 } from "node:fs";
+import { join as join6 } from "node:path";
 var FetchIconsInstaller = class {
   static {
     __name(this, "FetchIconsInstaller");
   }
   constructor(icons, packageRoot) {
     this.icons = icons;
-    this.script = join7(packageRoot, "scripts", "fetch-icons.sh");
+    this.script = join6(packageRoot, "scripts", "fetch-icons.sh");
   }
   root() {
     return this.icons.root();
@@ -3427,7 +3235,7 @@ var FetchIconsInstaller = class {
   }
   count() {
     try {
-      return readdirSync4(join7(this.icons.root(), "icons")).filter((f) => /\.(png|svg)$/i.test(f)).length;
+      return readdirSync3(join6(this.icons.root(), "icons")).filter((f) => /\.(png|svg)$/i.test(f)).length;
     } catch {
       return 0;
     }
@@ -3435,7 +3243,7 @@ var FetchIconsInstaller = class {
   install({ source, dest }) {
     const args = [this.script, ...source ? [source] : [], ...dest ? ["--dest", dest] : []];
     try {
-      return execFileSync3("bash", args, { encoding: "utf-8", maxBuffer: 8 * 1024 * 1024 });
+      return execFileSync2("bash", args, { encoding: "utf-8", maxBuffer: 8 * 1024 * 1024 });
     } catch (e) {
       const err = e;
       throw new Error(`fetch-icons failed: ${err.stderr || err.message}`);
@@ -3451,9 +3259,9 @@ var FetchIconsInstaller = class {
 };
 
 // server/adapters/outbound/bundle-builder.ts
-import { existsSync as existsSync8, mkdirSync as mkdirSync3, readFileSync as readFileSync7, rmSync as rmSync4 } from "node:fs";
+import { existsSync as existsSync7, mkdirSync as mkdirSync3, readFileSync as readFileSync7, rmSync as rmSync3 } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname as dirname4, join as join8 } from "node:path";
+import { dirname as dirname4, join as join7 } from "node:path";
 
 // server/domain/shared/self-contained.ts
 var REMOTE = String.raw`(?:https?:)?\/\/`;
@@ -3514,13 +3322,13 @@ var ViteBundleBuilder = class {
     this.root = packageRoot;
   }
   defaultPagePath() {
-    return join8(this.root, "dist", "index.html");
+    return join7(this.root, "dist", "index.html");
   }
   async build({ outPath: out, registrationModule: code, force }) {
-    if (!force && existsSync8(out)) return { built: false, cached: true, path: out };
+    if (!force && existsSync7(out)) return { built: false, cached: true, path: out };
     const PKG_ROOT = this.root;
-    const standalone = join8(PKG_ROOT, "standalone");
-    if (!existsSync8(join8(standalone, "customComponents.ts"))) throw new Error("build_bundle needs the standalone/ sources, which the npm package does not ship: clone the repository and run npm install there.");
+    const standalone = join7(PKG_ROOT, "standalone");
+    if (!existsSync7(join7(standalone, "customComponents.ts"))) throw new Error("build_bundle needs the standalone/ sources, which the npm package does not ship: clone the repository and run npm install there.");
     let vite, react, tailwind, singlefile;
     try {
       vite = await devImport("vite");
@@ -3530,14 +3338,14 @@ var ViteBundleBuilder = class {
     } catch (e) {
       throw new Error(`build_bundle needs the dev dependencies (vite, @vitejs/plugin-react, @tailwindcss/vite, vite-plugin-singlefile): run npm install in a clone of the repository. (${messageOf(e)})`);
     }
-    const req = createRequire(join8(PKG_ROOT, "package.json"));
+    const req = createRequire(join7(PKG_ROOT, "package.json"));
     const pkgDir = /* @__PURE__ */ __name((p) => dirname4(req.resolve(`${p}/package.json`)), "pkgDir");
-    const target = join8(standalone, "customComponents.ts");
-    const coreDist = join8(PKG_ROOT, "packages", "diagram-core", "dist");
-    const missing = ["index", "react", "typed", "typed-react", "layout-engine"].filter((f) => !existsSync8(join8(coreDist, `${f}.js`)));
+    const target = join7(standalone, "customComponents.ts");
+    const coreDist = join7(PKG_ROOT, "packages", "diagram-core", "dist");
+    const missing = ["index", "react", "typed", "typed-react", "layout-engine"].filter((f) => !existsSync7(join7(coreDist, `${f}.js`)));
     if (missing.length) throw new Error(`build_bundle needs the built core (${missing.map((f) => `dist/${f}.js`).join(", ")} missing in packages/diagram-core): run \`npm run build:core\` in the repository first.`);
     const outDir = dirname4(out);
-    const fresh = !existsSync8(outDir);
+    const fresh = !existsSync7(outDir);
     mkdirSync3(outDir, { recursive: true });
     try {
       await vite.build({
@@ -3553,27 +3361,27 @@ var ViteBundleBuilder = class {
         }],
         resolve: {
           alias: [
-            { find: "@", replacement: join8(PKG_ROOT, "src") },
+            { find: "@", replacement: join7(PKG_ROOT, "src") },
             // Component files live outside the repo: resolve their bare imports here.
             ...["react", "react-dom", "framer-motion", "@xyflow/react"].map((p) => ({ find: new RegExp(`^${p.replace("/", "\\/")}(\\/.*)?$`), replacement: `${pkgDir(p)}$1` })),
             // …and the core's entries, to the same built files the page uses (one registry).
-            ...[["", "index"], ["/react", "react"], ["/typed", "typed"], ["/typed-react", "typed-react"], ["/layout-engine", "layout-engine"]].map(([sub, file]) => ({ find: new RegExp(`^@aws-sample-live-diagram\\/core${sub.replace("/", "\\/")}$`), replacement: join8(coreDist, `${file}.js`) }))
+            ...[["", "index"], ["/react", "react"], ["/typed", "typed"], ["/typed-react", "typed-react"], ["/layout-engine", "layout-engine"]].map(([sub, file]) => ({ find: new RegExp(`^@aws-sample-live-diagram\\/core${sub.replace("/", "\\/")}$`), replacement: join7(coreDist, `${file}.js`) }))
           ],
           dedupe: ["react", "react-dom"]
         },
         build: { outDir, emptyOutDir: true, target: "es2020", modulePreload: false }
       });
     } catch (e) {
-      if (fresh) rmSync4(outDir, { recursive: true, force: true });
+      if (fresh) rmSync3(outDir, { recursive: true, force: true });
       throw new Error(`build_bundle failed: ${messageOf(e)}`);
     }
-    if (!existsSync8(out)) {
-      if (fresh) rmSync4(outDir, { recursive: true, force: true });
+    if (!existsSync7(out)) {
+      if (fresh) rmSync3(outDir, { recursive: true, force: true });
       throw new Error(`Build finished without ${out}.`);
     }
     const hits = remoteLoads(readFileSync7(out, "utf-8"));
     if (hits.length) {
-      rmSync4(out, { force: true });
+      rmSync3(out, { force: true });
       throw new Error(`Custom components load remote resources; the page must stay self-contained (inline the asset as a data: URI or local CSS) — found: ${hits[0]}`);
     }
     return { built: true, cached: false, path: out };
@@ -5843,7 +5651,6 @@ export {
   NodePackageInfo,
   StderrLogger,
   MemorySessionStore,
-  ChromiumRasterizer,
   DrawioCliExporter,
   FetchIconsInstaller,
   ViteBundleBuilder,

@@ -55,7 +55,6 @@ export { LocalWorkspace } from "./workspace.ts";
 export { NodePackageInfo } from "./package-info.ts";
 export { StderrLogger, LOG_PREFIX } from "./logger.ts";
 export { MemorySessionStore } from "./sessions.ts";
-export { ChromiumRasterizer, importChromium } from "./rasterizer.ts";
 export { DrawioCliExporter } from "./drawio.ts";
 export { FetchIconsInstaller } from "./icon-installer.ts";
 export { ViteBundleBuilder } from "./bundle-builder.ts";

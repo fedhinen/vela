@@ -8,7 +8,7 @@ import { createApplication } from "#application/index.ts";
 import type { Application } from "#application/index.ts";
 import type { Workspace } from "#application/ports/index.ts";
 import {
-  ChromiumRasterizer, DrawioCliExporter, FetchIconsInstaller, LocalWorkspace, MemorySessionStore,
+  DrawioCliExporter, FetchIconsInstaller, LocalWorkspace, MemorySessionStore,
   NodePackageInfo, ViteBundleBuilder, nodeDomainPorts,
 } from "#adapters/outbound/index.ts";
 import type { NodeDomainPorts } from "#adapters/outbound/index.ts";
@@ -36,7 +36,6 @@ export function compose({ env }: { env: Env }): Composition {
     workspace,
     pkg,
     bundles: new ViteBundleBuilder(pkg.root),
-    rasterizer: new ChromiumRasterizer(),
     drawio: new DrawioCliExporter({ env, platform: process.platform }),
     icons,
     sessions: { diagrams: new MemorySessionStore("d"), sequences: new MemorySessionStore("s"), flows: new MemorySessionStore("f") },
