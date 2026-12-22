@@ -8,11 +8,15 @@ import { drawioFile, drawioModel, plainText, titleCell, TITLE_H } from "#domain/
 import type { TypedCells } from "./style.ts";
 import { treeCells } from "./drawio-tree.ts";
 import { layersCells } from "./drawio-layers.ts";
+import { ganttCells } from "./drawio-gantt.ts";
+import { timelineCells } from "./drawio-timeline.ts";
 
 type Generators = { [K in keyof TypedDocByKind]?: TypedCells<TypedDocByKind[K]> };
 const GENERATORS: Generators = {
   tree: treeCells,
   layers: layersCells,
+  gantt: ganttCells,
+  timeline: timelineCells,
 };
 
 /** The typed kinds that render to .drawio. */

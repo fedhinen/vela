@@ -21,11 +21,23 @@ const EXPECT: Record<string, (d: Doc) => [RegExp, number][]> = {
     [/-item-\d+$/, d.layers.reduce((a: number, l: Doc) => a + (l.items?.length || 0), 0)],
     [/^rail-/, d.sideRails?.length || 0],
   ],
+  gantt: d => {
+    const ids = new Set(d.tasks.map((t: Doc) => t.id));
+    return [
+      [/^task-(?!.*-progress$)/, d.tasks.length],
+      [/^label-/, d.tasks.length],
+      [/^sec-/, d.sections?.length || 0],
+      [/^dep-/, d.tasks.reduce((a: number, t: Doc) => a + (t.dependsOn || []).filter((p: string) => ids.has(p)).length, 0)],
+    ];
+  },
+  timeline: d => [[/^event-/, d.events.length], [/^dot-/, d.events.length], [/^stem-/, d.events.length], [/^axis$/, 1]],
 };
 // A document each spec must reject.
 const INVALID: Record<string, Doc> = {
   tree: { kind: 'tree', nodes: [] },
   layers: { kind: 'layers', layers: [{ id: 'a' }] },
+  gantt: { kind: 'gantt', tasks: [{ id: 't', label: 'T' }] },
+  timeline: { kind: 'timeline', events: [{ id: 'e', label: 'E' }] },
 };
 
 const docsOf = (kind: string): Doc[] => {

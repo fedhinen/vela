@@ -993,8 +993,8 @@ function createSpecRenderer(deps) {
     portableSpec(r2, layoutRef) {
       const ref2 = layoutRef ?? r2.spec.layout;
       if (ref2 == null || !r2.resolvedLayout) return { spec: r2.spec, notes: [] };
-      const { layout, notes } = layouts.portableLayout(ref2, r2.resolvedLayout);
-      return { spec: { ...r2.spec, layout }, notes };
+      const { layout: layout2, notes } = layouts.portableLayout(ref2, r2.resolvedLayout);
+      return { spec: { ...r2.spec, layout: layout2 }, notes };
     }
   };
 }
@@ -1749,8 +1749,8 @@ ${css}
     return deps.bundles.read(key);
   }
   __name(basePageFor, "basePageFor");
-  function saveLayout(layout, { overwrite = false } = {}) {
-    const parsed = layoutSchema.safeParse(layout);
+  function saveLayout(layout2, { overwrite = false } = {}) {
+    const parsed = layoutSchema.safeParse(layout2);
     if (!parsed.success) throw new Error(`Invalid layout: ${formatIssues(parsed.error)}`);
     const name = layoutName.parse(parsed.data.name);
     if (PRESETS[name]) throw new Error(`"${name}" is a preset (read-only). Save under another name with extends: "${name}".`);
@@ -1791,7 +1791,7 @@ ${css}
     if (css) theme.cssText = css;
     const branding = {};
     for (const k of ["name", "logo", "favicon"]) if (resolved.branding[k]) branding[k] = resolved.branding[k];
-    const layout = {
+    const layout2 = {
       name: resolved.name !== "inline" ? resolved.name : void 0,
       extends: "default",
       slots: Object.fromEntries(SLOTS.map((s) => [s, slotPayload(resolved.slots[s])])),
@@ -1799,9 +1799,9 @@ ${css}
       ...Object.keys(branding).length ? { branding } : {},
       ...resolved.shell === "app" ? { shell: "app", app: resolved.app } : {}
     };
-    if (!layout.name || PRESETS[layout.name]) delete layout.name;
+    if (!layout2.name || PRESETS[layout2.name]) delete layout2.name;
     const notes = resolved.custom.length ? [`the layout uses custom components (${resolved.custom.map((c) => c.id).join(", ")}); their code is not embedded in the spec — the target machine needs them in its components folder`] : [];
-    return { layout, notes };
+    return { layout: layout2, notes };
   }
   __name(portableLayout, "portableLayout");
   function deleteLayout(name) {
@@ -1917,7 +1917,7 @@ function createSpecRendering(deps) {
     return { ref: arg, baseDir: ws.resolve("."), fromFile: false };
   }
   __name(layoutArg, "layoutArg");
-  async function renderSpecFile(specPath, { outPath, layout, writeSpec = true, autoBuild = true } = {}) {
+  async function renderSpecFile(specPath, { outPath, layout: layout2, writeSpec = true, autoBuild = true } = {}) {
     const files = new WrittenFiles(ws);
     const abs = ws.resolve(specPath);
     const spec = readJsonFile(ws, abs);
@@ -1927,7 +1927,7 @@ function createSpecRendering(deps) {
     const base = out.replace(/\.html?$/i, "");
     const jsonOut = base + ".elements.json";
     if (out === abs || jsonOut === abs) throw new Error(`render: output ${out === abs ? out : jsonOut} is the input spec; choose another --out`);
-    const { ref: ref2, baseDir, fromFile } = layoutArg(layout);
+    const { ref: ref2, baseDir, fromFile } = layoutArg(layout2);
     const r2 = await renderSpec(spec, { layoutOverride: ref2, baseDir: fromFile ? baseDir : ws.dirname(abs), autoBuild });
     files.text(out, r2.html);
     const jsonPath = writeSidecar(files, out, r2, r2.spec.title, r2.spec.subtitle, r2.spec.direction, jsonOut);
@@ -2377,14 +2377,14 @@ function createArchitecture(deps) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(input.outputPath);
       const allServices = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
-      const layout = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
-      const model = architectureModel(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups, {
-        users: layout.users,
-        externals: layout.externals,
-        steps: layout.badges
+      const layout2 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
+      const model = architectureModel(input.title, input.subtitle || "", layout2.services, layout2.connections, layout2.groups, {
+        users: layout2.users,
+        externals: layout2.externals,
+        steps: layout2.badges
       });
       files.text(out, drawioFile([{ name: "Architecture", model }, ...input.pages || []]));
-      return { layout, written: files.list };
+      return { layout: layout2, written: files.list };
     },
     /** generate_diagram: manual x/y → .drawio. */
     generateDrawio(input) {
@@ -2508,9 +2508,12 @@ function generateSequenceDrawio(seq) {
 __name(generateSequenceDrawio, "generateSequenceDrawio");
 
 // server/domain/typed/style.ts
+var MUTED = "#5F6B7A";
 var LINE = "#C8D1DB";
 var PANEL = "#F6F8FA";
+var GRID = "#E7ECF1";
 var BG = "#FFFFFF";
+var ACCENT = "#FF9900";
 var TEXT = "html=1;whiteSpace=wrap;fontFamily=Helvetica;fontColor=#16191F;";
 
 // server/domain/typed/drawio-tree.ts
@@ -2726,10 +2729,226 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
   return cells;
 }, "layersCells");
 
+// server/domain/typed/drawio-gantt.ts
+var MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+var DAY = 864e5;
+var M2 = 24;
+var CHW = 780;
+var SEC_H = 30;
+var BAR_H = 18;
+var LS2 = 13;
+var LLH2 = 16;
+var LW = 300;
+var parse = /* @__PURE__ */ __name((s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY : null;
+}, "parse");
+var ymd = /* @__PURE__ */ __name((d) => {
+  const t = new Date(d * DAY);
+  return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()];
+}, "ymd");
+var dm = /* @__PURE__ */ __name((d) => {
+  const [, mo, da] = ymd(d);
+  return `${String(da).padStart(2, "0")}/${String(mo + 1).padStart(2, "0")}`;
+}, "dm");
+function layout(doc) {
+  const sections = doc.sections || [];
+  const secIdx = new Map(sections.map((s, i) => [s.id, i]));
+  const tasks = (doc.tasks || []).map((t, i) => {
+    const s = parse(t.start);
+    let e = t.milestone ? s : parse(t.end);
+    if (s != null && !t.milestone) e = e != null ? Math.max(e + 1, s + 1) : s + Math.max(1, Number(t.durationDays) || 1);
+    return { t, i, s, e, sec: t.section != null && secIdx.has(t.section) ? secIdx.get(t.section) : -1 };
+  });
+  const dated = tasks.filter((x) => x.s != null);
+  const today = parse(doc.today);
+  let lo = Math.min(...dated.map((x) => x.s)), hi = Math.max(...dated.map((x) => x.e));
+  if (!dated.length) {
+    lo = parse("2026-01-01");
+    hi = lo + 30;
+  }
+  if (today != null && today >= lo - 60 && today <= hi + 60) {
+    lo = Math.min(lo, today);
+    hi = Math.max(hi, today + 1);
+  }
+  const span0 = Math.max(7, hi - lo);
+  const pad = Math.max(2, Math.round(span0 * 0.025));
+  lo -= pad;
+  hi += pad;
+  const span = hi - lo;
+  const weekly = span <= 80;
+  const X0 = M2 + LW;
+  const X = /* @__PURE__ */ __name((d) => X0 + (d - lo) / span * CHW, "X");
+  const rows = [];
+  const add = /* @__PURE__ */ __name((x) => {
+    const lines = wrapText(x.t.label, LW - 78, LS2);
+    rows.push({ type: "task", x, lines, h: Math.max(36, lines.length * LLH2 + 16), y: 0 });
+  }, "add");
+  tasks.filter((x) => x.sec < 0).forEach(add);
+  sections.forEach((s, si) => {
+    rows.push({ type: "section", s, si, h: SEC_H, y: 0 });
+    tasks.filter((x) => x.sec === si).forEach(add);
+  });
+  const HDR = weekly ? 50 : 32;
+  let y = M2 + HDR;
+  for (const r2 of rows) {
+    r2.y = y;
+    y += r2.h;
+  }
+  const H = y + M2;
+  const W = X0 + CHW + M2;
+  const months = [];
+  {
+    let [yy, mm] = ymd(lo);
+    for (; ; ) {
+      const a = Date.UTC(yy, mm, 1) / DAY;
+      if (a >= hi) break;
+      const b = Date.UTC(yy, mm + 1, 1) / DAY;
+      months.push({ a, b, yy, mm });
+      mm++;
+      if (mm > 11) {
+        mm = 0;
+        yy++;
+      }
+    }
+  }
+  const monthPx = CHW * 30.4 / span;
+  const years = [];
+  if (monthPx < 34) {
+    const [y0] = ymd(lo), [y1] = ymd(hi);
+    for (let yy = y0; yy <= y1; yy++) years.push({ a: Date.UTC(yy, 0, 1) / DAY, b: Date.UTC(yy + 1, 0, 1) / DAY, yy });
+  }
+  const weeks = [];
+  if (weekly) {
+    let d = Math.ceil(lo);
+    while ((d % 7 + 7 + 4) % 7 !== 1) d++;
+    for (; d < hi; d += 7) weeks.push(d);
+  }
+  const rowOf = new Map(rows.filter((r2) => r2.type === "task").map((r2) => [r2.x.t.id, r2]));
+  return { rows, rowOf, W, H, HDR, X, X0, lo, hi, months, years, weeks, today, weekly };
+}
+__name(layout, "layout");
+var MUTED_TEXT = `${TEXT}text;fontColor=${MUTED};fontSize=13;fontStyle=1;align=center;verticalAlign=middle;`;
+var rule = /* @__PURE__ */ __name((color) => `fillColor=${color};strokeColor=none;`, "rule");
+var ganttCells = /* @__PURE__ */ __name((doc, dy) => {
+  const L = layout(doc);
+  const cells = [];
+  const clampX = /* @__PURE__ */ __name((v) => Math.max(L.X0, Math.min(L.X0 + CHW, v)), "clampX");
+  const top = M2 + dy, chartTop = M2 + L.HDR + dy, chartBot = L.H - M2 + dy;
+  const colorOf = /* @__PURE__ */ __name((x) => x.t.tone ? diagramToneColor(x.t.tone) : x.sec >= 0 ? paletteColor(x.sec) : diagramToneColor("accent"), "colorOf");
+  for (const r2 of L.rows) if (r2.type === "section")
+    cells.push(vertex(`sec-${r2.s.id}`, label(r2.s.label), `${TEXT}${rule(PANEL)}align=left;verticalAlign=middle;spacingLeft=14;fontSize=13.5;fontStyle=1;`, M2, r2.y + dy, L.W - M2 * 2, r2.h));
+  for (const d of L.weeks) cells.push(vertex(`grid-w-${d}`, "", rule(GRID), L.X(d), chartTop, 1, chartBot - chartTop));
+  for (const m of L.months) if (m.a > L.lo) cells.push(vertex(`grid-m-${m.a}`, "", rule(L.years.length && m.mm !== 0 ? GRID : LINE), L.X(m.a), top, 1, chartBot - top));
+  cells.push(vertex("axis-x", "", rule(LINE), L.X0, chartTop, CHW, 1), vertex("axis-y", "", rule(LINE), L.X0, top, 1, chartBot - top));
+  if (L.years.length) for (const yv of L.years) {
+    const a = clampX(L.X(yv.a)), b = clampX(L.X(yv.b));
+    if (b - a > 40) cells.push(vertex(`hdr-y-${yv.yy}`, String(yv.yy), MUTED_TEXT, a, top, b - a, 28));
+  }
+  else for (const m of L.months) {
+    const a = clampX(L.X(m.a)), b = clampX(L.X(m.b)), w = b - a;
+    const lab = w >= 62 ? `${MES[m.mm]} ${m.yy}` : w >= 30 ? MES[m.mm] : "";
+    if (lab) cells.push(vertex(`hdr-m-${m.a}`, lab, MUTED_TEXT, a, top, w, 28));
+  }
+  if (L.weekly) {
+    for (const d of L.weeks) if (L.X(d) + 30 < L.X0 + CHW) cells.push(vertex(`hdr-w-${d}`, dm(d), `${TEXT}text;fontColor=${MUTED};fontSize=11;align=left;verticalAlign=middle;`, L.X(d) + 2, top + 30, 40, 18));
+  }
+  if (L.today != null && L.today >= L.lo && L.today <= L.hi) {
+    const tx = L.X(L.today);
+    cells.push(vertex("today", "", `line;direction=south;dashed=1;dashPattern=5 4;strokeColor=${ACCENT};strokeWidth=1.6;`, tx - 1, chartTop, 2, chartBot - chartTop));
+    cells.push(vertex("today-label", "hoje", `${TEXT}rounded=1;arcSize=50;fillColor=${ACCENT};strokeColor=none;fontColor=#FFFFFF;fontSize=11;fontStyle=1;`, tx - 22, chartBot + 2, 44, 18));
+  }
+  for (const r2 of L.rows) {
+    if (r2.type !== "task") continue;
+    const { x } = r2, c = colorOf(x), cy = r2.y + r2.h / 2 + dy, id = x.t.id;
+    cells.push(vertex(`row-${id}`, "", rule(GRID), M2, r2.y + r2.h + dy, L.W - M2 * 2, 1));
+    cells.push(vertex(`label-${id}`, label(x.t.label), `${TEXT}text;align=left;verticalAlign=middle;fontSize=${LS2};${x.t.milestone ? "fontStyle=1;" : ""}`, M2 + 14, r2.y + dy, LW - 78, r2.h));
+    const meta = x.t.milestone ? x.s != null ? dm(x.s) : "" : x.t.progress != null ? `${Math.round(Math.max(0, Math.min(100, x.t.progress)))}%` : "";
+    if (meta) cells.push(vertex(`meta-${id}`, meta, `${TEXT}text;align=right;verticalAlign=middle;fontSize=12;fontColor=${MUTED};`, L.X0 - 60, r2.y + dy, 48, r2.h));
+    if (x.s == null) continue;
+    if (x.t.milestone) {
+      cells.push(vertex(`task-${id}`, "", `rhombus;html=1;fillColor=${c};strokeColor=${BG};strokeWidth=2;`, L.X(x.s) - 10, cy - 10, 20, 20));
+    } else {
+      const a = L.X(x.s), w = Math.max(4, L.X(x.e) - a);
+      const p = x.t.progress != null ? Math.max(0, Math.min(100, x.t.progress)) / 100 : 0;
+      cells.push(vertex(`task-${id}`, "", `rounded=1;arcSize=28;html=1;fillColor=${c};fillOpacity=22;strokeColor=${c};strokeWidth=1.3;`, a, cy - BAR_H / 2, w, BAR_H));
+      if (p > 0) cells.push(vertex(`task-${id}-progress`, "", `rounded=1;arcSize=28;html=1;fillColor=${c};strokeColor=none;`, a, cy - BAR_H / 2, w * p, BAR_H));
+    }
+  }
+  for (const r2 of L.rows) {
+    if (r2.type !== "task" || r2.x.s == null) continue;
+    for (const pid of r2.x.t.dependsOn || []) {
+      const pr = L.rowOf.get(pid);
+      if (!pr || pr.x.s == null) continue;
+      cells.push(edge(`dep-${pid}-${r2.x.t.id}`, "", `edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=${MUTED};strokeWidth=1.3;endArrow=block;endFill=1;endSize=5;`, { source: `task-${pid}`, target: `task-${r2.x.t.id}` }));
+    }
+  }
+  return cells;
+}, "ganttCells");
+
+// server/domain/typed/drawio-timeline.ts
+var M3 = 36;
+var PAD2 = 14;
+var DATE_SIZE = 12;
+var LABEL_SIZE = 15;
+var DESC_SIZE = 12.5;
+var LABEL_LH = 19;
+var DESC_LH = 16;
+var DATE_H = 22;
+var cardH = /* @__PURE__ */ __name((ev, cw) => {
+  const inner = cw - PAD2 * 2;
+  const lines = wrapText(ev.label, inner, LABEL_SIZE).length;
+  const desc = ev.desc ? wrapText(ev.desc, inner, DESC_SIZE).length : 0;
+  return PAD2 + DATE_H + 8 + lines * LABEL_LH + (desc ? 4 + desc * DESC_LH : 0) + PAD2 - 4;
+}, "cardH");
+var cardValue = /* @__PURE__ */ __name((ev, c) => `&lt;b style=&quot;color:${c};font-size:${DATE_SIZE}px&quot;&gt;${label(ev.date)}&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:${LABEL_SIZE}px&quot;&gt;${label(ev.label)}&lt;/b&gt;` + (ev.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:${DESC_SIZE}px;color:${MUTED}&quot;&gt;${label(ev.desc)}&lt;/span&gt;` : ""), "cardValue");
+var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
+  const events = doc.events || [];
+  const vertical = doc.orientation === "vertical";
+  const cells = [];
+  const colorOf = /* @__PURE__ */ __name((ev, i) => ev.tone ? diagramToneColor(ev.tone) : paletteColor(i), "colorOf");
+  const card = /* @__PURE__ */ __name((ev, i, x, y, cw, h) => vertex(`event-${ev.id}`, cardValue(ev, colorOf(ev, i)), `${TEXT}rounded=1;arcSize=6;fillColor=${PANEL};strokeColor=${colorOf(ev, i)};strokeWidth=1.5;align=left;verticalAlign=top;spacing=${PAD2};`, x, y + dy, cw, h), "card");
+  const dot = /* @__PURE__ */ __name((ev, i, cx, cy) => vertex(`dot-${ev.id}`, "", `ellipse;fillColor=${colorOf(ev, i)};strokeColor=${BG};strokeWidth=3;`, cx - 8, cy - 8 + dy, 16, 16), "dot");
+  const stem = /* @__PURE__ */ __name((ev, i) => edge(`stem-${ev.id}`, "", `endArrow=none;html=1;strokeColor=${colorOf(ev, i)};strokeWidth=2;`, { source: `dot-${ev.id}`, target: `event-${ev.id}` }), "stem");
+  const axis = /* @__PURE__ */ __name((x1, y1, x2, y2) => edge("axis", "", `endArrow=block;endFill=1;html=1;strokeColor=${LINE};strokeWidth=3;`, { sourcePoint: { x: x1, y: y1 + dy }, targetPoint: { x: x2, y: y2 + dy } }), "axis");
+  if (!vertical) {
+    const CW2 = 210, SP = 128, STEM = 34;
+    const hs2 = events.map((ev) => cardH(ev, CW2));
+    const upH = Math.max(0, ...hs2.filter((_, i) => i % 2 === 0));
+    const axisY = M3 + upH + STEM;
+    const W = M3 * 2 + Math.max(0, events.length - 1) * SP + CW2;
+    cells.push(axis(M3 / 2, axisY, W - M3 / 2, axisY));
+    events.forEach((ev, i) => {
+      const cx = M3 + CW2 / 2 + i * SP, up = i % 2 === 0;
+      cells.push(card(ev, i, cx - CW2 / 2, up ? axisY - STEM - hs2[i] : axisY + STEM, CW2, hs2[i]), dot(ev, i, cx, axisY), stem(ev, i));
+    });
+    return cells;
+  }
+  const CW = 320, GAP = 46, TOP = 22;
+  const hs = events.map((ev) => cardH(ev, CW));
+  const ys = [];
+  events.forEach((_, i) => {
+    let y = M3 + TOP;
+    if (i >= 1) y = Math.max(y, ys[i - 1] + 58);
+    if (i >= 2) y = Math.max(y, ys[i - 2] + hs[i - 2] + 18);
+    ys.push(y);
+  });
+  const AX = M3 + CW + GAP;
+  const H = Math.max(M3 * 2 + 60, ...events.map((_, i) => ys[i] - TOP + hs[i] + M3));
+  cells.push(axis(AX, M3 / 2, AX, H - M3 / 2));
+  events.forEach((ev, i) => {
+    const left = i % 2 === 0;
+    cells.push(card(ev, i, left ? AX - GAP - CW : AX + GAP, ys[i] - TOP, CW, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
+  });
+  return cells;
+}, "timelineCells");
+
 // server/domain/typed/drawio-typed.ts
 var GENERATORS = {
   tree: treeCells,
-  layers: layersCells
+  layers: layersCells,
+  gantt: ganttCells,
+  timeline: timelineCells
 };
 var DRAWIO_TYPED_KINDS = Object.keys(GENERATORS);
 function generateTypedDrawio(doc) {
@@ -3044,9 +3263,9 @@ function generateTools(app) {
         includeUsers: z7.boolean().optional().default(true)
       },
       async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers }) => {
-        const { layout, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers });
+        const { layout: layout2, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers });
         return text(`Diagram saved: ${outputPath}
-Services: ${layout.services.length} | Edges: ${connections.length} | Groups: ${layout.groups.length} | Steps: ${layout.badges.length}
+Services: ${layout2.services.length} | Edges: ${connections.length} | Groups: ${layout2.groups.length} | Steps: ${layout2.badges.length}
 Use export_diagram to convert to PNG.`, written);
       }
     ),
@@ -3178,8 +3397,8 @@ function builderTools(app) {
       "diagram_create",
       "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_sequence in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use auto_generate_diagram for a single-shot build.",
       { title: z10.string(), subtitle: z10.string().optional(), caption: captionSchema.optional().describe("OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas."), direction: z10.enum(["LR", "TB"]).optional(), stepZoom: z10.boolean().optional(), stepFocus: z10.boolean().optional(), startStep: z10.number().int().optional().describe("Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat."), startCardScale: z10.number().int().min(0).max(3).optional().describe("Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card."), flowDots: z10.boolean().optional().describe("Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look."), lang: z10.string().optional(), languages: z10.array(z10.string()).optional().describe("Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }."), uiStrings: z10.record(z10.string(), z10.record(z10.string(), z10.string())).optional().describe("Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language."), langLabels: z10.record(z10.string(), z10.string()).optional().describe("Toolbar switch label per language, e.g. { ja: '日本語' }."), costUrl: htmlDiagramInputSchema.shape.costUrl, costLabel: htmlDiagramInputSchema.shape.costLabel, showTitle: htmlDiagramInputSchema.shape.showTitle, layout: htmlDiagramInputSchema.shape.layout },
-      ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout }) => {
-        const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout });
+      ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout2 }) => {
+        const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout2 });
         return text(`Created ${id}. Add pieces with diagram_add_* (draftId="${id}"), then diagram_render.`);
       }
     ),

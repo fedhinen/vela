@@ -15,7 +15,9 @@
           "type": "string",
           "enum": [
             "tree",
-            "layers"
+            "layers",
+            "gantt",
+            "timeline"
           ],
           "description": "Diagram kind."
         },
