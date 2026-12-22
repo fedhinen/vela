@@ -693,8 +693,8 @@ paths:
   /tools/generate_typed_diagram:
     post:
       operationId: "generate_typed_diagram"
-      summary: "Generate an editable draw.io (.drawio) typed diagram in ONE call: tree, layers, gantt, timeline."
-      description: "Generate an editable draw.io (.drawio) typed diagram in ONE call: tree, layers, gantt, timeline. Pass the document as `diagram` = { kind, title?, subtitle?, …fields of that kind }. The fields of each kind are its JSON Schema: get_schema({ name: 'typed/<kind>' }). An invalid document writes nothing and returns the spec's messages."
+      summary: "Generate an editable draw.io (.drawio) typed diagram in ONE call: tree, layers, gantt, timeline, kanban, journey."
+      description: "Generate an editable draw.io (.drawio) typed diagram in ONE call: tree, layers, gantt, timeline, kanban, journey. Pass the document as `diagram` = { kind, title?, subtitle?, …fields of that kind }. The fields of each kind are its JSON Schema: get_schema({ name: 'typed/<kind>' }). An invalid document writes nothing and returns the spec's messages."
       x-transport:
         - "mcp"
       requestBody:

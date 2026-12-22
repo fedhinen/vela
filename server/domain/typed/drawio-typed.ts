@@ -10,6 +10,8 @@ import { treeCells } from "./drawio-tree.ts";
 import { layersCells } from "./drawio-layers.ts";
 import { ganttCells } from "./drawio-gantt.ts";
 import { timelineCells } from "./drawio-timeline.ts";
+import { kanbanCells } from "./drawio-kanban.ts";
+import { journeyCells } from "./drawio-journey.ts";
 
 type Generators = { [K in keyof TypedDocByKind]?: TypedCells<TypedDocByKind[K]> };
 const GENERATORS: Generators = {
@@ -17,6 +19,8 @@ const GENERATORS: Generators = {
   layers: layersCells,
   gantt: ganttCells,
   timeline: timelineCells,
+  kanban: kanbanCells,
+  journey: journeyCells,
 };
 
 /** The typed kinds that render to .drawio. */

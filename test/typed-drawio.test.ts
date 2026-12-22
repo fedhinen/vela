@@ -31,6 +31,21 @@ const EXPECT: Record<string, (d: Doc) => [RegExp, number][]> = {
     ];
   },
   timeline: d => [[/^event-/, d.events.length], [/^dot-/, d.events.length], [/^stem-/, d.events.length], [/^axis$/, 1]],
+  kanban: d => [
+    [/^col-(?!.*-empty$)/, d.columns.length],
+    [/^card-/, d.cards.filter((c: Doc) => d.columns.some((k: Doc) => k.id === c.column)).length],
+  ],
+  journey: d => {
+    const emo = d.steps.filter((s: Doc) => s.emotion != null).length;
+    return [
+      [/^stage-(?!.*-empty$)/, d.stages.length],
+      [/^step-/, d.steps.length],
+      [/^face-/, emo],
+      [/^emotion-curve$/, emo > 1 ? 1 : 0],
+      [/^pain-/, d.steps.reduce((a: number, s: Doc) => a + (s.pains?.length || 0), 0)],
+      [/^opp-/, d.steps.reduce((a: number, s: Doc) => a + (s.opportunities?.length || 0), 0)],
+    ];
+  },
 };
 // A document each spec must reject.
 const INVALID: Record<string, Doc> = {
@@ -38,6 +53,8 @@ const INVALID: Record<string, Doc> = {
   layers: { kind: 'layers', layers: [{ id: 'a' }] },
   gantt: { kind: 'gantt', tasks: [{ id: 't', label: 'T' }] },
   timeline: { kind: 'timeline', events: [{ id: 'e', label: 'E' }] },
+  kanban: { kind: 'kanban', columns: [{ id: 'a', label: 'A' }], cards: [{ id: 'c', column: 'ghost', title: 'C' }] },
+  journey: { kind: 'journey', stages: [], steps: [] },
 };
 
 const docsOf = (kind: string): Doc[] => {

@@ -17,7 +17,9 @@
             "tree",
             "layers",
             "gantt",
-            "timeline"
+            "timeline",
+            "kanban",
+            "journey"
           ],
           "description": "Diagram kind."
         },

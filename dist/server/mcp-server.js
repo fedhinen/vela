@@ -2924,7 +2924,7 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
     });
     return cells;
   }
-  const CW = 320, GAP = 46, TOP = 22;
+  const CW = 320, GAP3 = 46, TOP = 22;
   const hs = events.map((ev) => cardH(ev, CW));
   const ys = [];
   events.forEach((_, i) => {
@@ -2933,22 +2933,206 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
     if (i >= 2) y = Math.max(y, ys[i - 2] + hs[i - 2] + 18);
     ys.push(y);
   });
-  const AX = M3 + CW + GAP;
+  const AX = M3 + CW + GAP3;
   const H = Math.max(M3 * 2 + 60, ...events.map((_, i) => ys[i] - TOP + hs[i] + M3));
   cells.push(axis(AX, M3 / 2, AX, H - M3 / 2));
   events.forEach((ev, i) => {
     const left = i % 2 === 0;
-    cells.push(card(ev, i, left ? AX - GAP - CW : AX + GAP, ys[i] - TOP, CW, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
+    cells.push(card(ev, i, left ? AX - GAP3 - CW : AX + GAP3, ys[i] - TOP, CW, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
   });
   return cells;
 }, "timelineCells");
+
+// server/domain/typed/drawio-kanban.ts
+var COLW = 252;
+var GAP = 16;
+var M4 = 20;
+var CPAD = 10;
+var CARD_GAP = 10;
+var TL = 17;
+var hash = /* @__PURE__ */ __name((s) => [...String(s || "")].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), "hash");
+function cardHeight(card, w) {
+  const inner = w - 24;
+  const title = wrapText(card.title, inner, 13);
+  let rows = 0, rw = 0, inRow = 0;
+  for (const t of card.tags || []) {
+    const cw = Math.min(textW(t, 11) + 14, inner);
+    if (inRow && rw + cw > inner) {
+      rows++;
+      rw = 0;
+      inRow = 0;
+    }
+    rw += cw + 6;
+    inRow++;
+  }
+  if (inRow) rows++;
+  const footer = !!(card.owner || card.blocked);
+  return 14 + title.length * TL + (rows ? 6 + rows * 24 : 0) + (footer ? 34 : 4) + 4;
+}
+__name(cardHeight, "cardHeight");
+function cardValue2(card) {
+  const danger = diagramToneColor("danger");
+  const tags = (card.tags || []).map((t) => {
+    const c = paletteColor(hash(t));
+    return `&lt;span style=&quot;background-color:${c}29;border:1px solid ${c}8C;border-radius:9px;padding:0 6px;font-size:11px;font-weight:600&quot;&gt;${label(t)}&lt;/span&gt;`;
+  }).join(" ");
+  const foot = [
+    card.owner ? `&lt;span style=&quot;color:${MUTED};font-size:12px&quot;&gt;${label(card.owner)}&lt;/span&gt;` : "",
+    card.blocked ? `&lt;b style=&quot;color:${danger};font-size:11px&quot;&gt;⛔ Bloqueado&lt;/b&gt;` : ""
+  ].filter(Boolean).join(" · ");
+  return [`&lt;b&gt;${label(card.title)}&lt;/b&gt;`, tags, foot].filter(Boolean).join("&lt;br&gt;");
+}
+__name(cardValue2, "cardValue");
+var kanbanCells = /* @__PURE__ */ __name((doc, dy) => {
+  const cols = doc.columns || [];
+  const cards = doc.cards || [];
+  const cw = COLW - CPAD * 2;
+  const danger = diagramToneColor("danger");
+  const heads = cols.map((c) => wrapText(c.label, COLW - 96, 15));
+  const over2 = cols.map((c) => c.limit != null && cards.filter((k) => k.column === c.id).length > c.limit);
+  const HEAD = Math.max(...heads.map((h, i) => 22 + h.length * 19 + (over2[i] ? 18 : 0)), 50) + 6;
+  const colData = cols.map((c) => {
+    const list = cards.filter((k) => k.column === c.id);
+    let y = HEAD + CPAD;
+    const placed = list.map((k) => {
+      const h = cardHeight(k, cw);
+      const p = { k, h, y };
+      y += h + CARD_GAP;
+      return p;
+    });
+    return { placed, h: Math.max(y + (list.length ? 0 : 60), HEAD + 80) };
+  });
+  const colH = Math.max(...colData.map((d) => d.h), 160);
+  const cells = [];
+  cols.forEach((c, i) => {
+    const x = M4 + i * (COLW + GAP);
+    const tc = diagramToneColor(c.tone, diagramToneColor("neutral"));
+    const n = colData[i].placed.length, ov = over2[i];
+    const badge = c.limit != null ? `${n}/${c.limit}` : String(n);
+    const head = `&lt;b style=&quot;font-size:15px&quot;&gt;${label(c.label)}&lt;/b&gt; &lt;span style=&quot;color:${ov ? danger : MUTED};font-size:12px;font-weight:700&quot;&gt;${badge}&lt;/span&gt;` + (ov ? `&lt;br&gt;&lt;b style=&quot;color:${danger};font-size:12px&quot;&gt;Limite de WIP excedido&lt;/b&gt;` : "");
+    const colId = `col-${c.id}`;
+    cells.push(vertex(colId, head, `${TEXT}swimlane;startSize=${HEAD};rounded=1;arcSize=6;fillColor=${tc}33;swimlaneFillColor=${PANEL};strokeColor=${ov ? danger : LINE};strokeWidth=${ov ? 2 : 1.2};align=left;spacingLeft=14;verticalAlign=middle;fontStyle=0;container=1;collapsible=0;`, x, M4 + dy, COLW, colH));
+    for (const { k, h, y } of colData[i].placed) {
+      const stroke = k.blocked ? danger : k.tone ? diagramToneColor(k.tone) : LINE;
+      cells.push(vertex(`card-${k.id}`, cardValue2(k), `${TEXT}rounded=1;arcSize=6;fillColor=${BG};strokeColor=${stroke};strokeWidth=${k.blocked || k.tone ? 1.8 : 1.2};align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;fontSize=13;`, CPAD, y, cw, h, colId));
+    }
+    if (!n) cells.push(vertex(`${colId}-empty`, "Sem cartões", `${TEXT}rounded=1;dashed=1;dashPattern=5 4;fillColor=none;strokeColor=${LINE};fontColor=${MUTED};fontStyle=2;fontSize=12;`, CPAD, HEAD + CPAD, cw, 48, colId));
+  });
+  return cells;
+}, "kanbanCells");
+
+// server/domain/typed/drawio-journey.ts
+var COL = 196;
+var GAP2 = 14;
+var LG = 138;
+var PAD3 = 20;
+var STAGE_PAL = [0, 3, 4, 2, 5, 6, 7, 1];
+var EMO_TONE = { 2: "success", 1: "teal", 0: "neutral", "-1": "warn", "-2": "danger" };
+var EMO_LABEL = { 2: "Encantado", 1: "Satisfeito", 0: "Neutro", "-1": "Frustrado", "-2": "Irritado" };
+var EMO_FACE = { 2: "😀", 1: "🙂", 0: "😐", "-1": "🙁", "-2": "😠" };
+var CHIP = 12;
+var CHIP_LH = 15;
+var chipHeights = /* @__PURE__ */ __name((texts, w) => texts.map((t) => wrapText(t, w - 18, CHIP).length * CHIP_LH + 10), "chipHeights");
+var stackH = /* @__PURE__ */ __name((hs) => hs.reduce((a, h) => a + h + 6, 0), "stackH");
+var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
+  const stages = doc.stages || [];
+  const steps = doc.steps || [];
+  const personas = doc.personas || [];
+  const pIdx = new Map(personas.map((p, i) => [p.id, i]));
+  const cw = COL - GAP2;
+  const cells = [];
+  const cols = [];
+  const stageBox = stages.map((s, si) => {
+    const own = steps.filter((p) => p.stage === s.id);
+    const x0 = LG + cols.length * COL;
+    if (own.length) own.forEach((p) => cols.push({ p, si }));
+    else cols.push({ p: null, si });
+    return { s, si, x0, w: cols.length * COL - (x0 - LG) - GAP2 };
+  });
+  const W = LG + cols.length * COL - GAP2 + PAD3;
+  const colX = /* @__PURE__ */ __name((i) => LG + i * COL, "colX");
+  let y = PAD3;
+  const personaY = personas.length ? y + 8 : null;
+  if (personas.length) y += 36;
+  const stageLines = stageBox.map((b) => wrapText(b.s.label, b.w - 40, 14));
+  const headH = Math.max(46, ...stageLines.map((l) => l.length * 17 + 18));
+  const headY = y;
+  y += headH + 14;
+  const cards = cols.map((c) => {
+    if (!c.p) return null;
+    const lines = wrapText(c.p.label, cw - 24, 13);
+    const actor = c.p.actor ? personas[pIdx.get(c.p.actor) ?? -1]?.label || c.p.actor : null;
+    const actorLines = actor ? wrapText(actor, cw - 38, 11.5) : [];
+    return { lines, actor, actorLines, pi: c.p.actor != null ? pIdx.get(c.p.actor) : void 0 };
+  });
+  const cardH2 = Math.max(56, ...cards.map((c) => c ? 20 + c.lines.length * 16 + (c.actor ? 6 + c.actorLines.length * 14 : 0) + 6 : 0));
+  const cardY = y;
+  y += cardH2 + 18;
+  const hasEmo = steps.some((p) => p.emotion != null);
+  const emoY = y, LV = 30, emoH = hasEmo ? LV * 4 + 56 : 0;
+  const levelY = /* @__PURE__ */ __name((e) => emoY + 36 + (2 - e) * LV, "levelY");
+  if (hasEmo) y += emoH + 12;
+  const pains = cols.map((c) => chipHeights(c.p?.pains || [], cw));
+  const opps = cols.map((c) => chipHeights(c.p?.opportunities || [], cw));
+  const painH = Math.max(0, ...pains.map(stackH));
+  const oppH = Math.max(0, ...opps.map(stackH));
+  const painY = y;
+  if (painH) y += painH + 18;
+  const oppY = y;
+  if (oppH) y += oppH + 18;
+  const H = y + PAD3 - 8;
+  if (personaY != null) {
+    const legend = personas.map((p, i) => `&lt;font color=&quot;${paletteColor(i + 3)}&quot;&gt;●&lt;/font&gt; ${label(p.label)}`).join("&amp;nbsp;&amp;nbsp;&amp;nbsp;");
+    cells.push(vertex("personas", `&lt;b style=&quot;color:${MUTED}&quot;&gt;Personas&lt;/b&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;${legend}`, `${TEXT}text;align=left;verticalAlign=middle;fontSize=13;`, PAD3 + 4, personaY - 10 + dy, W - 2 * PAD3, 20));
+  }
+  const band = /* @__PURE__ */ __name((id, yy, h, name) => cells.push(vertex(id, name, `${TEXT}rounded=1;arcSize=4;fillColor=${PANEL};strokeColor=none;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fontColor=${MUTED};`, PAD3 - 8, yy - 6 + dy, W - 2 * PAD3 + 16, h + 12)), "band");
+  band("band-steps", cardY, cardH2, "Passos");
+  if (hasEmo) band("band-emotion", emoY, emoH, "Emoção");
+  if (painH > 0) band("band-pains", painY, painH - 6, "Dores");
+  if (oppH > 0) band("band-opportunities", oppY, oppH - 6, "Oportunidades");
+  if (hasEmo) for (const e of [2, 1, 0, -1, -2]) {
+    cells.push(vertex(`emo-line-${e}`, "", `line;strokeColor=${GRID};strokeWidth=1.2;${e === 0 ? "" : "dashed=1;dashPattern=3 5;"}`, LG - 6, levelY(e) - 5 + dy, W - PAD3 - LG + 6, 10));
+    cells.push(vertex(`emo-label-${e}`, EMO_LABEL[e], `${TEXT}text;align=right;verticalAlign=middle;fontSize=11;fontColor=${MUTED};`, PAD3, levelY(e) - 8 + dy, LG - 32, 16));
+  }
+  stageBox.forEach((b, i) => {
+    const c = paletteColor(STAGE_PAL[i % STAGE_PAL.length]);
+    const x0 = b.x0 - (i ? GAP2 / 2 : 0), x1 = b.x0 + b.w + GAP2 / 2 - 2;
+    cells.push(vertex(`stage-${b.s.id}`, label(b.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
+  });
+  const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone2, prefix) => {
+    const c = diagramToneColor(tone2);
+    let yy = y0;
+    list.forEach((t, k) => {
+      cells.push(vertex(`${prefix}-${k}`, label(t), `${TEXT}rounded=1;arcSize=10;fillColor=${c};fillOpacity=13;strokeColor=${c};align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontSize=${CHIP};`, x, yy + dy, cw, hs[k]));
+      yy += hs[k] + 6;
+    });
+  }, "chips");
+  cols.forEach((c, i) => {
+    const x = colX(i), card = cards[i];
+    const sc = paletteColor(STAGE_PAL[c.si % STAGE_PAL.length]);
+    if (!c.p || !card) {
+      cells.push(vertex(`stage-${stages[c.si].id}-empty`, "", `rounded=1;dashed=1;dashPattern=4 4;fillColor=none;strokeColor=${LINE};`, x, cardY + dy, cw, cardH2));
+      return;
+    }
+    const who = card.actor ? `&lt;br&gt;&lt;font color=&quot;${card.pi != null ? paletteColor(card.pi + 3) : MUTED}&quot;&gt;●&lt;/font&gt; &lt;span style=&quot;font-size:11.5px;color:${MUTED}&quot;&gt;${label(card.actor)}&lt;/span&gt;` : "";
+    cells.push(vertex(`step-${c.p.id}`, `&lt;b&gt;${label(c.p.label)}&lt;/b&gt;${who}`, `${TEXT}rounded=1;arcSize=8;fillColor=${BG};strokeColor=${sc};strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontSize=13;`, x, cardY + dy, cw, cardH2));
+    chips(c.p.pains || [], pains[i], x, painY, "danger", `pain-${c.p.id}`);
+    chips(c.p.opportunities || [], opps[i], x, oppY, "success", `opp-${c.p.id}`);
+  });
+  const faces = cols.flatMap((c, i) => c.p && c.p.emotion != null ? [{ id: `face-${c.p.id}`, x: colX(i) + cw / 2, y: levelY(c.p.emotion) + dy, e: c.p.emotion }] : []);
+  for (const f of faces) cells.push(vertex(f.id, EMO_FACE[f.e], `ellipse;html=1;fillColor=${diagramToneColor(EMO_TONE[f.e])};strokeColor=${BG};strokeWidth=2.5;fontSize=14;`, f.x - 13, f.y - 13, 26, 26));
+  if (faces.length > 1) cells.push(edge("emotion-curve", "", `curved=1;endArrow=none;html=1;strokeColor=${MUTED};strokeWidth=2.5;`, { source: faces[0].id, target: faces[faces.length - 1].id, points: faces.slice(1, -1).map((f) => ({ x: f.x, y: f.y })) }));
+  return cells;
+}, "journeyCells");
 
 // server/domain/typed/drawio-typed.ts
 var GENERATORS = {
   tree: treeCells,
   layers: layersCells,
   gantt: ganttCells,
-  timeline: timelineCells
+  timeline: timelineCells,
+  kanban: kanbanCells,
+  journey: journeyCells
 };
 var DRAWIO_TYPED_KINDS = Object.keys(GENERATORS);
 function generateTypedDrawio(doc) {
