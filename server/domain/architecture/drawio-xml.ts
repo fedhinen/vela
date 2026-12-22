@@ -5,6 +5,7 @@
 // the SAME 12 container types as the interactive HTML — no drift.
 /** Author text: a string or a per-language map (the drawio path interpolates it as-is). */
 type LangText = string | Partial<Record<string, string>>;
+import { escapeXml, htmlValue } from "#domain/shared/xml.ts";
 import { GROUP_VARIANTS as CORE_GROUP_VARIANTS, resolveVariant as coreResolveVariant, variantKey as coreVariantKey } from "@aws-sample-live-diagram/core";
 
 /** One container type of the shared GROUP_VARIANTS table. */
@@ -103,10 +104,10 @@ const CONN_TYPES: Record<string, ConnTypeStyle> = {
 // up (defaults to 180x130 = DEFAULT_GEOMETRY.nodeW/nodeH).
 function serviceCell(id: string, service: string, shape: string | undefined, category: string | undefined, x: number, y: number, label: string | undefined, _parentId: string | undefined, w = 180, h = 130): string {
   const cat = (category !== undefined && CATEGORIES[category]) || CATEGORIES.general;
-  const grpId = `grp-${id}`;
-  const svcId = `svc-${id}`;
+  const grpId = escapeXml(`grp-${id}`);
+  const svcId = escapeXml(`svc-${id}`);
   const parent = "1"; // Always absolute positioning — groups are decoration only
-  const val = label ? `${service}&lt;div&gt;&lt;i&gt;${label}&lt;/i&gt;&lt;/div&gt;` : service;
+  const val = label ? `${htmlValue(service)}&lt;div&gt;&lt;i&gt;${htmlValue(label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(service);
   const iconX = Math.round((w - 48) / 2);
   const iconY = Math.round((h - 48) / 2 - 8); // nudge up; label sits below the icon
 
@@ -114,7 +115,7 @@ function serviceCell(id: string, service: string, shape: string | undefined, cat
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 
-  const icon = `        <mxCell id="${svcId}" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=${cat.fill};strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${shape};fontFamily=Helvetica;shadow=1;" value="${val}" vertex="1" parent="${grpId}">
+  const icon = `        <mxCell id="${svcId}" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=${cat.fill};strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(shape)};fontFamily=Helvetica;shadow=1;" value="${val}" vertex="1" parent="${grpId}">
           <mxGeometry x="${iconX}" y="${iconY}" width="48" height="48" as="geometry" />
         </mxCell>`;
 
@@ -134,17 +135,20 @@ function edgeCell(id: string, source: string, target: string, dashed: boolean | 
     : t?.dashPattern
       ? `dashed=1;dashPattern=${t.dashPattern};strokeColor=${stroke};`
       : `strokeColor=${stroke};`;
-  const labelAttr = label ? ` value="${label}"` : "";
-  return `        <mxCell id="${id}"${labelAttr} style="${EDGE_STYLE}${dashStr}exitX=${ex};exitY=${ey};exitDx=0;exitDy=0;entryX=${enx};entryY=${eny};entryDx=0;entryDy=0;" edge="1" parent="1" source="svc-${source}" target="svc-${target}">
+  const labelAttr = label ? ` value="${htmlValue(label)}"` : "";
+  return `        <mxCell id="${escapeXml(id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}exitX=${ex};exitY=${ey};exitDx=0;exitDy=0;entryX=${enx};entryY=${eny};entryDx=0;entryDy=0;" edge="1" parent="1" source="${escapeXml(`svc-${source}`)}" target="${escapeXml(`svc-${target}`)}">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>`;
 }
+
+// A per-language map draws its first language (this path has no language switch).
+const langText = (t: LangText | undefined): string => (typeof t === "string" ? t : Object.values(t ?? {})[0] ?? "");
 
 function groupCell(id: string, type: string | undefined, label: LangText | undefined, x: number, y: number, w: number, h: number, _parentId: string | undefined): string {
   // Resolve aliases (az → availability-zone, etc.) and fall back to the generic
   // 'group' style for anything unknown — never silently mislabel as aws-cloud.
   const style = GROUP_STYLES[variantKey(type)] || groupStyle(resolveVariant(type));
-  return `        <mxCell id="${id}" value="${label}" style="${style}" vertex="1" parent="1">
+  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(langText(label))}" style="${style}" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 }
@@ -157,10 +161,10 @@ export function generateDrawio(title: string, subtitle: string, services: readon
   cells.push(`        <mxCell id="title-group" connectable="0" style="group;fontFamily=Helvetica;" value="" vertex="1" parent="1">
           <mxGeometry height="83" width="1400" x="50" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="title-text" style="text;html=1;resizable=1;points=[];autosize=1;align=left;verticalAlign=top;spacingTop=-4;fontSize=30;fontStyle=1;fontFamily=Helvetica;" value="${title}" vertex="1" parent="title-group">
+        <mxCell id="title-text" style="text;html=1;resizable=1;points=[];autosize=1;align=left;verticalAlign=top;spacingTop=-4;fontSize=30;fontStyle=1;fontFamily=Helvetica;" value="${htmlValue(title)}" vertex="1" parent="title-group">
           <mxGeometry height="42" width="900" as="geometry" />
         </mxCell>
-        <mxCell id="subtitle-text" style="text;html=1;resizable=0;points=[];autosize=1;align=left;verticalAlign=top;spacingTop=-4;fontSize=16;fontFamily=Helvetica;" value="${subtitle}" vertex="1" parent="title-group">
+        <mxCell id="subtitle-text" style="text;html=1;resizable=0;points=[];autosize=1;align=left;verticalAlign=top;spacingTop=-4;fontSize=16;fontFamily=Helvetica;" value="${htmlValue(subtitle)}" vertex="1" parent="title-group">
           <mxGeometry height="25" width="800" x="5" y="40" as="geometry" />
         </mxCell>
         <mxCell id="title-separator" style="line;strokeWidth=2;html=1;fontSize=14;strokeColor=#FF9900;fontFamily=Helvetica;" value="" vertex="1" parent="title-group">
@@ -248,7 +252,7 @@ function externalsCell(externals: readonly DrawioExternal[]): string {
     const relY = ext.y - startY;
     const iconShape = ext.isApi ? "mxgraph.aws4.internet" : "mxgraph.aws4.generic_application";
     const fill = ext.isApi ? "#8C4FFF" : "#E7157B";
-    cells += `\n        <mxCell id="svc-${ext.id}" style="sketch=0;outlineConnect=0;fontColor=#16191F;gradientColor=none;fillColor=${fill};strokeColor=none;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=${iconShape};fontFamily=Helvetica;" value="${ext.label}" vertex="1" parent="ext-container">
+    cells += `\n        <mxCell id="${escapeXml(`svc-${ext.id}`)}" style="sketch=0;outlineConnect=0;fontColor=#16191F;gradientColor=none;fillColor=${fill};strokeColor=none;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=${iconShape};fontFamily=Helvetica;" value="${htmlValue(ext.label)}" vertex="1" parent="ext-container">
           <mxGeometry x="41" y="${relY}" width="48" height="48" as="geometry" />
         </mxCell>`;
   }
@@ -279,7 +283,7 @@ function legendPanel(steps: readonly DrawioStepBadge[], panelX = 1780, panelY = 
     cells += `\n        <mxCell id="legend-badge-${s.number}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#007CBD;strokeColor=default;fontColor=#FFFFFF;fontStyle=1;fontSize=14;fontFamily=Helvetica;shadow=1;glass=0;strokeWidth=2;" value="${s.number}" vertex="1" parent="1">
           <mxGeometry x="${panelX + 20}" y="${entryY}" width="32" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="legend-text-${s.number}" style="text;html=1;fontSize=12;fontFamily=Helvetica;fontColor=#232F3E;align=left;verticalAlign=middle;whiteSpace=wrap;" value="${s.description}" vertex="1" parent="1">
+        <mxCell id="legend-text-${s.number}" style="text;html=1;fontSize=12;fontFamily=Helvetica;fontColor=#232F3E;align=left;verticalAlign=middle;whiteSpace=wrap;" value="${htmlValue(s.description)}" vertex="1" parent="1">
           <mxGeometry x="${panelX + 62}" y="${entryY}" width="468" height="32" as="geometry" />
         </mxCell>`;
   }

@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateDrawio, GROUP_STYLES } from '#domain/architecture/drawio-xml.ts';
 import { computeLayout } from '#domain/architecture/layout.ts';
+import { parseXml, findAll, drawioCells } from './support/xml';
 
 const services = [
   { id: 'api', service: 'Amazon API Gateway', shape: 'api_gateway', category: 'networking', x: 200, y: 200 },
@@ -74,6 +75,27 @@ describe('generateDrawio (server-side .drawio)', () => {
     const legendX = Number(m![1]);
     // rightmost content edge is b.x (3000) + node width (180) = 3180
     expect(legendX).toBeGreaterThan(3180);
+  });
+});
+
+describe('generateDrawio escapes user text', () => {
+  it('keeps & < > " in titles and labels as valid XML that round-trips', () => {
+    const nasty = 'R&D <api> "v2"';
+    const svc = [{ ...services[0], service: nasty, label: nasty }, services[1]];
+    const groups = [{ id: 'g', type: 'vpc', label: nasty, x: 0, y: 0, w: 100, h: 100 }];
+    const conns = [{ id: 'e1', source: 'api', target: 'fn', label: nasty }];
+    const xml = generateDrawio(nasty, nasty, svc, conns, groups, { steps: [{ number: 1, badgeX: 1, badgeY: 1, description: nasty }] });
+    const cells = drawioCells(xml);
+    const value = (id: string) => cells.find(c => c.attrs.id === id)!.attrs.value;
+    // html=1 cells: one XML decode leaves HTML-escaped text, which draw.io shows as-is
+    const html = 'R&amp;D &lt;api&gt; &quot;v2&quot;';
+    expect(value('title-text')).toBe(html);
+    expect(value('subtitle-text')).toBe(html);
+    expect(value('g')).toBe(html);
+    expect(value('e1')).toBe(html);
+    expect(value('legend-text-1')).toBe(html);
+    expect(value('svc-api')).toContain(html);
+    expect(findAll(parseXml(xml), 'diagram')).toHaveLength(1);
   });
 });
 
