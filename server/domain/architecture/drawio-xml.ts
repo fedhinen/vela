@@ -14,18 +14,22 @@ const GROUP_VARIANTS: Record<string, GroupVariantDef> = CORE_GROUP_VARIANTS;
 const resolveVariant: (v: string | undefined) => GroupVariantDef = coreResolveVariant;
 const variantKey: (v: string | undefined) => string = coreVariantKey;
 
-/** A positioned service (absolute coordinates). */
+/** A positioned service: the top-left of its 48×48 icon, absolute coordinates. */
 export interface DrawioService {
   id: string;
   service: string;
   shape?: string;
   category?: string;
   label?: string;
+  /** A group id: the icon is drawn inside that container (moves with it in draw.io). */
   parentId?: string;
+  /** Third-party actor: internet (isApi) or application icon instead of an AWS shape. */
+  external?: boolean;
+  isApi?: boolean;
   x: number;
   y: number;
 }
-/** An edge with optional explicit exit/entry ratios. */
+/** An edge with optional explicit exit/entry ratios and absolute waypoints. */
 export interface DrawioConnection {
   id: string;
   source: string;
@@ -37,8 +41,9 @@ export interface DrawioConnection {
   exitY?: number;
   entryX?: number;
   entryY?: number;
+  points?: DrawioPoint[];
 }
-/** A decorative container rectangle. */
+/** A container rectangle (absolute coordinates); `parentId` nests it in another. */
 export interface DrawioGroup {
   id: string;
   type?: string;
@@ -98,53 +103,48 @@ const CONN_TYPES: Record<string, ConnTypeStyle> = {
   data:    { stroke: "#3F8624" },
 };
 
-// Generate a service container (tint box) + centered 48x48 icon pair. The box
-// size matches the shared layout engine's node geometry so edges/containers line
-// up (defaults to 180x130 = DEFAULT_GEOMETRY.nodeW/nodeH).
-function serviceCell(id: string, service: string, shape: string | undefined, category: string | undefined, x: number, y: number, label: string | undefined, _parentId: string | undefined, w = 180, h = 130): string {
-  const cat = (category !== undefined && CATEGORIES[category]) || CATEGORIES.general;
-  const grpId = escapeXml(`grp-${id}`);
-  const svcId = escapeXml(`svc-${id}`);
-  const parent = "1"; // Always absolute positioning — groups are decoration only
-  const val = label ? `${htmlValue(service)}&lt;div&gt;&lt;i&gt;${htmlValue(label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(service);
-  const iconX = Math.round((w - 48) / 2);
-  const iconY = Math.round((h - 48) / 2 - 8); // nudge up; label sits below the icon
+const ICON = 48;
 
-  const container = `        <mxCell id="${grpId}" value="" style="fillColor=${cat.tint};strokeColor=${cat.stroke};rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=10;fontColor=${cat.stroke};fontFamily=Helvetica;container=1;collapsible=0;shadow=1;strokeWidth=2;" vertex="1" parent="${parent}">
-          <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
+// A bare 48×48 icon with its name below on a white band (AWS diagram style: no
+// card, no shadow), so connections passing underneath never hide the name.
+function serviceCell(s: DrawioService, parent: string, x: number, y: number): string {
+  const cat = (s.category !== undefined && CATEGORIES[s.category]) || CATEGORIES.general;
+  const val = s.label ? `${htmlValue(s.service)}&lt;div&gt;&lt;i&gt;${htmlValue(s.label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(s.service);
+  const shape = s.external
+    ? `fillColor=${s.isApi ? "#8C4FFF" : "#E7157B"};strokeColor=none;shape=${s.isApi ? "mxgraph.aws4.internet" : "mxgraph.aws4.generic_application"};`
+    : `fillColor=${cat.fill};strokeColor=#ffffff;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(s.shape)};`;
+  return `        <mxCell id="${escapeXml(`svc-${s.id}`)}" style="sketch=0;outlineConnect=0;fontColor=#232F3E;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;${shape}" value="${val}" vertex="1" parent="${escapeXml(parent)}">
+          <mxGeometry x="${x}" y="${y}" width="${ICON}" height="${ICON}" as="geometry" />
         </mxCell>`;
-
-  const icon = `        <mxCell id="${svcId}" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=${cat.fill};strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(shape)};fontFamily=Helvetica;shadow=1;" value="${val}" vertex="1" parent="${grpId}">
-          <mxGeometry x="${iconX}" y="${iconY}" width="48" height="48" as="geometry" />
-        </mxCell>`;
-
-  return container + "\n" + icon;
 }
 
-// Generate edge with explicit exit/entry points. `type` (network/iam/event/data)
-// drives colour + dash; falls back to the neutral grey line.
-function edgeCell(id: string, source: string, target: string, dashed: boolean | undefined, exitX: number | undefined, exitY: number | undefined, entryX: number | undefined, entryY: number | undefined, type: string | undefined, label: string | undefined): string {
-  const ex = exitX ?? 1; const ey = exitY ?? 0.5;
-  const enx = entryX ?? 0; const eny = entryY ?? 0.5;
-  const t: ConnTypeStyle | undefined = type !== undefined ? CONN_TYPES[type] : undefined;
+// An edge between two icons. `type` (network/iam/event/data) drives colour +
+// dash. Waypoints (absolute) come from the layout's route; exit/entry ratios
+// only when the caller pins them (manual generate_diagram).
+function edgeCell(c: DrawioConnection): string {
+  const t: ConnTypeStyle | undefined = c.type !== undefined ? CONN_TYPES[c.type] : undefined;
   const stroke = t ? t.stroke : "#545B64";
   // Explicit `dashed` flag wins; otherwise the type may carry its own dash pattern.
-  const dashStr = dashed
+  const dashStr = c.dashed
     ? `dashed=1;strokeColor=${stroke};`
     : t?.dashPattern
       ? `dashed=1;dashPattern=${t.dashPattern};strokeColor=${stroke};`
       : `strokeColor=${stroke};`;
-  const labelAttr = label ? ` value="${htmlValue(label)}"` : "";
-  return `        <mxCell id="${escapeXml(id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}exitX=${ex};exitY=${ey};exitDx=0;exitDy=0;entryX=${enx};entryY=${eny};entryDx=0;entryDy=0;" edge="1" parent="1" source="${escapeXml(`svc-${source}`)}" target="${escapeXml(`svc-${target}`)}">
-          <mxGeometry relative="1" as="geometry" />
+  const pinned = [c.exitX, c.exitY, c.entryX, c.entryY].some(v => v !== undefined)
+    ? `exitX=${c.exitX ?? 1};exitY=${c.exitY ?? 0.5};exitDx=0;exitDy=0;entryX=${c.entryX ?? 0};entryY=${c.entryY ?? 0.5};entryDx=0;entryDy=0;`
+    : "";
+  const labelAttr = c.label ? ` value="${htmlValue(c.label)}"` : "";
+  const pts = c.points?.length ? `\n            <Array as="points">${c.points.map(p => `<mxPoint x="${p.x}" y="${p.y}" />`).join("")}</Array>\n          ` : "";
+  return `        <mxCell id="${escapeXml(c.id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}${pinned}labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="${escapeXml(`svc-${c.source}`)}" target="${escapeXml(`svc-${c.target}`)}">
+          <mxGeometry relative="1" as="geometry">${pts}</mxGeometry>
         </mxCell>`;
 }
 
-function groupCell(id: string, type: string | undefined, label: LangText | undefined, x: number, y: number, w: number, h: number, _parentId: string | undefined): string {
+function groupCell(id: string, type: string | undefined, label: LangText | undefined, x: number, y: number, w: number, h: number, parent: string): string {
   // Resolve aliases (az → availability-zone, etc.) and fall back to the generic
   // 'group' style for anything unknown — never silently mislabel as aws-cloud.
   const style = GROUP_STYLES[variantKey(type)] || groupStyle(resolveVariant(type));
-  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label))}" style="${style}" vertex="1" parent="1">
+  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label))}" style="${style}" vertex="1" parent="${escapeXml(parent)}">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 }
@@ -172,29 +172,37 @@ export function architectureModel(title: string, subtitle: string, services: rea
           <mxGeometry height="10" width="1390" x="5" y="70" as="geometry" />
         </mxCell>`);
 
-  // Users container
+  // Users / externals given by hand (generate_diagram's options).
   if (users) {
     cells.push(usersCell(users.x, users.y));
   }
-
-  // External integrations
   if (externals && externals.length > 0) {
     cells.push(externalsCell(externals));
   }
 
-  // Groups
-  for (const g of groups) {
-    cells.push(groupCell(g.id, g.type, g.label, g.x, g.y, g.w, g.h, g.parentId));
-  }
+  // Edges first: draw.io paints in document order, so lines pass under the
+  // containers' contents (icons and their names).
+  for (const c of connections) cells.push(edgeCell(c));
 
-  // Services
+  // Containers, outermost first, nested in their parent with relative coordinates
+  // so moving a container in draw.io moves what it holds.
+  const groupById = new Map(groups.map(g => [g.id, g]));
+  const depth = (g: DrawioGroup): number => {
+    let d = 0;
+    for (let p = g.parentId; p && groupById.has(p) && d <= groups.length; p = groupById.get(p)!.parentId) d++;
+    return d;
+  };
+  const nested = (parentId: string | undefined, x: number, y: number) => {
+    const p = parentId !== undefined ? groupById.get(parentId) : undefined;
+    return p ? { parent: p.id, x: x - p.x, y: y - p.y } : { parent: "1", x, y };
+  };
+  for (const g of [...groups].sort((a, b) => depth(a) - depth(b))) {
+    const at = nested(g.parentId !== g.id ? g.parentId : undefined, g.x, g.y);
+    cells.push(groupCell(g.id, g.type, g.label, at.x, at.y, g.w, g.h, at.parent));
+  }
   for (const s of services) {
-    cells.push(serviceCell(s.id, s.service, s.shape, s.category, s.x, s.y, s.label, s.parentId));
-  }
-
-  // Edges
-  for (const c of connections) {
-    cells.push(edgeCell(c.id, c.source, c.target, c.dashed, c.exitX, c.exitY, c.entryX, c.entryY, c.type, c.label));
+    const at = nested(s.parentId, s.x, s.y);
+    cells.push(serviceCell(s, at.parent, at.x, at.y));
   }
 
   // Step badges on diagram
@@ -208,7 +216,7 @@ export function architectureModel(title: string, subtitle: string, services: rea
     // overlaps the diagram regardless of how wide the layout grows.
     let maxX = 0, minY = Infinity;
     for (const g of groups) { maxX = Math.max(maxX, g.x + g.w); minY = Math.min(minY, g.y); }
-    for (const s of services) { maxX = Math.max(maxX, s.x + 180); minY = Math.min(minY, s.y); }
+    for (const s of services) { maxX = Math.max(maxX, s.x + ICON); minY = Math.min(minY, s.y); }
     if (users) { maxX = Math.max(maxX, users.x + 107); minY = Math.min(minY, users.y); }
     for (const e of (externals || [])) { maxX = Math.max(maxX, e.x + 130); minY = Math.min(minY, e.y); }
     const panelX = (maxX > 0 ? maxX : 1740) + 60;      // 60px gutter after the content

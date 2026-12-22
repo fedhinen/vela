@@ -14,7 +14,7 @@ paths:
     post:
       operationId: "auto_generate_diagram"
       summary: "Generate a fully positioned AWS architecture .drawio diagram."
-      description: "Generate a fully positioned AWS architecture .drawio diagram. Computes layout (left→right by default), container sizing, and edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree."
+      description: "Generate a fully positioned AWS architecture .drawio diagram. Computes layout (left→right flow by default, or a grid inventory with layout:'grid'), nested containers, and orthogonal edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree."
       x-transport:
         - "mcp"
       requestBody:

@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateDrawio, GROUP_STYLES, drawioFile, drawioModel } from '#domain/architecture/drawio-xml.ts';
 import { computeLayout } from '#domain/architecture/layout.ts';
+import { gridLayout } from '#domain/architecture/gridLayout.ts';
 import { parseXml, findAll, drawioCells } from './support/xml';
 
 const services = [
@@ -73,8 +74,8 @@ describe('generateDrawio (server-side .drawio)', () => {
     const m = xml.match(/id="legend-bg"[\s\S]*?<mxGeometry x="(\d+)"/);
     expect(m).toBeTruthy();
     const legendX = Number(m![1]);
-    // rightmost content edge is b.x (3000) + node width (180) = 3180
-    expect(legendX).toBeGreaterThan(3180);
+    // rightmost content edge is b.x (3000) + icon width (48) = 3048
+    expect(legendX).toBeGreaterThan(3048);
   });
 });
 
@@ -146,5 +147,85 @@ describe('computeLayout (shared ELK compound engine)', () => {
     expect(inside(by.acct, by.org)).toBe(true);
     expect(inside(by.vpc, by.acct)).toBe(true);
     expect(inside(by.az, by.vpc)).toBe(true);
+  });
+});
+
+describe('nesting and routes in the .drawio', () => {
+  it('nests a service and a sub-group in their container with relative coordinates', () => {
+    const groups = [
+      { id: 'vpc', type: 'vpc', label: 'VPC', x: 100, y: 100, w: 600, h: 400 },
+      { id: 'sub', type: 'private-subnet', label: 'Private', x: 150, y: 180, w: 300, h: 200, parentId: 'vpc' },
+    ];
+    const svc = [{ id: 'fn', service: 'AWS Lambda', shape: 'lambda', category: 'compute', x: 200, y: 250, parentId: 'sub' }];
+    const cells = drawioCells(generateDrawio('T', 's', svc, [], groups, {}));
+    const by = (id: string) => cells.find(c => c.attrs.id === id)!;
+    expect(by('sub').attrs.parent).toBe('vpc');
+    expect(by('svc-fn').attrs.parent).toBe('sub');
+    const geo = findAll(parseXml(generateDrawio('T', 's', svc, [], groups, {})), 'mxCell').find(c => c.attrs.id === 'svc-fn')!.children![0] as any;
+    expect([geo.attrs.x, geo.attrs.y]).toEqual(['50', '70']);
+  });
+
+  it('draws connections before the containers so they pass under the icons', () => {
+    const xml = generateDrawio('T', 's', services, [{ id: 'e1', source: 'api', target: 'fn' }], [{ id: 'g', type: 'vpc', label: 'V', x: 0, y: 0, w: 10, h: 10 }], {});
+    expect(xml.indexOf('id="e1"')).toBeLessThan(xml.indexOf('id="g"'));
+    expect(xml.indexOf('id="e1"')).toBeLessThan(xml.indexOf('id="svc-api"'));
+  });
+});
+
+describe('computeLayout flow mode', () => {
+  it('routes edges with ELK bend points and places users/externals in the graph, outside containers', async () => {
+    const svc = [
+      { id: 'users', service: 'Users', shape: 'users', category: 'general' },
+      { id: 'api', service: 'API GW', shape: 'api_gateway', category: 'networking', subnet: 'public' as const },
+      { id: 'fn', service: 'Lambda', shape: 'lambda', category: 'compute', subnet: 'private' as const },
+      { id: 'db', service: 'DynamoDB', shape: 'dynamodb', category: 'database', subnet: 'private' as const },
+      { id: 'pay', service: 'Pay', shape: 'x', category: 'general', external: true, isApi: true },
+    ];
+    const conns = [{ id: 'e0', source: 'users', target: 'api' }, { id: 'e1', source: 'api', target: 'fn' }, { id: 'e2', source: 'fn', target: 'pay' }, { id: 'e3', source: 'api', target: 'db' }];
+    const l = await computeLayout({ services: svc, connections: conns });
+    const by = Object.fromEntries(l.services.map(s => [s.id, s]));
+    expect(by.users.parentId).toBeUndefined();
+    expect(by.pay.parentId).toBeUndefined();
+    expect(by.fn.parentId).toBe('priv-sub');
+    // LR: the chain advances left → right
+    expect(by.users.x).toBeLessThan(by.api.x);
+    expect(by.fn.x).toBeLessThan(by.pay.x);
+    // a fan-out bends; every route is orthogonal (consecutive points share x or y)
+    const routed = l.connections.filter(c => c.points?.length);
+    expect(routed.length).toBeGreaterThan(0);
+    for (const c of routed) for (let i = 1; i < c.points!.length; i++) {
+      const a = c.points![i - 1], b = c.points![i];
+      expect(a.x === b.x || a.y === b.y).toBe(true);
+    }
+  });
+});
+
+describe('gridLayout (inventory)', () => {
+  const overlap = (a: any, b: any) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it('packs 100 services of one container into a landscape-ish grid without overlaps', () => {
+    const ids = Array.from({ length: 100 }, (_, i) => `s${i}`);
+    const g = gridLayout(ids, [{ id: 'vpc', label: 'VPC' }], Object.fromEntries(ids.map(id => [id, 'vpc'])));
+    const box = g.groups.get('vpc')!;
+    expect(box.w / box.h).toBeGreaterThan(0.7);
+    expect(box.w / box.h).toBeLessThan(3);
+    const icons = ids.map(id => ({ ...g.services.get(id)!, w: 48, h: 48 }));
+    for (const ic of icons) expect(ic.x >= box.x && ic.y >= box.y && ic.x + 48 <= box.x + box.w && ic.y + 48 <= box.y + box.h).toBe(true);
+    for (let i = 0; i < icons.length; i++) for (let j = i + 1; j < icons.length; j++) expect(overlap(icons[i], icons[j])).toBe(false);
+  });
+
+  it('keeps sub-containers inside their parent, side by side, and grows wide not tall', () => {
+    const groups = [{ id: 'region', label: 'us-east-1' }, ...[1, 2, 3, 4, 5, 6].map(i => ({ id: `g${i}`, label: `G${i}`, parent: 'region' }))];
+    const membership: Record<string, string> = {};
+    const ids: string[] = [];
+    groups.slice(1).forEach((gr, k) => { for (let i = 0; i < 5 + k * 6; i++) { ids.push(`${gr.id}-${i}`); membership[`${gr.id}-${i}`] = gr.id; } });
+    const g = gridLayout(ids, groups, membership);
+    const r = g.groups.get('region')!;
+    const kids = groups.slice(1).map(x => g.groups.get(x.id)!);
+    for (const k of kids) expect(k.x >= r.x && k.y >= r.y && k.x + k.w <= r.x + r.w && k.y + k.h <= r.y + r.h).toBe(true);
+    for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) expect(overlap(kids[i], kids[j])).toBe(false);
+    expect(r.w).toBeGreaterThan(r.h);
+    // parents come before children (draw.io nesting order)
+    expect([...g.groups.keys()][0]).toBe('region');
   });
 });

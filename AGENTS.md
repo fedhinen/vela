@@ -80,10 +80,19 @@ standalone `generate_sequence_diagram`.
 
 ## Gotchas
 
-- Layout: the architecture is laid out by ELK, left→right by default
-  (`direction: 'LR'`, landscape; pass `'TB'` on `auto_generate_diagram` /
-  `diagram_render` for top→bottom). Connections are not numbered: their
-  `label` is drawn on the arrow. Flow diagrams take `direction: 'TB'`
+- Layout (`auto_generate_diagram` / `diagram_render`):
+  - `layout: 'flow'` (default) — ELK by the connections, left→right
+    (`direction: 'LR'`; `'TB'` for top→bottom), with ELK's orthogonal routes.
+    Users (only when a connection uses `users`) and `external` actors sit in
+    the graph, outside every container.
+  - `layout: 'grid'` — an account **inventory** (many resources, few
+    connections): each container packs its resources in a near-square grid
+    and containers are packed in rows, so the canvas grows as a rectangle.
+    Group resources by service with `variant: 'group'` containers.
+- Rendering: bare AWS icons (no cards), names on a white band, connections
+  drawn under the icons, not numbered (`label` sits on the arrow).
+  Containers are real draw.io parents: moving one moves what it holds.
+- Flow diagrams (workflow/dataflow/lifecycle) take `direction: 'TB'`
   (default) or `'LR'`.
 - Paths: `outputPath` is relative to the server's working directory unless
   absolute; parent directories are created.

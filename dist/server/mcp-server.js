@@ -438,13 +438,13 @@ function layoutFlow(flow, opts) {
     minX = minY = 0;
     maxX = maxY = 100;
   }
-  const PAD4 = 60, SIDE = 90;
-  const offX = PAD4 - minX, offY = PAD4 - minY;
+  const PAD5 = 60, SIDE = 90;
+  const offX = PAD5 - minX, offY = PAD5 - minY;
   NODES.forEach((n) => {
     X[n.id] += offX;
     Y[n.id] += offY;
   });
-  const W = maxX - minX + PAD4 * 2 + SIDE, H = maxY - minY + PAD4 * 2 + SIDE;
+  const W = maxX - minX + PAD5 * 2 + SIDE, H = maxY - minY + PAD5 * 2 + SIDE;
   function border(id, tx, ty) {
     const m = M6[id], cx = X[id], cy = Y[id], dx = tx - cx, dy = ty - cy;
     if (dx === 0 && dy === 0) return { x: cx, y: cy };
@@ -1927,7 +1927,7 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
         }
         return out;
       }, "descendantsOf");
-      const GAP3 = 48;
+      const GAP4 = 48;
       const ordered = rootGroups.map((gp) => ({ gp, box: boxById.get(gp.id) })).filter((r2) => !!r2.box).sort((a, b2) => a.box.x - b2.box.x || a.box.y - b2.box.y);
       for (let i = 1; i < ordered.length; i++) {
         const cur = ordered[i];
@@ -1938,8 +1938,8 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
           const dy = Math.min(a.y + a.h, b2.y + b2.h) - Math.max(a.y, b2.y);
           if (dx <= 0 || dy <= 0) continue;
           const shift = { x: 0, y: 0 };
-          if (dx < dy) shift.x = (b2.x >= a.x ? 1 : -1) * (dx + GAP3);
-          else shift.y = (b2.y >= a.y ? 1 : -1) * (dy + GAP3);
+          if (dx < dy) shift.x = (b2.x >= a.x ? 1 : -1) * (dx + GAP4);
+          else shift.y = (b2.y >= a.y ? 1 : -1) * (dy + GAP4);
           const ids = /* @__PURE__ */ new Set([cur.gp.id, ...descendantsOf(cur.gp.id)]);
           for (const gn of groupNodes) if (ids.has(gn.id)) {
             gn.position.x += shift.x;
@@ -2060,16 +2060,97 @@ function elkLayout(serviceNodes, edges, membership, opts = {}) {
 }
 __name(elkLayout, "elkLayout");
 
+// server/domain/architecture/gridLayout.ts
+var ICON = 48;
+var CELL_W = 150;
+var CELL_H = 110;
+var PAD = 30;
+var PAD_TOP = 56;
+var GAP = 30;
+var LANDSCAPE = 1.6;
+function serviceBlock(ids, out) {
+  const cols = Math.max(1, Math.ceil(Math.sqrt(ids.length * 1.3)));
+  const rows = Math.ceil(ids.length / cols);
+  return {
+    w: cols * CELL_W,
+    h: rows * CELL_H,
+    place(x, y) {
+      ids.forEach((id, i) => {
+        const r2 = Math.floor(i / cols), c = i % cols;
+        out.services.set(id, { x: x + c * CELL_W + (CELL_W - ICON) / 2, y: y + r2 * CELL_H });
+      });
+    }
+  };
+}
+__name(serviceBlock, "serviceBlock");
+function shelf(items) {
+  if (!items.length) return { w: 0, h: 0, place() {
+  } };
+  const area = items.reduce((a, it) => a + (it.w + GAP) * (it.h + GAP), 0);
+  const target = Math.max(...items.map((it) => it.w), Math.sqrt(area * LANDSCAPE));
+  const pos = [];
+  let x = 0, y = 0, rowH = 0, maxW = 0;
+  for (const it of items) {
+    if (x > 0 && x + it.w > target) {
+      x = 0;
+      y += rowH + GAP;
+      rowH = 0;
+    }
+    pos.push({ it, x, y });
+    x += it.w + GAP;
+    rowH = Math.max(rowH, it.h);
+    maxW = Math.max(maxW, x - GAP);
+  }
+  return { w: maxW, h: y + rowH, place(ox, oy) {
+    for (const p of pos) p.it.place(ox + p.x, oy + p.y);
+  } };
+}
+__name(shelf, "shelf");
+function gridLayout(serviceIds, groups, membership) {
+  const out = { services: /* @__PURE__ */ new Map(), groups: /* @__PURE__ */ new Map() };
+  const known = new Set(groups.map((g) => g.id));
+  const svcsOf = /* @__PURE__ */ new Map(), kidsOf = /* @__PURE__ */ new Map();
+  const rootSvcs = [], rootGroups = [];
+  for (const id of serviceIds) {
+    const p = membership[id];
+    if (p && known.has(p)) (svcsOf.get(p) ?? svcsOf.set(p, []).get(p)).push(id);
+    else rootSvcs.push(id);
+  }
+  for (const g of groups) {
+    if (g.parent && g.parent !== g.id && known.has(g.parent)) (kidsOf.get(g.parent) ?? kidsOf.set(g.parent, []).get(g.parent)).push(g);
+    else rootGroups.push(g);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const groupItem = /* @__PURE__ */ __name((g) => {
+    seen.add(g.id);
+    const svcs = svcsOf.get(g.id) ?? [];
+    const inner = shelf([...svcs.length ? [serviceBlock(svcs, out)] : [], ...(kidsOf.get(g.id) ?? []).filter((k) => !seen.has(k.id)).map(groupItem)]);
+    const labelW = String(g.label ?? "").length * 7 + 60;
+    const w = Math.max(inner.w + 2 * PAD, labelW, ICON + 2 * PAD), h = Math.max(inner.h, ICON) + PAD_TOP + PAD;
+    return {
+      w,
+      h,
+      place(x, y) {
+        out.groups.set(g.id, { x, y, w, h });
+        inner.place(x + PAD, y + PAD_TOP);
+      }
+    };
+  }, "groupItem");
+  shelf([...rootSvcs.length ? [serviceBlock(rootSvcs, out)] : [], ...rootGroups.map(groupItem)]).place(0, 0);
+  return out;
+}
+__name(gridLayout, "gridLayout");
+
 // server/domain/architecture/layout.ts
 var resolveGroupsAndMembership2 = resolveGroupsAndMembership;
 var elkLayout2 = elkLayout;
-var SVC_W = DEFAULT_GEOMETRY.nodeW;
-var SVC_H = DEFAULT_GEOMETRY.nodeH;
+var ICON_GEOMETRY = { ...DEFAULT_GEOMETRY, nodeW: ICON, nodeH: ICON, elkNodeNode: 90, elkBetweenLayers: 150 };
+var OFFSET_X = 50;
+var OFFSET_Y = 140;
 async function computeLayout(spec10) {
-  const { services, connections, region = "us-east-1", groups: declaredGroups, direction = "LR" } = spec10;
-  const isExternal = /* @__PURE__ */ __name((s2) => s2.external || s2.id === "users", "isExternal");
-  const coreServices = services.filter((s2) => !isExternal(s2));
-  const { groups: resolvedGroups, membership } = resolveGroupsAndMembership2(coreServices, declaredGroups);
+  const { services, connections, region = "us-east-1", groups: declaredGroups, direction = "LR", layout: layout3 = "flow" } = spec10;
+  const isActor = /* @__PURE__ */ __name((s2) => s2.external || s2.id === "users", "isActor");
+  const { groups: resolvedGroups, membership } = resolveGroupsAndMembership2(services.filter((s2) => !isActor(s2)), declaredGroups);
   let groupsForLayout = resolvedGroups;
   const hasCloud = resolvedGroups.some((g) => g.id === "aws-cloud");
   const wantsRegion = !declaredGroups?.length && hasCloud;
@@ -2079,92 +2160,35 @@ async function computeLayout(spec10) {
     groupsForLayout.splice(cloudIdx + 1, 0, { id: "region", label: region, parent: "aws-cloud", variant: "region" });
     for (const k of Object.keys(membership)) if (membership[k] === "aws-cloud") membership[k] = "region";
   }
-  const serviceNodes = coreServices.map((s2) => ({ id: s2.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
-  const edges = connections.filter((c) => coreServices.some((n) => n.id === c.source) && coreServices.some((n) => n.id === c.target)).map((c) => ({ id: c.id, source: c.source, target: c.target }));
-  const { nodes } = await elkLayout2(serviceNodes, edges, membership, {
-    direction,
-    geometry: DEFAULT_GEOMETRY,
-    groups: groupsForLayout
-  });
-  const boxById = /* @__PURE__ */ new Map();
-  const groupTypeById = new Map(groupsForLayout.map((g) => [g.id, g.variant || "group"]));
-  const groupLabelById = new Map(groupsForLayout.map((g) => [g.id, g.label]));
-  const groupParentById = new Map(groupsForLayout.map((g) => [g.id, g.parent]));
-  const groupNodes = [];
-  const svcPos = {};
-  for (const n of nodes) {
-    const x = Math.round(n.position?.x || 0);
-    const y = Math.round(n.position?.y || 0);
-    if (n.type === "group") {
-      const w = Math.round(n.style?.width || 0);
-      const h = Math.round(n.style?.height || 0);
-      boxById.set(n.id, { x, y, w, h });
-      groupNodes.push(n.id);
-    } else {
-      svcPos[n.id] = { x, y };
-      boxById.set(n.id, { x, y, w: SVC_W, h: SVC_H });
+  const svcPos = /* @__PURE__ */ new Map();
+  const groupBox = /* @__PURE__ */ new Map();
+  const paths = {};
+  const ids = new Set(services.map((s2) => s2.id));
+  if (layout3 === "grid") {
+    const g = gridLayout(services.map((s2) => s2.id), groupsForLayout, membership);
+    for (const [id, p] of g.services) svcPos.set(id, p);
+    for (const [id, b2] of g.groups) groupBox.set(id, b2);
+  } else {
+    const serviceNodes = services.map((s2) => ({ id: s2.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
+    const edges = connections.filter((c) => ids.has(c.source) && ids.has(c.target)).map((c) => ({ id: c.id, source: c.source, target: c.target }));
+    const { nodes, edgePaths } = await elkLayout2(serviceNodes, edges, membership, { direction, geometry: ICON_GEOMETRY, groups: groupsForLayout });
+    for (const n of nodes) {
+      const x = Math.round(n.position?.x || 0), y = Math.round(n.position?.y || 0);
+      if (n.type === "group") groupBox.set(n.id, { x, y, w: Math.round(n.style?.width || 0), h: Math.round(n.style?.height || 0) });
+      else svcPos.set(n.id, { x, y });
     }
+    for (const [id, pts] of Object.entries(edgePaths)) paths[id] = pts.slice(1, -1).map((p) => ({ x: Math.round(p.x + OFFSET_X), y: Math.round(p.y + OFFSET_Y) }));
   }
-  const OFFSET_X = 200;
-  const OFFSET_Y = 170;
-  const shift = /* @__PURE__ */ __name((b2) => ({ ...b2, x: b2.x + OFFSET_X, y: b2.y + OFFSET_Y }), "shift");
-  for (const id in svcPos) {
-    svcPos[id].x += OFFSET_X;
-    svcPos[id].y += OFFSET_Y;
-  }
-  for (const [id, b2] of boxById) boxById.set(id, shift(b2));
-  const groups = groupNodes.map((id) => {
-    const b2 = boxById.get(id);
-    return {
-      id,
-      type: groupTypeById.get(id) || "group",
-      label: groupLabelById.get(id),
-      x: b2.x,
-      y: b2.y,
-      w: b2.w,
-      h: b2.h,
-      parentId: groupParentById.get(id)
-    };
+  const variantOf2 = new Map(groupsForLayout.map((g) => [g.id, g]));
+  const groups = [...groupBox].map(([id, b2]) => {
+    const g = variantOf2.get(id);
+    return { id, type: g?.variant || "group", label: g?.label, x: b2.x + OFFSET_X, y: b2.y + OFFSET_Y, w: b2.w, h: b2.h, parentId: g?.parent };
   });
-  const positioned = coreServices.map((s2) => ({ ...s2, x: (svcPos[s2.id] || { x: 0, y: 0 }).x, y: (svcPos[s2.id] || { x: 0, y: 0 }).y }));
-  const rootGroup = groups.find((g) => !g.parentId) || groups[0];
-  const cloudBounds = rootGroup ? { minX: rootGroup.x, minY: rootGroup.y, maxX: rootGroup.x + rootGroup.w, maxY: rootGroup.y + rootGroup.h } : null;
-  const privBox = boxById.get("priv-sub");
-  let usersPos = null;
-  if (services.some((s2) => s2.id === "users") && cloudBounds) {
-    usersPos = { x: cloudBounds.minX - 170, y: cloudBounds.minY + 20 };
-  }
-  const externals = services.filter((s2) => s2.external);
-  const extPositioned = [];
-  const extX = (cloudBounds?.minX ?? 300) - 170;
-  const extStartY = privBox ? privBox.y : (cloudBounds?.minY ?? 200) + 200;
-  externals.forEach((s2, i) => extPositioned.push({ ...s2, x: extX, y: extStartY + i * 90 }));
-  const posOf = /* @__PURE__ */ __name((id) => svcPos[id] || extPositioned.find((e2) => e2.id === id), "posOf");
-  const edgesWithPoints = connections.map((c) => {
-    const src = posOf(c.source), tgt = posOf(c.target);
-    if (!src || !tgt) return { ...c, exitX: 1, exitY: 0.5, entryX: 0, entryY: 0.5 };
-    const dx = (tgt.x ?? 0) - (src.x ?? 0);
-    const dy = (tgt.y ?? 0) - (src.y ?? 0);
-    let exitX, exitY, entryX, entryY;
-    if (c.dashed) {
-      exitX = 0;
-      exitY = 0.5;
-      entryX = 1;
-      entryY = 0.5;
-    } else if (Math.abs(dy) > Math.abs(dx) * 0.5) {
-      exitX = 0.5;
-      exitY = dy > 0 ? 1 : 0;
-      entryX = 0.5;
-      entryY = dy > 0 ? 0 : 1;
-    } else {
-      exitX = dx > 0 ? 1 : 0;
-      exitY = 0.5;
-      entryX = dx > 0 ? 0 : 1;
-      entryY = 0.5;
-    }
-    return { ...c, exitX, exitY, entryX, entryY };
+  const positioned = services.map((s2) => {
+    const p = svcPos.get(s2.id) || { x: 0, y: 0 };
+    return { ...s2, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s2.id] && groupBox.has(membership[s2.id]) ? membership[s2.id] : void 0 };
   });
-  return { services: positioned, connections: edgesWithPoints, groups, users: usersPos, externals: extPositioned };
+  return { services: positioned, connections: connections.map((c) => paths[c.id]?.length ? { ...c, points: paths[c.id] } : c), groups };
 }
 __name(computeLayout, "computeLayout");
 
@@ -2258,40 +2282,33 @@ var CONN_TYPES = {
   event: { stroke: "#E7157B", dashPattern: "2 4" },
   data: { stroke: "#3F8624" }
 };
-function serviceCell(id, service, shape, category, x, y, label2, _parentId, w = 180, h = 130) {
-  const cat = category !== void 0 && CATEGORIES[category] || CATEGORIES.general;
-  const grpId = escapeXml(`grp-${id}`);
-  const svcId = escapeXml(`svc-${id}`);
-  const parent = "1";
-  const val = label2 ? `${htmlValue(service)}&lt;div&gt;&lt;i&gt;${htmlValue(label2)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(service);
-  const iconX = Math.round((w - 48) / 2);
-  const iconY = Math.round((h - 48) / 2 - 8);
-  const container = `        <mxCell id="${grpId}" value="" style="fillColor=${cat.tint};strokeColor=${cat.stroke};rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=10;fontColor=${cat.stroke};fontFamily=Helvetica;container=1;collapsible=0;shadow=1;strokeWidth=2;" vertex="1" parent="${parent}">
-          <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
+var ICON2 = 48;
+function serviceCell(s2, parent, x, y) {
+  const cat = s2.category !== void 0 && CATEGORIES[s2.category] || CATEGORIES.general;
+  const val = s2.label ? `${htmlValue(s2.service)}&lt;div&gt;&lt;i&gt;${htmlValue(s2.label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(s2.service);
+  const shape = s2.external ? `fillColor=${s2.isApi ? "#8C4FFF" : "#E7157B"};strokeColor=none;shape=${s2.isApi ? "mxgraph.aws4.internet" : "mxgraph.aws4.generic_application"};` : `fillColor=${cat.fill};strokeColor=#ffffff;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(s2.shape)};`;
+  return `        <mxCell id="${escapeXml(`svc-${s2.id}`)}" style="sketch=0;outlineConnect=0;fontColor=#232F3E;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;${shape}" value="${val}" vertex="1" parent="${escapeXml(parent)}">
+          <mxGeometry x="${x}" y="${y}" width="${ICON2}" height="${ICON2}" as="geometry" />
         </mxCell>`;
-  const icon = `        <mxCell id="${svcId}" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=${cat.fill};strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(shape)};fontFamily=Helvetica;shadow=1;" value="${val}" vertex="1" parent="${grpId}">
-          <mxGeometry x="${iconX}" y="${iconY}" width="48" height="48" as="geometry" />
-        </mxCell>`;
-  return container + "\n" + icon;
 }
 __name(serviceCell, "serviceCell");
-function edgeCell(id, source, target, dashed, exitX, exitY, entryX, entryY, type, label2) {
-  const ex = exitX ?? 1;
-  const ey = exitY ?? 0.5;
-  const enx = entryX ?? 0;
-  const eny = entryY ?? 0.5;
-  const t = type !== void 0 ? CONN_TYPES[type] : void 0;
+function edgeCell(c) {
+  const t = c.type !== void 0 ? CONN_TYPES[c.type] : void 0;
   const stroke = t ? t.stroke : "#545B64";
-  const dashStr = dashed ? `dashed=1;strokeColor=${stroke};` : t?.dashPattern ? `dashed=1;dashPattern=${t.dashPattern};strokeColor=${stroke};` : `strokeColor=${stroke};`;
-  const labelAttr = label2 ? ` value="${htmlValue(label2)}"` : "";
-  return `        <mxCell id="${escapeXml(id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}exitX=${ex};exitY=${ey};exitDx=0;exitDy=0;entryX=${enx};entryY=${eny};entryDx=0;entryDy=0;" edge="1" parent="1" source="${escapeXml(`svc-${source}`)}" target="${escapeXml(`svc-${target}`)}">
-          <mxGeometry relative="1" as="geometry" />
+  const dashStr = c.dashed ? `dashed=1;strokeColor=${stroke};` : t?.dashPattern ? `dashed=1;dashPattern=${t.dashPattern};strokeColor=${stroke};` : `strokeColor=${stroke};`;
+  const pinned = [c.exitX, c.exitY, c.entryX, c.entryY].some((v) => v !== void 0) ? `exitX=${c.exitX ?? 1};exitY=${c.exitY ?? 0.5};exitDx=0;exitDy=0;entryX=${c.entryX ?? 0};entryY=${c.entryY ?? 0.5};entryDx=0;entryDy=0;` : "";
+  const labelAttr = c.label ? ` value="${htmlValue(c.label)}"` : "";
+  const pts = c.points?.length ? `
+            <Array as="points">${c.points.map((p) => `<mxPoint x="${p.x}" y="${p.y}" />`).join("")}</Array>
+          ` : "";
+  return `        <mxCell id="${escapeXml(c.id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}${pinned}labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="${escapeXml(`svc-${c.source}`)}" target="${escapeXml(`svc-${c.target}`)}">
+          <mxGeometry relative="1" as="geometry">${pts}</mxGeometry>
         </mxCell>`;
 }
 __name(edgeCell, "edgeCell");
-function groupCell(id, type, label2, x, y, w, h, _parentId) {
+function groupCell(id, type, label2, x, y, w, h, parent) {
   const style = GROUP_STYLES[variantKey2(type)] || groupStyle2(resolveVariant2(type));
-  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label2))}" style="${style}" vertex="1" parent="1">
+  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label2))}" style="${style}" vertex="1" parent="${escapeXml(parent)}">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 }
@@ -2321,14 +2338,24 @@ function architectureModel(title, subtitle, services, connections, groups, optio
   if (externals && externals.length > 0) {
     cells.push(externalsCell(externals));
   }
-  for (const g of groups) {
-    cells.push(groupCell(g.id, g.type, g.label, g.x, g.y, g.w, g.h, g.parentId));
+  for (const c of connections) cells.push(edgeCell(c));
+  const groupById = new Map(groups.map((g) => [g.id, g]));
+  const depth = /* @__PURE__ */ __name((g) => {
+    let d = 0;
+    for (let p = g.parentId; p && groupById.has(p) && d <= groups.length; p = groupById.get(p).parentId) d++;
+    return d;
+  }, "depth");
+  const nested = /* @__PURE__ */ __name((parentId, x, y) => {
+    const p = parentId !== void 0 ? groupById.get(parentId) : void 0;
+    return p ? { parent: p.id, x: x - p.x, y: y - p.y } : { parent: "1", x, y };
+  }, "nested");
+  for (const g of [...groups].sort((a, b2) => depth(a) - depth(b2))) {
+    const at = nested(g.parentId !== g.id ? g.parentId : void 0, g.x, g.y);
+    cells.push(groupCell(g.id, g.type, g.label, at.x, at.y, g.w, g.h, at.parent));
   }
   for (const s2 of services) {
-    cells.push(serviceCell(s2.id, s2.service, s2.shape, s2.category, s2.x, s2.y, s2.label, s2.parentId));
-  }
-  for (const c of connections) {
-    cells.push(edgeCell(c.id, c.source, c.target, c.dashed, c.exitX, c.exitY, c.entryX, c.entryY, c.type, c.label));
+    const at = nested(s2.parentId, s2.x, s2.y);
+    cells.push(serviceCell(s2, at.parent, at.x, at.y));
   }
   if (steps && steps.length > 0) {
     for (const s2 of steps) {
@@ -2342,7 +2369,7 @@ function architectureModel(title, subtitle, services, connections, groups, optio
       minY = Math.min(minY, g.y);
     }
     for (const s2 of services) {
-      maxX = Math.max(maxX, s2.x + 180);
+      maxX = Math.max(maxX, s2.x + ICON2);
       minY = Math.min(minY, s2.y);
     }
     if (users) {
@@ -2665,12 +2692,10 @@ function createArchitecture(deps) {
     async autoGenerateDrawio(input) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(input.outputPath);
-      const allServices = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
-      const layout3 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups, direction: input.direction });
-      const model = architectureModel(input.title, input.subtitle || "", layout3.services, layout3.connections, layout3.groups, {
-        users: layout3.users,
-        externals: layout3.externals
-      });
+      const usersLinked = input.connections.some((c) => c.source === "users" || c.target === "users");
+      const allServices = input.includeUsers && usersLinked ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
+      const layout3 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups, direction: input.direction, layout: input.layout });
+      const model = architectureModel(input.title, input.subtitle || "", layout3.services, layout3.connections, layout3.groups);
       files.text(out, drawioFile([{ name: "Architecture", model }, ...input.pages || []]));
       return { layout: layout3, written: files.list };
     },
@@ -4211,7 +4236,7 @@ var treeCells = /* @__PURE__ */ __name((doc, dy) => {
 
 // server/domain/typed/drawio-layers.ts
 var W0 = 1040;
-var PAD = 20;
+var PAD2 = 20;
 var LABEL_W = 230;
 var BAND_GAP = 10;
 var BAND_PAD = 16;
@@ -4225,7 +4250,7 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
   const rails = doc.sideRails || [];
   const n = layers.length;
   const idx = new Map(layers.map((l, i) => [l.id, i]));
-  const bandX = PAD, bandW = W0 - 2 * PAD;
+  const bandX = PAD2, bandW = W0 - 2 * PAD2;
   const chipX0 = bandX + LABEL_W, chipMaxX = bandX + bandW - BAND_PAD;
   const cells = [];
   const bands = layers.map((l, i) => {
@@ -4249,12 +4274,12 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
     const h = Math.max(labelH, chipsH, 30) + 2 * BAND_PAD;
     return { l, i, c: diagramToneColor(l.tone, paletteColor(i)), y: 0, h, chips, chipsH };
   });
-  let y = PAD;
+  let y = PAD2;
   for (const b2 of bands) {
     b2.y = y;
     y += b2.h + BAND_GAP;
   }
-  const H = y - BAND_GAP + PAD;
+  const H = y - BAND_GAP + PAD2;
   for (const b2 of bands) {
     const value = `&lt;b style=&quot;font-size:16px&quot;&gt;${label(b2.l.label)}&lt;/b&gt;` + (b2.l.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#5F6B7A&quot;&gt;${label(b2.l.desc)}&lt;/span&gt;` : "");
     cells.push(vertex(`layer-${b2.l.id}`, value, `${TEXT}rounded=1;arcSize=6;fillColor=${b2.c};fillOpacity=13;strokeColor=${b2.c};align=left;verticalAlign=middle;spacingLeft=22;spacingRight=${bandW - LABEL_W + 18};`, bandX, b2.y + dy, bandW, b2.h));
@@ -4270,8 +4295,8 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
       a = Math.min(idx.get(s0), idx.get(s1));
       z13 = Math.max(idx.get(s0), idx.get(s1));
     }
-    const top = bands[a]?.y ?? PAD, bot = bands[z13] ? bands[z13].y + bands[z13].h : H - PAD;
-    const x = W0 - PAD + RAIL_GAP + k * (RAIL_W + RAIL_GAP);
+    const top = bands[a]?.y ?? PAD2, bot = bands[z13] ? bands[z13].y + bands[z13].h : H - PAD2;
+    const x = W0 - PAD2 + RAIL_GAP + k * (RAIL_W + RAIL_GAP);
     const c = diagramToneColor(r2.tone, diagramToneColor("neutral"));
     cells.push(vertex(`rail-${k}`, label(r2.label), `${TEXT}rounded=1;arcSize=18;horizontal=0;fillColor=${c};fillOpacity=16;strokeColor=${c};strokeWidth=1.5;fontSize=14;fontStyle=1;`, x, top + dy, RAIL_W, bot - top));
   });
@@ -4437,7 +4462,7 @@ var ganttCells = /* @__PURE__ */ __name((doc, dy) => {
 
 // server/domain/typed/drawio-timeline.ts
 var M3 = 36;
-var PAD2 = 14;
+var PAD3 = 14;
 var DATE_SIZE = 12;
 var LABEL_SIZE = 15;
 var DESC_SIZE = 12.5;
@@ -4445,10 +4470,10 @@ var LABEL_LH = 19;
 var DESC_LH = 16;
 var DATE_H = 22;
 var cardH = /* @__PURE__ */ __name((ev, cw) => {
-  const inner = cw - PAD2 * 2;
+  const inner = cw - PAD3 * 2;
   const lines2 = wrapText(ev.label, inner, LABEL_SIZE).length;
   const desc = ev.desc ? wrapText(ev.desc, inner, DESC_SIZE).length : 0;
-  return PAD2 + DATE_H + 8 + lines2 * LABEL_LH + (desc ? 4 + desc * DESC_LH : 0) + PAD2 - 4;
+  return PAD3 + DATE_H + 8 + lines2 * LABEL_LH + (desc ? 4 + desc * DESC_LH : 0) + PAD3 - 4;
 }, "cardH");
 var cardValue = /* @__PURE__ */ __name((ev, c) => `&lt;b style=&quot;color:${c};font-size:${DATE_SIZE}px&quot;&gt;${label(ev.date)}&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:${LABEL_SIZE}px&quot;&gt;${label(ev.label)}&lt;/b&gt;` + (ev.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:${DESC_SIZE}px;color:${MUTED}&quot;&gt;${label(ev.desc)}&lt;/span&gt;` : ""), "cardValue");
 var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
@@ -4456,7 +4481,7 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
   const vertical = doc.orientation === "vertical";
   const cells = [];
   const colorOf = /* @__PURE__ */ __name((ev, i) => ev.tone ? diagramToneColor(ev.tone) : paletteColor(i), "colorOf");
-  const card2 = /* @__PURE__ */ __name((ev, i, x, y, cw, h) => vertex(`event-${ev.id}`, cardValue(ev, colorOf(ev, i)), `${TEXT}rounded=1;arcSize=6;fillColor=${PANEL};strokeColor=${colorOf(ev, i)};strokeWidth=1.5;align=left;verticalAlign=top;spacing=${PAD2};`, x, y + dy, cw, h), "card");
+  const card2 = /* @__PURE__ */ __name((ev, i, x, y, cw, h) => vertex(`event-${ev.id}`, cardValue(ev, colorOf(ev, i)), `${TEXT}rounded=1;arcSize=6;fillColor=${PANEL};strokeColor=${colorOf(ev, i)};strokeWidth=1.5;align=left;verticalAlign=top;spacing=${PAD3};`, x, y + dy, cw, h), "card");
   const dot = /* @__PURE__ */ __name((ev, i, cx, cy) => vertex(`dot-${ev.id}`, "", `ellipse;fillColor=${colorOf(ev, i)};strokeColor=${BG};strokeWidth=3;`, cx - 8, cy - 8 + dy, 16, 16), "dot");
   const stem = /* @__PURE__ */ __name((ev, i) => edge(`stem-${ev.id}`, "", `endArrow=none;html=1;strokeColor=${colorOf(ev, i)};strokeWidth=2;`, { source: `dot-${ev.id}`, target: `event-${ev.id}` }), "stem");
   const axis = /* @__PURE__ */ __name((x1, y1, x2, y2) => edge("axis", "", `endArrow=block;endFill=1;html=1;strokeColor=${LINE};strokeWidth=3;`, { sourcePoint: { x: x1, y: y1 + dy }, targetPoint: { x: x2, y: y2 + dy } }), "axis");
@@ -4473,7 +4498,7 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
     });
     return cells;
   }
-  const CW2 = 320, GAP3 = 46, TOP = 22;
+  const CW2 = 320, GAP4 = 46, TOP = 22;
   const hs = events.map((ev) => cardH(ev, CW2));
   const ys = [];
   events.forEach((_, i) => {
@@ -4482,19 +4507,19 @@ var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
     if (i >= 2) y = Math.max(y, ys[i - 2] + hs[i - 2] + 18);
     ys.push(y);
   });
-  const AX = M3 + CW2 + GAP3;
+  const AX = M3 + CW2 + GAP4;
   const H = Math.max(M3 * 2 + 60, ...events.map((_, i) => ys[i] - TOP + hs[i] + M3));
   cells.push(axis(AX, M3 / 2, AX, H - M3 / 2));
   events.forEach((ev, i) => {
     const left = i % 2 === 0;
-    cells.push(card2(ev, i, left ? AX - GAP3 - CW2 : AX + GAP3, ys[i] - TOP, CW2, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
+    cells.push(card2(ev, i, left ? AX - GAP4 - CW2 : AX + GAP4, ys[i] - TOP, CW2, hs[i]), dot(ev, i, AX, ys[i]), stem(ev, i));
   });
   return cells;
 }, "timelineCells");
 
 // server/domain/typed/drawio-kanban.ts
 var COLW = 252;
-var GAP = 16;
+var GAP2 = 16;
 var M4 = 20;
 var CPAD = 10;
 var CARD_GAP = 10;
@@ -4554,7 +4579,7 @@ var kanbanCells = /* @__PURE__ */ __name((doc, dy) => {
   const colH = Math.max(...colData.map((d) => d.h), 160);
   const cells = [];
   cols.forEach((c, i) => {
-    const x = M4 + i * (COLW + GAP);
+    const x = M4 + i * (COLW + GAP2);
     const tc = diagramToneColor(c.tone, diagramToneColor("neutral"));
     const n = colData[i].placed.length, ov = over[i];
     const badge = c.limit != null ? `${n}/${c.limit}` : String(n);
@@ -4572,9 +4597,9 @@ var kanbanCells = /* @__PURE__ */ __name((doc, dy) => {
 
 // server/domain/typed/drawio-journey.ts
 var COL = 196;
-var GAP2 = 14;
+var GAP3 = 14;
 var LG = 138;
-var PAD3 = 20;
+var PAD4 = 20;
 var STAGE_PAL = [0, 3, 4, 2, 5, 6, 7, 1];
 var EMO_TONE = { 2: "success", 1: "teal", 0: "neutral", "-1": "warn", "-2": "danger" };
 var EMO_LABEL = { 2: "Encantado", 1: "Satisfeito", 0: "Neutro", "-1": "Frustrado", "-2": "Irritado" };
@@ -4588,7 +4613,7 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   const steps = doc.steps || [];
   const personas = doc.personas || [];
   const pIdx = new Map(personas.map((p, i) => [p.id, i]));
-  const cw = COL - GAP2;
+  const cw = COL - GAP3;
   const cells = [];
   const cols = [];
   const stageBox = stages.map((s2, si) => {
@@ -4596,11 +4621,11 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
     const x0 = LG + cols.length * COL;
     if (own2.length) own2.forEach((p) => cols.push({ p, si }));
     else cols.push({ p: null, si });
-    return { s: s2, si, x0, w: cols.length * COL - (x0 - LG) - GAP2 };
+    return { s: s2, si, x0, w: cols.length * COL - (x0 - LG) - GAP3 };
   });
-  const W = LG + cols.length * COL - GAP2 + PAD3;
+  const W = LG + cols.length * COL - GAP3 + PAD4;
   const colX = /* @__PURE__ */ __name((i) => LG + i * COL, "colX");
-  let y = PAD3;
+  let y = PAD4;
   const personaY = personas.length ? y + 8 : null;
   if (personas.length) y += 36;
   const stageLines = stageBox.map((b2) => wrapText(b2.s.label, b2.w - 40, 14));
@@ -4629,23 +4654,23 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   if (painH) y += painH + 18;
   const oppY = y;
   if (oppH) y += oppH + 18;
-  const H = y + PAD3 - 8;
+  const H = y + PAD4 - 8;
   if (personaY != null) {
     const legend = personas.map((p, i) => `&lt;font color=&quot;${paletteColor(i + 3)}&quot;&gt;●&lt;/font&gt; ${label(p.label)}`).join("&amp;nbsp;&amp;nbsp;&amp;nbsp;");
-    cells.push(vertex("personas", `&lt;b style=&quot;color:${MUTED}&quot;&gt;Personas&lt;/b&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;${legend}`, `${TEXT}text;align=left;verticalAlign=middle;fontSize=13;`, PAD3 + 4, personaY - 10 + dy, W - 2 * PAD3, 20));
+    cells.push(vertex("personas", `&lt;b style=&quot;color:${MUTED}&quot;&gt;Personas&lt;/b&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;${legend}`, `${TEXT}text;align=left;verticalAlign=middle;fontSize=13;`, PAD4 + 4, personaY - 10 + dy, W - 2 * PAD4, 20));
   }
-  const band = /* @__PURE__ */ __name((id, yy, h, name) => cells.push(vertex(id, name, `${TEXT}rounded=1;arcSize=4;fillColor=${PANEL};strokeColor=none;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fontColor=${MUTED};`, PAD3 - 8, yy - 6 + dy, W - 2 * PAD3 + 16, h + 12)), "band");
+  const band = /* @__PURE__ */ __name((id, yy, h, name) => cells.push(vertex(id, name, `${TEXT}rounded=1;arcSize=4;fillColor=${PANEL};strokeColor=none;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fontColor=${MUTED};`, PAD4 - 8, yy - 6 + dy, W - 2 * PAD4 + 16, h + 12)), "band");
   band("band-steps", cardY, cardH2, "Passos");
   if (hasEmo) band("band-emotion", emoY, emoH, "Emoção");
   if (painH > 0) band("band-pains", painY, painH - 6, "Dores");
   if (oppH > 0) band("band-opportunities", oppY, oppH - 6, "Oportunidades");
   if (hasEmo) for (const e2 of [2, 1, 0, -1, -2]) {
-    cells.push(vertex(`emo-line-${e2}`, "", `line;strokeColor=${GRID};strokeWidth=1.2;${e2 === 0 ? "" : "dashed=1;dashPattern=3 5;"}`, LG - 6, levelY(e2) - 5 + dy, W - PAD3 - LG + 6, 10));
-    cells.push(vertex(`emo-label-${e2}`, EMO_LABEL[e2], `${TEXT}text;align=right;verticalAlign=middle;fontSize=11;fontColor=${MUTED};`, PAD3, levelY(e2) - 8 + dy, LG - 32, 16));
+    cells.push(vertex(`emo-line-${e2}`, "", `line;strokeColor=${GRID};strokeWidth=1.2;${e2 === 0 ? "" : "dashed=1;dashPattern=3 5;"}`, LG - 6, levelY(e2) - 5 + dy, W - PAD4 - LG + 6, 10));
+    cells.push(vertex(`emo-label-${e2}`, EMO_LABEL[e2], `${TEXT}text;align=right;verticalAlign=middle;fontSize=11;fontColor=${MUTED};`, PAD4, levelY(e2) - 8 + dy, LG - 32, 16));
   }
   stageBox.forEach((b2, i) => {
     const c = paletteColor(STAGE_PAL[i % STAGE_PAL.length]);
-    const x0 = b2.x0 - (i ? GAP2 / 2 : 0), x1 = b2.x0 + b2.w + GAP2 / 2 - 2;
+    const x0 = b2.x0 - (i ? GAP3 / 2 : 0), x1 = b2.x0 + b2.w + GAP3 / 2 - 2;
     cells.push(vertex(`stage-${b2.s.id}`, label(b2.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
   });
   const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone8, prefix) => {
@@ -5066,7 +5091,7 @@ function createBuilders(deps, architecture, players) {
       return { draft: d, pageId: pid };
     },
     /** Render a draft to .drawio (the auto-layout path, plus a page per sequence), then discard it unless `keep`. */
-    async renderDiagram(id, outputPath, { keep, direction }) {
+    async renderDiagram(id, outputPath, { keep, direction, layout: layout3 }) {
       const d = getDraft(id);
       const { report, repaired } = validateDiagram({ services: d.services, connections: d.connections, groups: d.groups }, { repair: true });
       const pages = d.sequences.map((p) => ({ name: p.label || "Sequence", model: sequenceModel({ ...p.sequence, title: p.sequence.title || "" }) }));
@@ -5077,6 +5102,7 @@ function createBuilders(deps, architecture, players) {
         region: "us-east-1",
         includeUsers: false,
         direction,
+        layout: layout3,
         services: repaired.services.map((s2) => ({
           id: s2.id,
           service: plainText(s2.service),
@@ -5504,7 +5530,7 @@ function generateTools(app) {
   return [
     tool(
       "auto_generate_diagram",
-      "Generate a fully positioned AWS architecture .drawio diagram. Computes layout (left→right by default), container sizing, and edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
+      "Generate a fully positioned AWS architecture .drawio diagram. Computes layout (left→right flow by default, or a grid inventory with layout:'grid'), nested containers, and orthogonal edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
       {
         title: z3.string(),
         subtitle: z3.string().optional(),
@@ -5535,11 +5561,12 @@ function generateTools(app) {
           parent: z3.string().optional().describe("Parent container id, for nesting to any depth."),
           variant: z3.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS4 group icon + colour.")
         })).optional().describe("Explicit containers for arbitrary topologies. Services join one via `parentId`. Omit to derive the classic AWS Cloud → VPC → subnet tree from each service's `subnet`."),
-        includeUsers: z3.boolean().optional().default(true),
-        direction: z3.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom.")
+        includeUsers: z3.boolean().optional().default(true).describe('Adds a Users icon (id "users") outside the cloud; drawn only when a connection uses source or target "users".'),
+        direction: z3.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom. layout 'flow' only."),
+        layout: z3.enum(["flow", "grid"]).optional().describe("flow = laid out by the connections (default); grid = account inventory: each container packs its resources in a near-square grid and the canvas grows as a landscape rectangle, connections move nothing.")
       },
-      async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction }) => {
-        const { layout: layout3, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction });
+      async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction, layout: mode }) => {
+        const { layout: layout3, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction, layout: mode });
         return text(`Diagram saved: ${outputPath}
 Services: ${layout3.services.length} | Edges: ${connections.length} | Groups: ${layout3.groups.length}
 Use export_diagram to convert to PNG.`, written);
@@ -5717,12 +5744,12 @@ function builderTools(app) {
     tool(
       "diagram_render",
       "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence — then discard the draft. Pass keep:true to keep the draft for further edits.",
-      { draftId: z6.string(), outputPath: z6.string().describe("Output .drawio file path"), keep: z6.boolean().optional(), direction: z6.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom.") },
-      async ({ draftId, outputPath, keep, direction }) => {
+      { draftId: z6.string(), outputPath: z6.string().describe("Output .drawio file path"), keep: z6.boolean().optional(), direction: z6.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom. layout 'flow' only."), layout: z6.enum(["flow", "grid"]).optional().describe("flow = laid out by the connections (default); grid = account inventory: each container packs its resources in a near-square grid and the canvas grows as a landscape rectangle, connections move nothing.") },
+      async ({ draftId, outputPath, keep, direction, layout: layout3 }) => {
         const d = app.builders.getDraft(draftId);
         let r2;
         try {
-          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep, direction });
+          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep, direction, layout: layout3 });
         } catch (e2) {
           return toolError(e2);
         }

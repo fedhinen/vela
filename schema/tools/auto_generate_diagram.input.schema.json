@@ -164,14 +164,23 @@
     },
     "includeUsers": {
       "default": true,
+      "description": "Adds a Users icon (id \"users\") outside the cloud; drawn only when a connection uses source or target \"users\".",
       "type": "boolean"
     },
     "direction": {
-      "description": "Layout flow: LR = left→right, landscape (default); TB = top→bottom.",
+      "description": "Layout flow: LR = left→right, landscape (default); TB = top→bottom. layout 'flow' only.",
       "type": "string",
       "enum": [
         "LR",
         "TB"
+      ]
+    },
+    "layout": {
+      "description": "flow = laid out by the connections (default); grid = account inventory: each container packs its resources in a near-square grid and the canvas grows as a landscape rectangle, connections move nothing.",
+      "type": "string",
+      "enum": [
+        "flow",
+        "grid"
       ]
     }
   },
