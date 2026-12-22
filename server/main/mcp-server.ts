@@ -3,12 +3,10 @@
 //
 // Entry point (bin, and the root mcp-server.js shim). With a command as the
 // first argument this is the CLI (render, layout, …); otherwise the stdio MCP
-// server, or the stateless streamable-HTTP server with --http /
-// MCP_TRANSPORT=http (Amazon Bedrock AgentCore Runtime — docs/agentcore.md).
+// server.
 // The only module that reads process.env and process.argv.
 import { CLI_COMMANDS, runCli } from "#adapters/inbound/cli/cli.ts";
 import { createMcpServer } from "#adapters/inbound/mcp/server.ts";
-import { embedWrittenFiles, httpOptionsFromEnv, startHttpServer } from "#adapters/inbound/mcp/http.ts";
 import { serveStdio } from "#adapters/inbound/mcp/stdio.ts";
 import { StderrLogger } from "#adapters/outbound/index.ts";
 import { compose } from "#main/compose.ts";
@@ -20,12 +18,6 @@ const logger = new StderrLogger();
 if (CLI_COMMANDS.includes(argv[0])) {
   const { app, workspace } = compose({ env });
   process.exit(await runCli(argv, { app, workspace, stdout: process.stdout, stderr: process.stderr }));
-} else if (argv.includes("--http") || env.MCP_TRANSPORT === "http") {
-  // Every path a caller names resolves inside MCP_OUTPUT_DIR (default: the
-  // working directory); results embed the files each tool wrote.
-  const { registry, pkg } = compose({ env, sandboxRoot: env.MCP_OUTPUT_DIR || process.cwd() });
-  const { url } = await startHttpServer({ createServer: () => createMcpServer({ registry, pkg, embed: embedWrittenFiles }), logger }, httpOptionsFromEnv(env));
-  logger.info(`MCP streamable HTTP (stateless) on ${url}`);
 } else {
   const { registry, pkg, icons } = compose({ env });
   // First-run hint: if no icons are available, say how to add them — on

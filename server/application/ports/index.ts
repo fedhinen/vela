@@ -16,9 +16,7 @@ export interface WrittenFile {
 
 /**
  * Every file read or written on the caller's behalf (output paths, diagram
- * inputs, spec-relative assets). Local compositions allow any path; the HTTP
- * composition confines all access to one root directory and rejects the rest
- * with WorkspaceAccessError.
+ * inputs, spec-relative assets).
  */
 export interface Workspace {
   /** Resolve a caller-supplied path (relative to `baseDir`, else the workspace root) and enforce the access policy. */
@@ -34,17 +32,6 @@ export interface Workspace {
   remove(path: string): void;
   dirname(path: string): string;
   join(...parts: string[]): string;
-}
-
-export class WorkspaceAccessError extends Error {
-  readonly path: string;
-  readonly root: string;
-  constructor(path: string, root: string) {
-    super(`path ${path} is outside the allowed output directory ${root}`);
-    this.name = "WorkspaceAccessError";
-    this.path = path;
-    this.root = root;
-  }
 }
 
 /** Facts about this package (name, version, install root) — read once at startup. */

@@ -2,16 +2,14 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Wiring shared by the composition roots: the Node adapters → the domain → the
-// use cases. `local` (stdio server, CLI): an unrestricted workspace. `sandbox`
-// (streamable HTTP): every caller-supplied path confined to one directory, and
-// the domain's local-file reader confined with it.
+// use cases, over an unrestricted local workspace (stdio server, CLI).
 import { createDomain } from "#domain/index.ts";
 import { createApplication } from "#application/index.ts";
 import type { Application } from "#application/index.ts";
 import type { Workspace } from "#application/ports/index.ts";
 import {
-  ChromiumRasterizer, ConfinedFileReader, DrawioCliExporter, FetchIconsInstaller, LocalWorkspace, MemorySessionStore,
-  NodePackageInfo, SandboxedWorkspace, ViteBundleBuilder, nodeDomainPorts,
+  ChromiumRasterizer, DrawioCliExporter, FetchIconsInstaller, LocalWorkspace, MemorySessionStore,
+  NodePackageInfo, ViteBundleBuilder, nodeDomainPorts,
 } from "#adapters/outbound/index.ts";
 import type { NodeDomainPorts } from "#adapters/outbound/index.ts";
 import { createToolRegistry } from "#adapters/inbound/mcp/registry.ts";
@@ -28,21 +26,10 @@ export interface Composition {
   icons: FetchIconsInstaller;
 }
 
-export function compose({ env, sandboxRoot }: { env: Env; sandboxRoot?: string }): Composition {
+export function compose({ env }: { env: Env }): Composition {
   const pkg = new NodePackageInfo();
-  const base = nodeDomainPorts({ env, packageRoot: pkg.root });
-  let workspace: Workspace;
-  let ports: NodeDomainPorts = base;
-  if (sandboxRoot !== undefined) {
-    const sandbox = new SandboxedWorkspace(sandboxRoot);
-    workspace = sandbox;
-    // Saved layouts, custom components and built bundles are the operator's
-    // own configuration: readable, the rest confined to the sandbox.
-    const files = new ConfinedFileReader(sandbox, () => [...base.layouts.dirs(), base.components.dir(), base.bundles.dir()]);
-    ports = { ...base, files };
-  } else {
-    workspace = new LocalWorkspace();
-  }
+  const ports: NodeDomainPorts = nodeDomainPorts({ env, packageRoot: pkg.root });
+  const workspace: Workspace = new LocalWorkspace();
   const icons = new FetchIconsInstaller(ports.icons, pkg.root);
   const app = createApplication({
     domain: createDomain(ports),

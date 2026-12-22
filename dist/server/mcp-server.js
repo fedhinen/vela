@@ -3,7 +3,6 @@
 import {
   APP_GLYPH_NAMES,
   ChromiumRasterizer,
-  ConfinedFileReader,
   DEFAULT_GEOMETRY,
   DIAGRAM_THEME,
   DrawioCliExporter,
@@ -14,7 +13,6 @@ import {
   NodePackageInfo,
   OPS,
   SERVICE_ICONS,
-  SandboxedWorkspace,
   StderrLogger,
   ViteBundleBuilder,
   __name,
@@ -34,7 +32,7 @@ import {
   resolveGroupsAndMembership,
   resolveVariant,
   variantKey
-} from "./chunks/chunk-Z5YADOGC.js";
+} from "./chunks/chunk-EDFSNMQ6.js";
 
 // server/adapters/inbound/cli/cli.ts
 import { basename } from "node:path";
@@ -1161,16 +1159,15 @@ __name(runCli, "runCli");
 
 // server/adapters/inbound/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-function toCallToolResult(out, embed) {
+function toCallToolResult(out) {
   const content = [{ type: "text", text: out.text }];
-  if (embed && !out.isError && out.written?.length) content.push(...embed(out.written));
   return out.isError ? { content, isError: true } : { content };
 }
 __name(toCallToolResult, "toCallToolResult");
-function createMcpServer({ registry, pkg, embed }) {
+function createMcpServer({ registry, pkg }) {
   const server = new McpServer({ name: pkg.name, version: pkg.version });
   for (const t of registry.tools) {
-    server.registerTool(t.name, { description: t.description, inputSchema: t.shape }, async (args) => toCallToolResult(await t.run(args), embed));
+    server.registerTool(t.name, { description: t.description, inputSchema: t.shape }, async (args) => toCallToolResult(await t.run(args)));
   }
   for (const name of registry.contracts.names()) {
     const mimeType = name === "openapi" ? "application/yaml" : "application/schema+json";
@@ -1184,123 +1181,6 @@ function createMcpServer({ registry, pkg, embed }) {
   return server;
 }
 __name(createMcpServer, "createMcpServer");
-
-// server/adapters/inbound/mcp/http.ts
-import { createServer } from "node:http";
-import { readFileSync, statSync } from "node:fs";
-import { basename as basename2 } from "node:path";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-var HTTP_DEFAULTS = { host: "127.0.0.1", port: 8e3, path: "/mcp", maxBodyBytes: 10 * 1024 * 1024 };
-var MAX_EMBED_BYTES = 8 * 1024 * 1024;
-var TEXT_TYPES = /* @__PURE__ */ new Set(["text/html", "application/json", "application/xml", "image/svg+xml"]);
-var embedWrittenFiles = /* @__PURE__ */ __name((written) => {
-  const out = [];
-  for (const f of written) {
-    try {
-      if (statSync(f.path).size > MAX_EMBED_BYTES) continue;
-      const uri = `file:///${basename2(f.path)}`;
-      out.push(TEXT_TYPES.has(f.mimeType) ? { type: "resource", resource: { uri, mimeType: f.mimeType, text: readFileSync(f.path, "utf-8") } } : { type: "resource", resource: { uri, mimeType: f.mimeType, blob: readFileSync(f.path).toString("base64") } });
-    } catch {
-    }
-  }
-  return out;
-}, "embedWrittenFiles");
-function httpOptionsFromEnv(env2) {
-  const port = env2.MCP_HTTP_PORT && Number.isFinite(+env2.MCP_HTTP_PORT) ? +env2.MCP_HTTP_PORT : HTTP_DEFAULTS.port;
-  return { host: env2.MCP_HTTP_HOST || HTTP_DEFAULTS.host, port };
-}
-__name(httpOptionsFromEnv, "httpOptionsFromEnv");
-var HttpError = class extends Error {
-  static {
-    __name(this, "HttpError");
-  }
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-};
-function readBody(req, limit) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on("data", (c) => {
-      size += c.length;
-      if (size > limit) {
-        reject(new HttpError(413, "payload too large"));
-        req.destroy();
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on("end", () => {
-      try {
-        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf-8")) : void 0);
-      } catch {
-        reject(new HttpError(400, "invalid JSON"));
-      }
-    });
-    req.on("error", reject);
-  });
-}
-__name(readBody, "readBody");
-var jsonRpcError = /* @__PURE__ */ __name((res, status, message) => {
-  res.writeHead(status, { "content-type": "application/json" });
-  res.end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32e3, message }, id: null }));
-}, "jsonRpcError");
-function startHttpServer(deps, { host = HTTP_DEFAULTS.host, port = HTTP_DEFAULTS.port } = {}) {
-  const path = HTTP_DEFAULTS.path;
-  const http = createServer(async (req, res) => {
-    const url = new URL(req.url || "/", "http://localhost");
-    if (url.pathname === "/ping" && req.method === "GET") {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end('{"status":"Healthy"}');
-      return;
-    }
-    if (url.pathname !== path) {
-      jsonRpcError(res, 404, "not found");
-      return;
-    }
-    if (req.method !== "POST") {
-      res.setHeader("allow", "POST");
-      jsonRpcError(res, 405, "method not allowed (stateless server: POST /mcp only)");
-      return;
-    }
-    let body;
-    try {
-      body = await readBody(req, HTTP_DEFAULTS.maxBodyBytes);
-    } catch (e) {
-      if (e instanceof HttpError) jsonRpcError(res, e.status, e.message);
-      else {
-        console.error("[aws-architecture-diagram] http request body failed:", e instanceof Error ? e.message : e);
-        jsonRpcError(res, 400, "bad request");
-      }
-      return;
-    }
-    const server = deps.createServer();
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: void 0, enableJsonResponse: true });
-    res.on("close", () => {
-      transport.close().catch(() => {
-      });
-      server.close().catch(() => {
-      });
-    });
-    try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, body);
-    } catch (e) {
-      if (!res.headersSent) jsonRpcError(res, 500, "internal error");
-      deps.logger.error("http request failed:", e);
-    }
-  });
-  return new Promise((resolve, reject) => {
-    http.once("error", reject);
-    http.listen(port, host, () => {
-      const a = http.address();
-      resolve({ server: http, url: `http://${typeof a === "object" && a ? `${a.address}:${a.port}` : `${host}:${port}`}${path}` });
-    });
-  });
-}
-__name(startHttpServer, "startHttpServer");
 
 // server/adapters/inbound/mcp/stdio.ts
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -12582,19 +12462,10 @@ function createToolRegistry(app) {
 __name(createToolRegistry, "createToolRegistry");
 
 // server/main/compose.ts
-function compose({ env: env2, sandboxRoot }) {
+function compose({ env: env2 }) {
   const pkg = new NodePackageInfo();
-  const base = nodeDomainPorts({ env: env2, packageRoot: pkg.root });
-  let workspace;
-  let ports = base;
-  if (sandboxRoot !== void 0) {
-    const sandbox = new SandboxedWorkspace(sandboxRoot);
-    workspace = sandbox;
-    const files = new ConfinedFileReader(sandbox, () => [...base.layouts.dirs(), base.components.dir(), base.bundles.dir()]);
-    ports = { ...base, files };
-  } else {
-    workspace = new LocalWorkspace();
-  }
+  const ports = nodeDomainPorts({ env: env2, packageRoot: pkg.root });
+  const workspace = new LocalWorkspace();
   const icons = new FetchIconsInstaller(ports.icons, pkg.root);
   const app = createApplication({
     domain: createDomain(ports),
@@ -12618,10 +12489,6 @@ var logger = new StderrLogger();
 if (CLI_COMMANDS.includes(argv[0])) {
   const { app, workspace } = compose({ env });
   process.exit(await runCli(argv, { app, workspace, stdout: process.stdout, stderr: process.stderr }));
-} else if (argv.includes("--http") || env.MCP_TRANSPORT === "http") {
-  const { registry, pkg } = compose({ env, sandboxRoot: env.MCP_OUTPUT_DIR || process.cwd() });
-  const { url } = await startHttpServer({ createServer: /* @__PURE__ */ __name(() => createMcpServer({ registry, pkg, embed: embedWrittenFiles }), "createServer"), logger }, httpOptionsFromEnv(env));
-  logger.info(`MCP streamable HTTP (stateless) on ${url}`);
 } else {
   const { registry, pkg, icons } = compose({ env });
   try {

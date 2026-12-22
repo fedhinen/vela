@@ -6,8 +6,8 @@
 import { compose } from '#main/compose.ts';
 import type { Composition, Env } from '#main/compose.ts';
 
-export function appFor(env: Env = process.env, sandboxRoot?: string): Composition {
-  return compose({ env, sandboxRoot });
+export function appFor(env: Env = process.env): Composition {
+  return compose({ env });
 }
 
 const local = appFor();

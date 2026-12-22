@@ -3075,23 +3075,8 @@ var PackageTemplateSource = class {
 };
 
 // server/adapters/outbound/workspace.ts
-import { existsSync as existsSync5, lstatSync, mkdirSync as mkdirSync2, readFileSync as readFileSync6, realpathSync, rmSync as rmSync2, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
-import { dirname as dirname3, isAbsolute as isAbsolute2, join as join5, resolve as resolve3, sep } from "node:path";
-
-// server/application/ports/index.ts
-var WorkspaceAccessError = class extends Error {
-  static {
-    __name(this, "WorkspaceAccessError");
-  }
-  constructor(path, root) {
-    super(`path ${path} is outside the allowed output directory ${root}`);
-    this.name = "WorkspaceAccessError";
-    this.path = path;
-    this.root = root;
-  }
-};
-
-// server/adapters/outbound/workspace.ts
+import { existsSync as existsSync5, mkdirSync as mkdirSync2, readFileSync as readFileSync6, rmSync as rmSync2, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { dirname as dirname3, isAbsolute as isAbsolute2, join as join5, resolve as resolve3 } from "node:path";
 var FsWorkspace = class {
   static {
     __name(this, "FsWorkspace");
@@ -3145,96 +3130,6 @@ var LocalWorkspace = class extends FsWorkspace {
   }
   guard(path) {
     return path;
-  }
-};
-var within = /* @__PURE__ */ __name((root, p) => p === root || p.startsWith(root.endsWith(sep) ? root : root + sep), "within");
-function realOfNearest(p) {
-  let cur = p;
-  const rest = [];
-  for (; ; ) {
-    let exists = false;
-    try {
-      lstatSync(cur);
-      exists = true;
-    } catch {
-    }
-    if (exists) {
-      try {
-        return join5(realpathSync(cur), ...rest);
-      } catch {
-        return null;
-      }
-    }
-    const up = dirname3(cur);
-    if (up === cur) return join5(cur, ...rest);
-    rest.unshift(cur.slice(up.length).replace(/^[\\/]+/, ""));
-    cur = up;
-  }
-}
-__name(realOfNearest, "realOfNearest");
-var SandboxedWorkspace = class extends FsWorkspace {
-  static {
-    __name(this, "SandboxedWorkspace");
-  }
-  constructor(root) {
-    super();
-    this.root = resolve3(root);
-    mkdirSync2(this.root, { recursive: true });
-    this.realRoot = realpathSync(this.root);
-  }
-  /** True when `abs` (absolute) stays inside the root, symlinks included. */
-  allows(abs) {
-    if (!within(this.root, abs) && !within(this.realRoot, abs)) return false;
-    const real = realOfNearest(abs);
-    return real !== null && within(this.realRoot, real);
-  }
-  resolve(path, baseDir) {
-    const base = baseDir === void 0 ? this.root : this.guard(resolve3(this.root, baseDir));
-    const abs = resolve3(base, path);
-    if (!this.allows(abs)) throw new WorkspaceAccessError(path, this.root);
-    return abs;
-  }
-  guard(path) {
-    const abs = resolve3(this.root, path);
-    if (!this.allows(abs)) throw new WorkspaceAccessError(path, this.root);
-    return abs;
-  }
-};
-var ConfinedFileReader = class {
-  static {
-    __name(this, "ConfinedFileReader");
-  }
-  constructor(ws, trustedRoots = () => []) {
-    this.ws = ws;
-    this.trusted = trustedRoots;
-  }
-  isTrusted(abs) {
-    const real = realOfNearest(abs);
-    return real !== null && this.trusted().some((t) => {
-      const root = resolve3(t);
-      const realRoot = realOfNearest(root) ?? root;
-      return within(root, abs) && within(realRoot, real);
-    });
-  }
-  guard(path) {
-    const abs = resolve3(this.ws.root, path);
-    if (this.isTrusted(abs) || this.ws.allows(abs)) return abs;
-    throw new WorkspaceAccessError(path, this.ws.root);
-  }
-  resolve(path, baseDir) {
-    const abs = resolve3(baseDir === void 0 ? this.ws.root : resolve3(this.ws.root, baseDir), path);
-    if (this.isTrusted(abs)) return abs;
-    return this.ws.resolve(abs);
-  }
-  isFile(path) {
-    const p = this.guard(path);
-    return existsSync5(p) && statSync2(p).isFile();
-  }
-  readText(path) {
-    return readFileSync6(this.guard(path), "utf-8");
-  }
-  readBytes(path) {
-    return readFileSync6(this.guard(path));
   }
 };
 
@@ -5945,8 +5840,6 @@ export {
   remoteLoads,
   assertLocalCss,
   LocalWorkspace,
-  SandboxedWorkspace,
-  ConfinedFileReader,
   NodePackageInfo,
   StderrLogger,
   MemorySessionStore,

@@ -9,7 +9,7 @@ import type { z } from "zod";
 import type { WrittenFile } from "#application/ports/index.ts";
 import type { Application } from "#application/index.ts";
 
-/** What a handler returns: the result text, and the files it wrote (embedded by the HTTP transport). */
+/** What a handler returns: the result text, and the files it wrote. */
 export interface ToolOutput {
   text: string;
   isError?: boolean;

@@ -51,7 +51,7 @@ export function nodeDomainPorts(options: NodeDomainPortsOptions = {}): NodeDomai
 }
 
 // ── Adapters of the APPLICATION ports ──
-export { LocalWorkspace, SandboxedWorkspace, ConfinedFileReader } from "./workspace.ts";
+export { LocalWorkspace } from "./workspace.ts";
 export { NodePackageInfo } from "./package-info.ts";
 export { StderrLogger, LOG_PREFIX } from "./logger.ts";
 export { MemorySessionStore } from "./sessions.ts";
