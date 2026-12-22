@@ -22,22 +22,22 @@ PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
 ## Install
 
-Requires Node.js 18+. The bundle in `dist/server/` is committed, so the runtime
-dependencies are all it needs:
+Requires Node.js 18+. `npm ci` installs the dependencies and builds the
+bundle `dist/mcp-server.js` (the `prepare` script):
 
 ```bash
 git clone https://github.com/fedhinen/vela.git && cd vela
-npm ci --omit=dev
+npm ci
 ```
 
-Point your MCP client at `mcp-server.js` with an absolute path:
+Point your MCP client at `dist/mcp-server.js` with an absolute path:
 
 ```json
 {
   "mcpServers": {
     "vela-diagram": {
       "command": "node",
-      "args": ["/absolute/path/to/vela/mcp-server.js"]
+      "args": ["/absolute/path/to/vela/dist/mcp-server.js"]
     }
   }
 }
@@ -58,7 +58,8 @@ request.
 /plugin install vela-diagram@vela-diagram
 ```
 
-Then run `npm ci --omit=dev` once in the installed plugin directory.
+Then run `npm ci` once in the installed plugin directory: it installs the
+dependencies and builds `dist/mcp-server.js`, which `.mcp.json` starts.
 
 ## Tools
 
@@ -81,7 +82,7 @@ Then run `npm ci --omit=dev` once in the installed plugin directory.
 | `list_shapes` | The AWS4 shape names |
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
-36 tools in all (the flow rows stand for 3 × 5). Every input is described by a
+37 tools in all (the flow rows stand for 3 × 5). Every input is described by a
 JSON Schema served by `get_schema` (and as `schema://<name>` resources).
 
 ## Architecture: groups and nesting
@@ -397,14 +398,14 @@ One call per type; each writes the file named in `outputPath`.
 ## Development
 
 ```bash
-npm ci                     # dev dependencies: esbuild, typescript, vitest, ajv
-npm run typecheck          # strict tsc over server/
-npm test                   # vitest
-npm run build:server       # rebuild the committed bundle dist/server/
-node mcp-server.js         # run the server over stdio
+npm ci                     # dependencies + build (dev: esbuild, typescript, vitest, ajv)
+npm run typecheck          # strict tsc over src/
+npm run build              # bundle src/ into dist/mcp-server.js (not committed)
+npm test                   # build, then vitest
+npm start                  # run the server over stdio
 ```
 
-The code is a hexagonal layout under `server/` — see
+The code is a hexagonal layout under `src/` — see
 [docs/architecture.md](docs/architecture.md) — and the agent-facing authoring
 rules are in [AGENTS.md](AGENTS.md).
 

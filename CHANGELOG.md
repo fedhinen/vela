@@ -2,6 +2,24 @@
 
 All notable changes to vela (formerly the AWS Architecture Diagram MCP server) are documented here.
 
+## [Unreleased]
+
+- **Breaking — install:** `dist/` is no longer committed. `npm ci` / `npm
+  install` builds `dist/mcp-server.js` (`prepare`); `bin` and the plugin's
+  `.mcp.json` point at it, and the root `mcp-server.js` shim is gone. Point MCP
+  client configs at `dist/mcp-server.js`.
+- **Removed:** the generated `schema/` folder and `npm run build:schema`; the
+  contracts are served by `get_schema` and the `schema://<name>` resources, as
+  before.
+- **Restructured:** the sources live in `src/` (was `server/`); the former
+  shared core is folded into `src/domain/` (`layout/`, `typed/`, `shared/`),
+  and everything AWS-specific sits in `src/domain/providers/aws/`, ready for
+  other providers. Code only the HTML renderers used is deleted (radial layout,
+  the dagre compound fallback, icon theming, walkthrough steps, the old
+  document schemas).
+- Removed the files inherited from the aws-samples template (code of conduct,
+  security, support, contributing, issue / PR templates).
+
 ## [3.0.0] — 2026-12-22
 
 A draw.io-only server, renamed **vela**. The 36 MCP tools are unchanged in name
