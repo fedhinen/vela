@@ -1,11 +1,10 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// The architecture tools: the interactive HTML (one shot), the .drawio paths,
-// validation and the before → after delta.
+// The architecture tools: the interactive HTML (one shot), the .drawio paths and
+// validation.
 import { z } from "zod";
 import type { Application } from "#application/index.ts";
 import { formatValidationReport } from "#domain/architecture/validate.ts";
-import { formatDeltaSummary } from "#domain/architecture/delta.ts";
 import { formatLayoutWarnings } from "#domain/render/spec.ts";
 import { serviceSchema, connectionSchema, groupSchema, stepSchema, tabSchema, sequenceSchema, captionSchema, htmlDiagramInputSchema } from "#domain/schemas/architecture.ts";
 import { text, tool, toolError } from "#adapters/inbound/mcp/tool.ts";
@@ -136,7 +135,7 @@ export function generateTools(app: Application): ToolDef[] {
   ];
 }
 
-/** validate_diagram, diagram_delta. */
+/** validate_diagram. */
 export function checkTools(app: Application): ToolDef[] {
   return [
     tool("validate_diagram",
@@ -152,30 +151,6 @@ export function checkTools(app: Application): ToolDef[] {
     const { report, repaired } = app.architecture.validateDiagram({ services, connections, groups, steps }, repair !== false);
     const payload = { report, ...(repair !== false ? { repaired } : {}) };
     return text(`${formatValidationReport(report)}\n\n${JSON.stringify(payload, null, 2)}`);
-  }),
-    tool("diagram_delta",
-      "Render an ARCHITECTURE DELTA — a before→after comparison of two diagram IRs as ONE self-contained interactive HTML. Every service/connection/group is tagged added / removed / changed / unchanged; the viewer gets a Before / Delta / After toggle (added=green, removed=red, changed=amber). Layout is computed once over the union so nodes keep their position as you flip views. Pass the SAME service/connection/group shapes as generate_html_diagram, split into `before` and `after`.",
-      {
-    title: z.string(),
-    subtitle: z.string().optional(),
-    outputPath: z.string().describe("Output .html file path"),
-    before: z.object({
-      services: z.array(serviceSchema),
-      connections: z.array(connectionSchema),
-      groups: z.array(groupSchema).optional(),
-    }).describe("The 'before' state (current architecture)."),
-    after: z.object({
-      services: z.array(serviceSchema),
-      connections: z.array(connectionSchema),
-      groups: z.array(groupSchema).optional(),
-    }).describe("The 'after' state (proposed / target architecture)."),
-    direction: z.enum(["LR", "TB"]).optional(),
-    defaultView: z.enum(["before", "delta", "after"]).optional().describe("Which view the diagram opens on (default 'delta')."),
-    lang: z.string().optional(),
-  },
-      ({ title, subtitle, outputPath, before, after, direction, defaultView, lang }) => {
-    const { summary, report, written } = app.architecture.diagramDelta({ title, subtitle, outputPath, before, after, direction, defaultView, lang });
-    return text(`Architecture delta saved: ${outputPath}\n${formatDeltaSummary(summary)}\nOpen in a browser and use the Before / Delta / After toggle.${formatValidationReport(report)}`, written);
   }),
   ];
 }

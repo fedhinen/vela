@@ -1,15 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// The architecture capabilities: the interactive HTML (one shot), the
-// before → after delta, the .drawio paths (auto layout and manual x/y) and the
+// The architecture capabilities: the interactive HTML (one shot), the .drawio paths (auto layout and manual x/y) and the
 // standalone validation pass.
 import { computeLayout } from "#domain/architecture/layout.ts";
 import type { DrawioLayout, LayoutConnectionInput, LayoutGroupInput, LayoutServiceInput } from "#domain/architecture/layout.ts";
 import { generateDrawio } from "#domain/architecture/drawio-xml.ts";
 import type { DrawioConnection, DrawioGroup, DrawioOptions, DrawioService } from "#domain/architecture/drawio-xml.ts";
-import { computeDelta } from "#domain/architecture/delta.ts";
-import type { DeltaSummary } from "#domain/architecture/delta.ts";
 import type { ValidationReport } from "#domain/architecture/validate.ts";
 import type { ResolvedTab } from "#domain/render/html.ts";
 import type { Connection, Group, Service, Step } from "#domain/schemas/architecture.ts";
@@ -21,17 +18,6 @@ import type { SpecRendering, WrittenDiagram } from "./render-spec.ts";
 export interface HtmlDiagramResult extends WrittenDiagram {
   /** The tab rail the viewer gets (multi-tab document), else undefined. */
   tabs: ResolvedTab[] | undefined;
-}
-
-export interface DeltaInput {
-  title: string;
-  subtitle?: string;
-  outputPath: string;
-  before: { services: Service[]; connections: Connection[]; groups?: Group[] };
-  after: { services: Service[]; connections: Connection[]; groups?: Group[] };
-  direction?: "LR" | "TB";
-  defaultView?: "before" | "delta" | "after";
-  lang?: string;
 }
 
 export interface AutoDrawioInput {
@@ -63,24 +49,6 @@ export function createArchitecture(deps: AppDeps, rendering: SpecRendering) {
     async generateHtmlDiagram(outputPath: string, spec: Record<string, unknown>, { writeSpec }: { writeSpec?: boolean } = {}): Promise<HtmlDiagramResult> {
       const r = await rendering.renderToFile(spec, outputPath, { writeSpec });
       return { ...r, tabs: domain.html.resolveTabs({ sequence: r.spec.sequence, tabs: r.spec.tabs }) };
-    },
-
-    /** diagram_delta: one interactive HTML with a Before / Delta / After toggle. */
-    diagramDelta(input: DeltaInput): { summary: DeltaSummary; report: ValidationReport; written: WrittenFile[] } {
-      const files = new WrittenFiles(ws);
-      const out = ws.resolve(input.outputPath);
-      const delta = computeDelta(
-        { services: input.before.services, connections: input.before.connections, groups: input.before.groups },
-        { services: input.after.services, connections: input.after.connections, groups: input.after.groups },
-      );
-      // Validate + auto-repair the MERGED (union) IR; repair keeps the delta tags.
-      const { report, repaired } = domain.validator.validateDiagram({ services: delta.services, connections: delta.connections, groups: delta.groups });
-      const html = domain.html.generateHtml(input.title, input.subtitle || "", repaired.services, repaired.connections, {
-        groups: repaired.groups, direction: input.direction, lang: input.lang,
-        delta: true, deltaSummary: delta.summary, deltaView: input.defaultView || "delta",
-      });
-      files.text(out, html);
-      return { summary: delta.summary, report, written: files.list };
     },
 
     /** auto_generate_diagram: ELK compound layout → .drawio. */

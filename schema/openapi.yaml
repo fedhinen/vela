@@ -90,26 +90,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/diagram_delta:
-    post:
-      operationId: "diagram_delta"
-      summary: "Render an ARCHITECTURE DELTA — a before→after comparison of two diagram IRs as ONE self-contained interactive HTML."
-      description: "Render an ARCHITECTURE DELTA — a before→after comparison of two diagram IRs as ONE self-contained interactive HTML. Every service/connection/group is tagged added / removed / changed / unchanged; the viewer gets a Before / Delta / After toggle (added=green, removed=red, changed=amber). Layout is computed once over the union so nodes keep their position as you flip views. Pass the SAME service/connection/group shapes as generate_html_diagram, split into `before` and `after`."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DiagramDeltaInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/export_diagram:
     post:
       operationId: "export_diagram"
@@ -992,8 +972,6 @@ components:
       $ref: "./tools/generate_html_diagram.input.schema.json"
     ValidateDiagramInput:
       $ref: "./tools/validate_diagram.input.schema.json"
-    DiagramDeltaInput:
-      $ref: "./tools/diagram_delta.input.schema.json"
     ExportDiagramInput:
       $ref: "./tools/export_diagram.input.schema.json"
     ListServiceConfigsInput:

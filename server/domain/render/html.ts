@@ -12,7 +12,6 @@ import type { IconResolver } from "./icons.ts";
 import type { Diagnostics, IconSource, TemplateSource } from "#domain/ports/index.ts";
 import type { LangText, SequenceTabBody, Step, Tab, Caption, CostEntry, ArchitectureSpec } from "#domain/schemas/architecture.ts";
 import type { SpecData, SpecMetrics } from "#domain/schemas/app.ts";
-import type { DeltaSummary } from "#domain/architecture/delta.ts";
 
 export interface HtmlRendererDeps {
   templates: TemplateSource;
@@ -81,10 +80,6 @@ export interface HtmlOptions {
   layout?: PageLayout;
   data?: SpecData;
   metrics?: SpecMetrics;
-  /** Architecture delta: services/connections/groups carry a `delta` status. */
-  delta?: boolean;
-  deltaSummary?: DeltaSummary;
-  deltaView?: string;
   /** The page to fill instead of dist/index.html — the same page with a layout's head injections, or a bundle with custom components. */
   templateHtml?: string;
 }
@@ -213,12 +208,6 @@ function archDataObject(title: LangText, subtitle: LangText, resolved: readonly 
     // App shell (layout shell 'app'): inputs and formulas the pages read.
     ...(options.data ? { data: options.data } : {}),
     ...(options.metrics ? { metrics: options.metrics } : {}),
-    // Architecture delta: services/connections/groups carry a `delta` status and
-    // the viewer gets a Before/Delta/After toggle. deltaSummary drives the legend
-    // counts; deltaView is the view the diagram opens on.
-    ...(options.delta ? { delta: true } : {}),
-    ...(options.deltaSummary ? { deltaSummary: options.deltaSummary } : {}),
-    ...(options.deltaView ? { deltaView: options.deltaView } : {}),
   };
 }
 

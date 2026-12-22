@@ -3478,13 +3478,7 @@ function archDataObject(title, subtitle, resolved, connections, options) {
     ...options.layout ? { layout: options.layout } : {},
     // App shell (layout shell 'app'): inputs and formulas the pages read.
     ...options.data ? { data: options.data } : {},
-    ...options.metrics ? { metrics: options.metrics } : {},
-    // Architecture delta: services/connections/groups carry a `delta` status and
-    // the viewer gets a Before/Delta/After toggle. deltaSummary drives the legend
-    // counts; deltaView is the view the diagram opens on.
-    ...options.delta ? { delta: true } : {},
-    ...options.deltaSummary ? { deltaSummary: options.deltaSummary } : {},
-    ...options.deltaView ? { deltaView: options.deltaView } : {}
+    ...options.metrics ? { metrics: options.metrics } : {}
   };
 }
 __name(archDataObject, "archDataObject");

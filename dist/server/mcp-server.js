@@ -28,7 +28,7 @@ import {
   resolveGroupsAndMembership,
   resolveVariant,
   variantKey
-} from "./chunks/chunk-XQXHIF2T.js";
+} from "./chunks/chunk-O7YKRNGF.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -2307,82 +2307,6 @@ function legendPanel(steps, panelX = 1780, panelY = 130) {
 }
 __name(legendPanel, "legendPanel");
 
-// server/domain/architecture/delta.ts
-var SERVICE_FIELDS = ["service", "shape", "category", "label", "role", "parentId", "subnet", "external", "isApi", "pill", "icon", "config"];
-var CONNECTION_FIELDS = ["source", "target", "label", "type", "bidirectional", "dashed"];
-var GROUP_FIELDS = ["label", "parent", "variant", "icon", "pill"];
-function stable(v) {
-  if (v === null || typeof v !== "object") return JSON.stringify(v ?? null);
-  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
-  const o = v;
-  return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${stable(o[k])}`).join(",")}}`;
-}
-__name(stable, "stable");
-function changedFields(a, b, fields) {
-  const diff = [];
-  for (const f of fields) {
-    if (stable(a?.[f]) !== stable(b?.[f])) diff.push(f);
-  }
-  return diff;
-}
-__name(changedFields, "changedFields");
-function diffCollection(before, after, fields) {
-  const beforeById = /* @__PURE__ */ new Map();
-  for (const x of before || []) if (x && x.id != null) beforeById.set(x.id, x);
-  const afterById = /* @__PURE__ */ new Map();
-  for (const x of after || []) if (x && x.id != null) afterById.set(x.id, x);
-  const counts = { added: 0, removed: 0, changed: 0, unchanged: 0 };
-  const merged = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const x of after || []) {
-    if (!x || x.id == null) continue;
-    seen.add(x.id);
-    const prev = beforeById.get(x.id);
-    if (!prev) {
-      merged.push({ ...x, delta: "added" });
-      counts.added++;
-      continue;
-    }
-    const df = changedFields(prev, x, fields);
-    if (df.length) {
-      merged.push({ ...x, delta: "changed", deltaFields: df });
-      counts.changed++;
-    } else {
-      merged.push({ ...x, delta: "unchanged" });
-      counts.unchanged++;
-    }
-  }
-  for (const x of before || []) {
-    if (!x || x.id == null || seen.has(x.id)) continue;
-    merged.push({ ...x, delta: "removed" });
-    counts.removed++;
-  }
-  return { merged, counts };
-}
-__name(diffCollection, "diffCollection");
-function computeDelta(before = {}, after = {}) {
-  const svc = diffCollection(before.services, after.services, SERVICE_FIELDS);
-  const con = diffCollection(before.connections, after.connections, CONNECTION_FIELDS);
-  const grp = diffCollection(before.groups, after.groups, GROUP_FIELDS);
-  const total = { added: 0, removed: 0, changed: 0, unchanged: 0 };
-  for (const c of [svc.counts, con.counts, grp.counts]) {
-    for (const k of Object.keys(total)) total[k] += c[k];
-  }
-  return {
-    services: svc.merged,
-    connections: con.merged,
-    groups: grp.merged,
-    summary: { services: svc.counts, connections: con.counts, groups: grp.counts, total }
-  };
-}
-__name(computeDelta, "computeDelta");
-function formatDeltaSummary(summary) {
-  if (!summary) return "";
-  const t = summary.total;
-  return `Delta — +${t.added} added, −${t.removed} removed, ~${t.changed} changed, ${t.unchanged} unchanged (services +${summary.services.added}/−${summary.services.removed}/~${summary.services.changed}, connections +${summary.connections.added}/−${summary.connections.removed}/~${summary.connections.changed}, groups +${summary.groups.added}/−${summary.groups.removed}/~${summary.groups.changed}).`;
-}
-__name(formatDeltaSummary, "formatDeltaSummary");
-
 // server/application/use-cases/architecture.ts
 function createArchitecture(deps, rendering) {
   const { domain, workspace: ws } = deps;
@@ -2391,26 +2315,6 @@ function createArchitecture(deps, rendering) {
     async generateHtmlDiagram(outputPath, spec, { writeSpec } = {}) {
       const r = await rendering.renderToFile(spec, outputPath, { writeSpec });
       return { ...r, tabs: domain.html.resolveTabs({ sequence: r.spec.sequence, tabs: r.spec.tabs }) };
-    },
-    /** diagram_delta: one interactive HTML with a Before / Delta / After toggle. */
-    diagramDelta(input) {
-      const files = new WrittenFiles(ws);
-      const out = ws.resolve(input.outputPath);
-      const delta = computeDelta(
-        { services: input.before.services, connections: input.before.connections, groups: input.before.groups },
-        { services: input.after.services, connections: input.after.connections, groups: input.after.groups }
-      );
-      const { report, repaired } = domain.validator.validateDiagram({ services: delta.services, connections: delta.connections, groups: delta.groups });
-      const html = domain.html.generateHtml(input.title, input.subtitle || "", repaired.services, repaired.connections, {
-        groups: repaired.groups,
-        direction: input.direction,
-        lang: input.lang,
-        delta: true,
-        deltaSummary: delta.summary,
-        deltaView: input.defaultView || "delta"
-      });
-      files.text(out, html);
-      return { summary: delta.summary, report, written: files.list };
     },
     /** auto_generate_diagram: ELK compound layout → .drawio. */
     async autoGenerateDrawio(input) {
@@ -11258,34 +11162,6 @@ function checkTools(app) {
         return text(`${formatValidationReport(report)}
 
 ${JSON.stringify(payload, null, 2)}`);
-      }
-    ),
-    tool(
-      "diagram_delta",
-      "Render an ARCHITECTURE DELTA — a before→after comparison of two diagram IRs as ONE self-contained interactive HTML. Every service/connection/group is tagged added / removed / changed / unchanged; the viewer gets a Before / Delta / After toggle (added=green, removed=red, changed=amber). Layout is computed once over the union so nodes keep their position as you flip views. Pass the SAME service/connection/group shapes as generate_html_diagram, split into `before` and `after`.",
-      {
-        title: z7.string(),
-        subtitle: z7.string().optional(),
-        outputPath: z7.string().describe("Output .html file path"),
-        before: z7.object({
-          services: z7.array(serviceSchema),
-          connections: z7.array(connectionSchema),
-          groups: z7.array(groupSchema2).optional()
-        }).describe("The 'before' state (current architecture)."),
-        after: z7.object({
-          services: z7.array(serviceSchema),
-          connections: z7.array(connectionSchema),
-          groups: z7.array(groupSchema2).optional()
-        }).describe("The 'after' state (proposed / target architecture)."),
-        direction: z7.enum(["LR", "TB"]).optional(),
-        defaultView: z7.enum(["before", "delta", "after"]).optional().describe("Which view the diagram opens on (default 'delta')."),
-        lang: z7.string().optional()
-      },
-      ({ title, subtitle, outputPath, before, after, direction, defaultView, lang }) => {
-        const { summary, report, written } = app.architecture.diagramDelta({ title, subtitle, outputPath, before, after, direction, defaultView, lang });
-        return text(`Architecture delta saved: ${outputPath}
-${formatDeltaSummary(summary)}
-Open in a browser and use the Before / Delta / After toggle.${formatValidationReport(report)}`, written);
       }
     )
   ];

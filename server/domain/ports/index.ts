@@ -19,7 +19,7 @@
 //   createLayouts({ … })                                  → resolveLayout, listLayouts, saveLayout, … (catalog + saved layouts)
 //   createSpecRenderer({ …all of the above })             → parseSpec, prepareSpec, finishSpec, renderSpec, portableSpec
 //
-// Everything that is pure (schemas, computeLayout, generateDrawio, computeDelta,
+// Everything that is pure (schemas, computeLayout, generateDrawio,
 // contrast, themeCss, layoutPayload, layoutWarnings, registrationModule,
 // diagramElementsJson, sidecarJson, specJson, the formatters) is a plain
 // module-level export with no deps. No module reads a file, the clock, the
