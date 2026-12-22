@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Covers the SERVER-side .drawio generator (server/domain/architecture/drawio-xml.ts) used by the
+// Covers the SERVER-side .drawio generator (src/domain/architecture/drawio-xml.ts) used by the
 // auto_generate_diagram / generate_diagram MCP tools — distinct from the
 // browser exporter tested in drawio.test.ts.
 import { describe, it, expect } from 'vitest';

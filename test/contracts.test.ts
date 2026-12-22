@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // The contracts are generated from the same definitions the server registers
-// (the tool registry → server/adapters/inbound/mcp/contracts.ts); these tests prove the three copies agree
+// (the tool registry → src/adapters/inbound/mcp/contracts.ts); these tests prove the three copies agree
 // — the registry's files, what the running server announces and serves — and
 // that real specs validate against them.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';

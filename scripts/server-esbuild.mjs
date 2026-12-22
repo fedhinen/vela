@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// The esbuild options that bundle the TypeScript server (server/**), runtime
+// The esbuild options that bundle the TypeScript server (src/**), runtime
 // npm dependencies external.
 // Shared by build-server.mjs (dist/server/) and build-schema.mjs (schema/).
 import { readFileSync } from "node:fs";

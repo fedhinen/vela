@@ -1,8 +1,8 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 import { describe, it, expect } from 'vitest';
-import { compoundLayout } from '#core/layout-engine.ts';
-import { resolveVariant, variantKey, GROUP_VARIANTS, ALL_GROUP_ICONS } from '#core/index.ts';
+import { compoundLayout } from '#domain/layout/engines/index.ts';
+import { resolveVariant, variantKey, GROUP_VARIANTS, ALL_GROUP_ICONS } from '#domain/providers/aws/groups.ts';
 
 type GroupSpec = { id: string; label: string; variant?: string; parent?: string };
 

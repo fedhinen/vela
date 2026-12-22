@@ -24,11 +24,10 @@
     "./package.json": "./package.json"
   },
   "imports": {
-    "#domain/*": "./server/domain/*",
-    "#application/*": "./server/application/*",
-    "#adapters/*": "./server/adapters/*",
-    "#main/*": "./server/main/*",
-    "#core/*": "./server/core/*"
+    "#domain/*": "./src/domain/*",
+    "#application/*": "./src/application/*",
+    "#adapters/*": "./src/adapters/*",
+    "#main/*": "./src/main/*"
   },
   "files": [
     "mcp-server.js",
@@ -45,7 +44,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node mcp-server.js",
-    "typecheck": "tsc --noEmit -p tsconfig.server.json"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

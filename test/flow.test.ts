@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Workflow / dataflow / lifecycle → .drawio (server/domain/flow/drawio-flow.ts).
+// Workflow / dataflow / lifecycle → .drawio (src/domain/flow/drawio-flow.ts).
 import { describe, it, expect } from 'vitest';
 import { generateFlowDrawio } from '#domain/flow/drawio-flow.ts';
 import type { FlowDrawioInput } from '#domain/flow/drawio-flow.ts';

@@ -6,7 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
-import * as core from '#core/index.ts';
+import { layoutSequence } from '#domain/layout/sequence.ts';
+import { layoutFlow } from '#domain/layout/flow.ts';
 
 /** Escape every RegExp metacharacter (backslash included). */
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -14,12 +15,12 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 describe('the drawio generators take layout from the core', () => {
   const flow = { type: 'workflow', title: 'T', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'e', from: 'a', to: 'b', label: '[ok]' }] };
   it('the sequence layout places messages and activations', () => {
-    const L = core.layoutSequence({ participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] }, {});
+    const L = layoutSequence({ participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] }, {});
     expect(L.evGeom[0]).toMatchObject({ shape: 'arrow', cls: 'msg', marker: 'ah' });
     expect(L.acts).toHaveLength(1);
   });
   it('the flow layout sizes the canvas and the edge labels', () => {
-    const L = core.layoutFlow(flow, {});
+    const L = layoutFlow(flow, {});
     expect(L.W).toBeGreaterThan(0);
     expect(L.edges[0].label).toMatchObject({ w: expect.any(Number) });
   });
@@ -51,7 +52,7 @@ describe('the published MCP is self-contained', () => {
   it('every runtime file is shipped (and the old lib/ is gone)', () => {
     const runtime = ['mcp-server.js', ...bundle];
     expect(runtime.filter(f => !shipped(f))).toEqual([]);
-    expect(files.some(f => f.startsWith('lib') || f.startsWith('server/'))).toBe(false);
+    expect(files.some(f => f.startsWith('lib') || f.startsWith('src/'))).toBe(false);
   });
   it('the bundle never imports a source file by alias or path', () => {
     for (const f of bundle) {
@@ -88,7 +89,7 @@ describe('the published MCP is self-contained', () => {
 // `service` the same way the MCP does.
 describe('core icons', () => {
   it('resolves exact, prefix-insensitive and i18n service names', async () => {
-    const { iconForService, iconForShape, withServiceIcon, iconFilterKind } = await import('#core/domain/icons.ts');
+    const { iconForService, iconForShape, withServiceIcon, iconFilterKind } = await import('#domain/providers/aws/services.ts');
     expect(iconForService('AWS Lambda')).toBe('Arch_AWS-Lambda_48.png');
     expect(iconForService('Lambda')).toBe('Arch_AWS-Lambda_48.png');
     expect(iconForService({ en: 'Amazon S3', pt: 'Amazon S3' })).toBe('Arch_Amazon-Simple-Storage-Service_48.png');

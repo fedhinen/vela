@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// UML sequence → .drawio (server/domain/sequence/drawio-sequence.ts).
+// UML sequence → .drawio (src/domain/sequence/drawio-sequence.ts).
 import { describe, it, expect } from 'vitest';
 import { generateSequenceDrawio } from '#domain/sequence/drawio-sequence.ts';
 import type { SequenceDrawioInput } from '#domain/sequence/drawio-sequence.ts';
