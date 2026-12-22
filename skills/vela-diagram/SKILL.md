@@ -15,19 +15,15 @@ type); read them when a detail here is not enough.
 | The user is describing | Build |
 |---|---|
 | What the system **is** — services, VPCs, accounts, data paths | `auto_generate_diagram` |
-| What the system **does, in order** — an auth handshake, a provisioning flow, a saga | A draft with `diagram_add_sequence` (extra page), or `generate_sequence_diagram` alone |
+| What the system **does, in order** — an auth handshake, a provisioning flow, a saga | `auto_generate_diagram` with `sequence` (extra page), or `generate_sequence_diagram` alone |
 | A process, data flow or state machine | `generate_workflow_diagram` / `generate_dataflow_diagram` / `generate_lifecycle_diagram` |
 | A plan, data model, class model, process across teams, board, journey, hierarchy, stack | `generate_typed_diagram` with `kind` `gantt` / `er` / `class` / `swimlane` / `kanban` / `journey` / `timeline` / `tree` / `layers` |
 
 ## The call
 
-**One shot** — `auto_generate_diagram({ title, outputPath, services,
-connections, groups? })`, with `shape` on every service. Default to this.
-
-**Incremental** — `diagram_create` → `diagram_add_services` /
-`diagram_add_connections` / `diagram_add_groups` / `diagram_add_sequence` (any
-order) → `diagram_render`. Use it when you reason the architecture out as you
-go, or when one payload would be unwieldy. `shape` may be omitted there.
+`auto_generate_diagram({ title, outputPath, services, connections, groups?,
+sequence? })` — one call. `shape` may be omitted when the service name is
+canonical; `sequence` adds a UML sequence page to the same file.
 
 Unsure of a field → `get_schema({ name })`. Unsure of a shape → `list_shapes`.
 

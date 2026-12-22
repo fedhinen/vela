@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Input shape of the architecture diagram (.drawio): the services, connections
-// and groups the staged builders (diagram_create → diagram_add_* →
-// diagram_render) and validate_diagram take. One source of truth for the tools
+// and groups validate_diagram takes. One source of truth for the tools
 // and the published contracts.
 import { z } from "zod";
 import {
@@ -45,7 +44,7 @@ export const groupSchema = z.object({
   variant: z.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS group icon + color."),
 });
 
-// A UML sequence attached to an architecture draft (diagram_add_sequence): the
+// A UML sequence attached to an architecture (auto_generate_diagram `sequence`): the
 // same shape as generate_sequence_diagram, with `title` optional. It becomes a
 // second page of the .drawio.
 export const sequenceSchema = z.object({
@@ -58,7 +57,7 @@ export const sequenceSchema = z.object({
   autoActivate: z.boolean().optional().describe("Auto-derive execution/activation bars (default true). Ignored when any message sets activate/deactivate."),
 });
 
-// An architecture diagram as the staged builders assemble it.
+// An architecture diagram as validate_diagram checks it.
 export const architectureSchema = z.object({
   title: langText,
   subtitle: langText.optional(),

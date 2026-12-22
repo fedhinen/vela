@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const EXPECTED_TOOLS = 37;
+const EXPECTED_TOOLS = 12;
 const out = mkdtempSync(join(tmpdir(), "diagram-smoke-"));
 const fail = (msg) => { console.error(`smoke: ${msg}`); process.exitCode = 1; };
 

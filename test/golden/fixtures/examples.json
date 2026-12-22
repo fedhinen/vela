@@ -28,11 +28,11 @@
                 },
                 "service": {
                   "type": "string",
-                  "description": "Display name"
+                  "description": "Canonical AWS service name (e.g. 'Amazon S3', 'AWS Lambda'); the shape is deduced from it when `shape` is omitted."
                 },
                 "shape": {
-                  "type": "string",
-                  "description": "AWS4 shape: lambda, fargate, rds, s3, etc."
+                  "description": "AWS4 shape: lambda, fargate, rds, s3, etc. (see list_shapes). Omitted, it is deduced from `service`.",
+                  "type": "string"
                 },
                 "category": {
                   "type": "string",
@@ -77,7 +77,6 @@
               "required": [
                 "id",
                 "service",
-                "shape",
                 "category"
               ]
             }
@@ -97,7 +96,7 @@
                   "type": "string"
                 },
                 "label": {
-                  "description": "Step description for legend",
+                  "description": "Short label drawn on the arrow (a port, a verb)",
                   "type": "string"
                 },
                 "type": {
@@ -164,751 +163,27 @@
           },
           "includeUsers": {
             "default": true,
+            "description": "Adds a Users icon (id \"users\") outside the cloud; drawn only when a connection uses source or target \"users\".",
             "type": "boolean"
-          }
-        },
-        "required": [
-          "title",
-          "outputPath",
-          "services",
-          "connections"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "generate_diagram": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
           },
-          "subtitle": {
-            "type": "string"
-          },
-          "outputPath": {
-            "type": "string"
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "service": {
-                  "type": "string"
-                },
-                "shape": {
-                  "type": "string"
-                },
-                "category": {
-                  "type": "string",
-                  "enum": [
-                    "compute",
-                    "storage",
-                    "database",
-                    "networking",
-                    "security",
-                    "integration",
-                    "analytics",
-                    "ai",
-                    "management",
-                    "general"
-                  ]
-                },
-                "label": {
-                  "type": "string"
-                },
-                "x": {
-                  "type": "number"
-                },
-                "y": {
-                  "type": "number"
-                },
-                "parentId": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "service",
-                "shape",
-                "category",
-                "x",
-                "y"
-              ]
-            }
-          },
-          "connections": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "source": {
-                  "type": "string"
-                },
-                "target": {
-                  "type": "string"
-                },
-                "dashed": {
-                  "type": "boolean"
-                },
-                "exitX": {
-                  "type": "number"
-                },
-                "exitY": {
-                  "type": "number"
-                },
-                "entryX": {
-                  "type": "number"
-                },
-                "entryY": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "id",
-                "source",
-                "target"
-              ]
-            }
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "aws-cloud",
-                    "region",
-                    "vpc",
-                    "public-subnet",
-                    "private-subnet"
-                  ]
-                },
-                "label": {
-                  "type": "string"
-                },
-                "x": {
-                  "type": "number"
-                },
-                "y": {
-                  "type": "number"
-                },
-                "w": {
-                  "type": "number"
-                },
-                "h": {
-                  "type": "number"
-                },
-                "parentId": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "type",
-                "label",
-                "x",
-                "y",
-                "w",
-                "h"
-              ]
-            }
-          },
-          "options": {
-            "type": "object",
-            "properties": {
-              "users": {
-                "type": "object",
-                "properties": {
-                  "x": {
-                    "type": "number"
-                  },
-                  "y": {
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "x",
-                  "y"
-                ]
-              },
-              "externals": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "x": {
-                      "type": "number"
-                    },
-                    "y": {
-                      "type": "number"
-                    },
-                    "isApi": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "label",
-                    "x",
-                    "y"
-                  ]
-                }
-              },
-              "steps": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "number": {
-                      "type": "number"
-                    },
-                    "description": {
-                      "type": "string"
-                    },
-                    "badgeX": {
-                      "type": "number"
-                    },
-                    "badgeY": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "number",
-                    "description",
-                    "badgeX",
-                    "badgeY"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "required": [
-          "title",
-          "outputPath",
-          "services",
-          "connections"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "validate_diagram": {
-        "type": "object",
-        "properties": {
-          "services": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "service": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ],
-                  "description": "Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
-                },
-                "shape": {
-                  "description": "AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`.",
-                  "type": "string"
-                },
-                "category": {
-                  "type": "string",
-                  "enum": [
-                    "compute",
-                    "storage",
-                    "database",
-                    "networking",
-                    "security",
-                    "integration",
-                    "analytics",
-                    "ai",
-                    "management",
-                    "general"
-                  ]
-                },
-                "label": {
-                  "description": "Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "parentId": {
-                  "description": "ID of the group this service belongs to (from the top-level `groups`). Enables arbitrary nesting: multi-VPC, AZs, accounts, on-prem. Takes precedence over `subnet`.",
-                  "type": "string"
-                },
-                "subnet": {
-                  "description": "Shortcut for single-VPC diagrams: auto-nests under AWS Cloud → VPC → public/private subnet when `groups` is not provided.",
-                  "type": "string",
-                  "enum": [
-                    "public",
-                    "private"
-                  ]
-                },
-                "external": {
-                  "type": "boolean"
-                },
-                "isApi": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "service",
-                "category"
-              ]
-            }
-          },
-          "connections": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "source": {
-                  "type": "string"
-                },
-                "target": {
-                  "type": "string"
-                },
-                "label": {
-                  "description": "Short label rendered as a pill on the edge (e.g. a port/protocol like '5432' or 'HTTPS 443').",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "type": {
-                  "description": "Connection semantics, styled distinctly: network (solid), iam (dashed, auth/permission), event (dotted, async/pub-sub), data (solid, read/write).",
-                  "type": "string",
-                  "enum": [
-                    "network",
-                    "iam",
-                    "event",
-                    "data"
-                  ]
-                },
-                "dashed": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "source",
-                "target"
-              ]
-            }
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Group id referenced by services' parentId and by child groups' parent."
-                },
-                "label": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ],
-                  "description": "Display label, e.g. 'VPC A', 'us-east-1a', 'Prod Account'."
-                },
-                "parent": {
-                  "description": "Parent group id for nesting (arbitrary depth).",
-                  "type": "string"
-                },
-                "variant": {
-                  "description": "Container type → official AWS group icon + color.",
-                  "type": "string",
-                  "enum": [
-                    "aws-cloud",
-                    "region",
-                    "vpc",
-                    "public-subnet",
-                    "private-subnet",
-                    "availability-zone",
-                    "account",
-                    "organization",
-                    "auto-scaling-group",
-                    "group",
-                    "corporate-data-center",
-                    "on-premises"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            }
-          },
-          "repair": {
-            "description": "Compute the auto-repaired IR + receipts (default true). Set false to only report findings against the IR as-is.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "services",
-          "connections"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "export_diagram": {
-        "type": "object",
-        "properties": {
-          "inputPath": {
-            "type": "string"
-          },
-          "outputPath": {
-            "type": "string"
-          },
-          "format": {
-            "default": "png",
+          "direction": {
+            "description": "Layout flow: LR = left→right, landscape (default); TB = top→bottom. layout 'flow' only.",
             "type": "string",
             "enum": [
-              "png",
-              "svg",
-              "pdf"
+              "LR",
+              "TB"
             ]
           },
-          "scale": {
-            "default": 2,
-            "type": "number"
-          }
-        },
-        "required": [
-          "inputPath",
-          "outputPath"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "list_shapes": {
-        "type": "object",
-        "properties": {
-          "category": {
-            "type": "string"
-          }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "diagram_create": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "diagram_add_services": {
-        "type": "object",
-        "properties": {
-          "draftId": {
-            "type": "string"
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "service": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ],
-                  "description": "Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
-                },
-                "shape": {
-                  "description": "AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`.",
-                  "type": "string"
-                },
-                "category": {
-                  "type": "string",
-                  "enum": [
-                    "compute",
-                    "storage",
-                    "database",
-                    "networking",
-                    "security",
-                    "integration",
-                    "analytics",
-                    "ai",
-                    "management",
-                    "general"
-                  ]
-                },
-                "label": {
-                  "description": "Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "parentId": {
-                  "description": "ID of the group this service belongs to (from the top-level `groups`). Enables arbitrary nesting: multi-VPC, AZs, accounts, on-prem. Takes precedence over `subnet`.",
-                  "type": "string"
-                },
-                "subnet": {
-                  "description": "Shortcut for single-VPC diagrams: auto-nests under AWS Cloud → VPC → public/private subnet when `groups` is not provided.",
-                  "type": "string",
-                  "enum": [
-                    "public",
-                    "private"
-                  ]
-                },
-                "external": {
-                  "type": "boolean"
-                },
-                "isApi": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "service",
-                "category"
-              ]
-            }
-          }
-        },
-        "required": [
-          "draftId",
-          "services"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "diagram_add_connections": {
-        "type": "object",
-        "properties": {
-          "draftId": {
-            "type": "string"
-          },
-          "connections": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "source": {
-                  "type": "string"
-                },
-                "target": {
-                  "type": "string"
-                },
-                "label": {
-                  "description": "Short label rendered as a pill on the edge (e.g. a port/protocol like '5432' or 'HTTPS 443').",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "type": {
-                  "description": "Connection semantics, styled distinctly: network (solid), iam (dashed, auth/permission), event (dotted, async/pub-sub), data (solid, read/write).",
-                  "type": "string",
-                  "enum": [
-                    "network",
-                    "iam",
-                    "event",
-                    "data"
-                  ]
-                },
-                "dashed": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "source",
-                "target"
-              ]
-            }
-          }
-        },
-        "required": [
-          "draftId",
-          "connections"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "diagram_add_groups": {
-        "type": "object",
-        "properties": {
-          "draftId": {
-            "type": "string"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Group id referenced by services' parentId and by child groups' parent."
-                },
-                "label": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ],
-                  "description": "Display label, e.g. 'VPC A', 'us-east-1a', 'Prod Account'."
-                },
-                "parent": {
-                  "description": "Parent group id for nesting (arbitrary depth).",
-                  "type": "string"
-                },
-                "variant": {
-                  "description": "Container type → official AWS group icon + color.",
-                  "type": "string",
-                  "enum": [
-                    "aws-cloud",
-                    "region",
-                    "vpc",
-                    "public-subnet",
-                    "private-subnet",
-                    "availability-zone",
-                    "account",
-                    "organization",
-                    "auto-scaling-group",
-                    "group",
-                    "corporate-data-center",
-                    "on-premises"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            }
-          }
-        },
-        "required": [
-          "draftId",
-          "groups"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "diagram_add_sequence": {
-        "type": "object",
-        "properties": {
-          "draftId": {
-            "type": "string"
+          "layout": {
+            "description": "flow = laid out by the connections (default); grid = account inventory: each container packs its resources in a near-square grid and the canvas grows as a landscape rectangle, connections move nothing.",
+            "type": "string",
+            "enum": [
+              "flow",
+              "grid"
+            ]
           },
           "sequence": {
+            "description": "A UML sequence of the same system, written as a second page (\"Sequence\") of the same .drawio. Use the architecture's wording for its participants.",
             "type": "object",
             "properties": {
               "title": {
@@ -1159,39 +434,529 @@
               "participants",
               "events"
             ]
-          },
-          "pageName": {
-            "description": "Name of the .drawio page (default 'Sequence').",
-            "type": "string"
-          },
-          "pageId": {
-            "type": "string"
           }
         },
         "required": [
-          "draftId",
-          "sequence"
+          "title",
+          "outputPath",
+          "services",
+          "connections"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "diagram_render": {
+      "generate_diagram": {
         "type": "object",
         "properties": {
-          "draftId": {
+          "title": {
             "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "outputPath": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "service": {
+                  "type": "string"
+                },
+                "shape": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "compute",
+                    "storage",
+                    "database",
+                    "networking",
+                    "security",
+                    "integration",
+                    "analytics",
+                    "ai",
+                    "management",
+                    "general"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "parentId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "service",
+                "shape",
+                "category",
+                "x",
+                "y"
+              ]
+            }
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "dashed": {
+                  "type": "boolean"
+                },
+                "exitX": {
+                  "type": "number"
+                },
+                "exitY": {
+                  "type": "number"
+                },
+                "entryX": {
+                  "type": "number"
+                },
+                "entryY": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "source",
+                "target"
+              ]
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "aws-cloud",
+                    "region",
+                    "vpc",
+                    "public-subnet",
+                    "private-subnet"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "h": {
+                  "type": "number"
+                },
+                "parentId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "label",
+                "x",
+                "y",
+                "w",
+                "h"
+              ]
+            }
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "users": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ]
+              },
+              "externals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "isApi": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "x",
+                    "y"
+                  ]
+                }
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "number": {
+                      "type": "number"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "badgeX": {
+                      "type": "number"
+                    },
+                    "badgeY": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "number",
+                    "description",
+                    "badgeX",
+                    "badgeY"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "title",
+          "outputPath",
+          "services",
+          "connections"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "import_inventory": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files or directories to read (absolute, or relative to the server's working directory)."
           },
           "outputPath": {
             "type": "string",
             "description": "Output .drawio file path"
           },
-          "keep": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "region": {
+            "description": "Region label of the region container (e.g. us-east-1).",
+            "type": "string"
+          },
+          "inventoryPath": {
+            "description": "Also write the intermediate inventory JSON (services, groups, connections) here, ready to edit and pass to auto_generate_diagram.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paths",
+          "outputPath"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "validate_diagram": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "service": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
+                },
+                "shape": {
+                  "description": "AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`.",
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "compute",
+                    "storage",
+                    "database",
+                    "networking",
+                    "security",
+                    "integration",
+                    "analytics",
+                    "ai",
+                    "management",
+                    "general"
+                  ]
+                },
+                "label": {
+                  "description": "Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "parentId": {
+                  "description": "ID of the group this service belongs to (from the top-level `groups`). Enables arbitrary nesting: multi-VPC, AZs, accounts, on-prem. Takes precedence over `subnet`.",
+                  "type": "string"
+                },
+                "subnet": {
+                  "description": "Shortcut for single-VPC diagrams: auto-nests under AWS Cloud → VPC → public/private subnet when `groups` is not provided.",
+                  "type": "string",
+                  "enum": [
+                    "public",
+                    "private"
+                  ]
+                },
+                "external": {
+                  "type": "boolean"
+                },
+                "isApi": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "service",
+                "category"
+              ]
+            }
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "label": {
+                  "description": "Short label rendered as a pill on the edge (e.g. a port/protocol like '5432' or 'HTTPS 443').",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "type": {
+                  "description": "Connection semantics, styled distinctly: network (solid), iam (dashed, auth/permission), event (dotted, async/pub-sub), data (solid, read/write).",
+                  "type": "string",
+                  "enum": [
+                    "network",
+                    "iam",
+                    "event",
+                    "data"
+                  ]
+                },
+                "dashed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "source",
+                "target"
+              ]
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Group id referenced by services' parentId and by child groups' parent."
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Display label, e.g. 'VPC A', 'us-east-1a', 'Prod Account'."
+                },
+                "parent": {
+                  "description": "Parent group id for nesting (arbitrary depth).",
+                  "type": "string"
+                },
+                "variant": {
+                  "description": "Container type → official AWS group icon + color.",
+                  "type": "string",
+                  "enum": [
+                    "aws-cloud",
+                    "region",
+                    "vpc",
+                    "public-subnet",
+                    "private-subnet",
+                    "availability-zone",
+                    "account",
+                    "organization",
+                    "auto-scaling-group",
+                    "group",
+                    "corporate-data-center",
+                    "on-premises"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ]
+            }
+          },
+          "repair": {
+            "description": "Compute the auto-repaired IR + receipts (default true). Set false to only report findings against the IR as-is.",
             "type": "boolean"
           }
         },
         "required": [
-          "draftId",
+          "services",
+          "connections"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "export_diagram": {
+        "type": "object",
+        "properties": {
+          "inputPath": {
+            "type": "string"
+          },
+          "outputPath": {
+            "type": "string"
+          },
+          "format": {
+            "default": "png",
+            "type": "string",
+            "enum": [
+              "png",
+              "svg",
+              "pdf"
+            ]
+          },
+          "scale": {
+            "default": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "inputPath",
           "outputPath"
         ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "list_shapes": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "generate_sequence_diagram": {
@@ -1451,325 +1216,6 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "sequence_create": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "autoActivate": {
-            "description": "Auto-derive activation bars (default true).",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "sequence_add_participants": {
-        "type": "object",
-        "properties": {
-          "sequenceId": {
-            "type": "string"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id referenced by messages (from/to) and notes/fragments."
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Header label shown on the lifeline (e.g. 'Lambda seed', 'RHBK')."
-                },
-                "sub": {
-                  "description": "Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk').",
-                  "type": "string"
-                },
-                "actor": {
-                  "description": "Render as a UML stick-figure actor instead of a boxed service (for a human role like SA/Dev).",
-                  "type": "boolean"
-                },
-                "stereotype": {
-                  "description": "UML stereotype shown above a boxed header in guillemets (e.g. 'boundary', 'control', 'entity', 'service'). Ignored for actors.",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            }
-          }
-        },
-        "required": [
-          "sequenceId",
-          "participants"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "sequence_add_messages": {
-        "type": "object",
-        "properties": {
-          "sequenceId": {
-            "type": "string"
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id (referenced by fragment start/end/divider anchors)."
-                },
-                "from": {
-                  "type": "string",
-                  "description": "Source participant id. Ignored when `found` is true (message originates from a boundary dot)."
-                },
-                "to": {
-                  "type": "string",
-                  "description": "Target participant id (== from for a self-message). Ignored when `lost` is true (message vanishes at a boundary dot)."
-                },
-                "label": {
-                  "description": "Arrow label (the call/return, kept short).",
-                  "type": "string"
-                },
-                "style": {
-                  "description": "Legacy: solid (call) or dashed (return). Prefer `arrow`. A bare `style:'dashed'` is treated as arrow:'reply'.",
-                  "type": "string",
-                  "enum": [
-                    "solid",
-                    "dashed"
-                  ]
-                },
-                "arrow": {
-                  "description": "UML arrowhead: sync = solid line + filled head (synchronous call, default); async = solid line + open head (asynchronous signal); reply = dashed line + open head (return/response).",
-                  "type": "string",
-                  "enum": [
-                    "sync",
-                    "async",
-                    "reply"
-                  ]
-                },
-                "activate": {
-                  "description": "Force-start an execution/activation bar on the `to` participant at this step (explicit-activation mode). If any message sets activate/deactivate, auto-activation is disabled and bars are driven only by these flags.",
-                  "type": "boolean"
-                },
-                "deactivate": {
-                  "description": "Force-close the innermost open activation bar on the `from` participant at this step (typically on a reply).",
-                  "type": "boolean"
-                },
-                "create": {
-                  "description": "UML create message: the `to` participant is instantiated here — its header drops down to this row and its lifeline starts at this step (nothing drawn above).",
-                  "type": "boolean"
-                },
-                "destroy": {
-                  "description": "UML destroy message: the `to` participant is destroyed here — its lifeline ends with an X at this step.",
-                  "type": "boolean"
-                },
-                "found": {
-                  "description": "Found message: origin is a filled boundary dot (unknown/external sender); `from` is ignored for geometry.",
-                  "type": "boolean"
-                },
-                "lost": {
-                  "description": "Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry.",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "from",
-                "to"
-              ]
-            }
-          }
-        },
-        "required": [
-          "sequenceId",
-          "messages"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "sequence_add_notes": {
-        "type": "object",
-        "properties": {
-          "sequenceId": {
-            "type": "string"
-          },
-          "notes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "over": {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "Participant id(s) the note spans (1 = single lifeline, 2 = from→to span)."
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Text inside the note band."
-                }
-              },
-              "required": [
-                "id",
-                "over",
-                "label"
-              ]
-            }
-          }
-        },
-        "required": [
-          "sequenceId",
-          "notes"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "sequence_add_fragments": {
-        "type": "object",
-        "properties": {
-          "sequenceId": {
-            "type": "string"
-          },
-          "fragments": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "alt",
-                    "opt",
-                    "loop",
-                    "par",
-                    "break",
-                    "critical",
-                    "ref",
-                    "neg",
-                    "assert"
-                  ],
-                  "description": "UML combined-fragment operator (alt/opt/loop/par/break/critical/ref/neg/assert)."
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Guard/label shown in the fragment's top-left tab (e.g. 'fornecedor inválido')."
-                },
-                "startId": {
-                  "type": "string",
-                  "description": "Event id where the fragment begins (inclusive)."
-                },
-                "endId": {
-                  "type": "string",
-                  "description": "Event id where the fragment ends (inclusive)."
-                },
-                "dividers": {
-                  "description": "Interior dividers (e.g. the 'else' of an alt).",
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "beforeId": {
-                        "type": "string",
-                        "description": "Event id before which the divider line is drawn."
-                      },
-                      "label": {
-                        "type": "string",
-                        "description": "Divider label (e.g. '[else] fornecedor active')."
-                      }
-                    },
-                    "required": [
-                      "beforeId",
-                      "label"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "label",
-                "startId",
-                "endId"
-              ]
-            }
-          }
-        },
-        "required": [
-          "sequenceId",
-          "fragments"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "sequence_add_groups": {
-        "type": "object",
-        "properties": {
-          "sequenceId": {
-            "type": "string"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "label": {
-                  "type": "string",
-                  "description": "Container title shown on the group's top-left tab (e.g. 'AWS Control Plane')."
-                },
-                "participants": {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."
-                }
-              },
-              "required": [
-                "label",
-                "participants"
-              ]
-            }
-          }
-        },
-        "required": [
-          "sequenceId",
-          "groups"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "sequence_render": {
-        "type": "object",
-        "properties": {
-          "sequenceId": {
-            "type": "string"
-          },
-          "outputPath": {
-            "type": "string"
-          },
-          "keep": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "sequenceId",
-          "outputPath"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
       "generate_workflow_diagram": {
         "type": "object",
         "properties": {
@@ -1886,160 +1332,6 @@
           "outputPath",
           "nodes",
           "edges"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "workflow_create": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "direction": {
-            "type": "string",
-            "enum": [
-              "TB",
-              "LR"
-            ]
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "workflow_add_nodes": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "nodes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id referenced by edges (from/to)."
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Node label. Empty is allowed for initial/final markers."
-                },
-                "sub": {
-                  "description": "Second, smaller line under the label (e.g. a qualifier or actor).",
-                  "type": "string"
-                },
-                "kind": {
-                  "description": "Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle).",
-                  "type": "string",
-                  "enum": [
-                    "box",
-                    "start",
-                    "task",
-                    "decision",
-                    "subprocess",
-                    "wait",
-                    "end",
-                    "external",
-                    "process",
-                    "datastore",
-                    "initial",
-                    "state",
-                    "choice",
-                    "final"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            }
-          }
-        },
-        "required": [
-          "flowId",
-          "nodes"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "workflow_add_edges": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "edges": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id."
-                },
-                "from": {
-                  "type": "string",
-                  "description": "Source node id."
-                },
-                "to": {
-                  "type": "string",
-                  "description": "Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."
-                },
-                "label": {
-                  "description": "Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart').",
-                  "type": "string"
-                },
-                "kind": {
-                  "description": "flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event).",
-                  "type": "string",
-                  "enum": [
-                    "flow",
-                    "branch",
-                    "back",
-                    "async"
-                  ]
-                },
-                "dashed": {
-                  "description": "Force a dashed line regardless of kind.",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "from",
-                "to"
-              ]
-            }
-          }
-        },
-        "required": [
-          "flowId",
-          "edges"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "workflow_render": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "outputPath": {
-            "type": "string"
-          },
-          "keep": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "flowId",
-          "outputPath"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
@@ -2162,160 +1454,6 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "dataflow_create": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "direction": {
-            "type": "string",
-            "enum": [
-              "TB",
-              "LR"
-            ]
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "dataflow_add_nodes": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "nodes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id referenced by edges (from/to)."
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Node label. Empty is allowed for initial/final markers."
-                },
-                "sub": {
-                  "description": "Second, smaller line under the label (e.g. a qualifier or actor).",
-                  "type": "string"
-                },
-                "kind": {
-                  "description": "Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle).",
-                  "type": "string",
-                  "enum": [
-                    "box",
-                    "start",
-                    "task",
-                    "decision",
-                    "subprocess",
-                    "wait",
-                    "end",
-                    "external",
-                    "process",
-                    "datastore",
-                    "initial",
-                    "state",
-                    "choice",
-                    "final"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            }
-          }
-        },
-        "required": [
-          "flowId",
-          "nodes"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "dataflow_add_edges": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "edges": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id."
-                },
-                "from": {
-                  "type": "string",
-                  "description": "Source node id."
-                },
-                "to": {
-                  "type": "string",
-                  "description": "Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."
-                },
-                "label": {
-                  "description": "Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart').",
-                  "type": "string"
-                },
-                "kind": {
-                  "description": "flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event).",
-                  "type": "string",
-                  "enum": [
-                    "flow",
-                    "branch",
-                    "back",
-                    "async"
-                  ]
-                },
-                "dashed": {
-                  "description": "Force a dashed line regardless of kind.",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "from",
-                "to"
-              ]
-            }
-          }
-        },
-        "required": [
-          "flowId",
-          "edges"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "dataflow_render": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "outputPath": {
-            "type": "string"
-          },
-          "keep": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "flowId",
-          "outputPath"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
       "generate_lifecycle_diagram": {
         "type": "object",
         "properties": {
@@ -2432,160 +1570,6 @@
           "outputPath",
           "nodes",
           "edges"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "lifecycle_create": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "direction": {
-            "type": "string",
-            "enum": [
-              "TB",
-              "LR"
-            ]
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "lifecycle_add_nodes": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "nodes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id referenced by edges (from/to)."
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Node label. Empty is allowed for initial/final markers."
-                },
-                "sub": {
-                  "description": "Second, smaller line under the label (e.g. a qualifier or actor).",
-                  "type": "string"
-                },
-                "kind": {
-                  "description": "Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle).",
-                  "type": "string",
-                  "enum": [
-                    "box",
-                    "start",
-                    "task",
-                    "decision",
-                    "subprocess",
-                    "wait",
-                    "end",
-                    "external",
-                    "process",
-                    "datastore",
-                    "initial",
-                    "state",
-                    "choice",
-                    "final"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            }
-          }
-        },
-        "required": [
-          "flowId",
-          "nodes"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "lifecycle_add_edges": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "edges": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Stable id."
-                },
-                "from": {
-                  "type": "string",
-                  "description": "Source node id."
-                },
-                "to": {
-                  "type": "string",
-                  "description": "Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."
-                },
-                "label": {
-                  "description": "Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart').",
-                  "type": "string"
-                },
-                "kind": {
-                  "description": "flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event).",
-                  "type": "string",
-                  "enum": [
-                    "flow",
-                    "branch",
-                    "back",
-                    "async"
-                  ]
-                },
-                "dashed": {
-                  "description": "Force a dashed line regardless of kind.",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "from",
-                "to"
-              ]
-            }
-          }
-        },
-        "required": [
-          "flowId",
-          "edges"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "lifecycle_render": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "outputPath": {
-            "type": "string"
-          },
-          "keep": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "flowId",
-          "outputPath"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },

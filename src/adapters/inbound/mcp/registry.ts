@@ -10,7 +10,6 @@ import type { Application } from "#application/index.ts";
 import { generateTools, checkTools } from "#adapters/inbound/mcp/tools/architecture.ts";
 import { exportTools } from "#adapters/inbound/mcp/tools/export.ts";
 import { catalogTools } from "#adapters/inbound/mcp/tools/catalog.ts";
-import { builderTools } from "#adapters/inbound/mcp/tools/builders.ts";
 import { sequenceTools } from "#adapters/inbound/mcp/tools/sequence.ts";
 import { flowTools } from "#adapters/inbound/mcp/tools/flow.ts";
 import { typedTools } from "#adapters/inbound/mcp/tools/typed.ts";
@@ -31,7 +30,6 @@ export function createToolRegistry(app: Application): ToolRegistry {
     ...checkTools(app),
     ...exportTools(app),
     ...catalogTools(app),
-    ...builderTools(app),
     ...sequenceTools(app),
     ...flowTools(app),
     ...typedTools(app),

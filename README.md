@@ -13,11 +13,11 @@ PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
 | Type | Tool | Example |
 |---|---|---|
-| AWS architecture | `auto_generate_diagram` (or the `diagram_*` drafts; `generate_diagram` for manual x/y) | [↓](#architecture) |
-| UML sequence | `generate_sequence_diagram` (or `sequence_*`; `diagram_add_sequence` adds it as a page of an architecture) | [↓](#sequence) |
-| Workflow | `generate_workflow_diagram` (or `workflow_*`) | [↓](#workflow) |
-| Data flow (DFD) | `generate_dataflow_diagram` (or `dataflow_*`) | [↓](#data-flow) |
-| Lifecycle / state machine | `generate_lifecycle_diagram` (or `lifecycle_*`) | [↓](#lifecycle) |
+| AWS architecture | `auto_generate_diagram` (`generate_diagram` for manual x/y) | [↓](#architecture) |
+| UML sequence | `generate_sequence_diagram` (or `sequence` in `auto_generate_diagram`, as a second page) | [↓](#sequence) |
+| Workflow | `generate_workflow_diagram` | [↓](#workflow) |
+| Data flow (DFD) | `generate_dataflow_diagram` | [↓](#data-flow) |
+| Lifecycle / state machine | `generate_lifecycle_diagram` | [↓](#lifecycle) |
 | Tree, layers, Gantt, timeline, Kanban, journey, swimlane, ER, class | `generate_typed_diagram` with `diagram.kind` | [↓](#tree) |
 
 ## Install
@@ -65,24 +65,18 @@ dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 
 | Tool | Purpose |
 |------|---------|
-| `auto_generate_diagram` | Architecture `.drawio`, auto-laid-out (ELK) — the main one |
+| `auto_generate_diagram` | Architecture `.drawio`, auto-laid-out (ELK) — the main one. `shape` may be omitted (deduced from the service name); `sequence` adds a UML sequence page |
 | `import_inventory` | Account inventory `.drawio` (grid) with relations, read from Terraform, CloudFormation/CDK, AWS Config or AWS CLI files |
 | `generate_diagram` | Architecture `.drawio` with manual x/y positions |
-| `diagram_create` | Start an architecture draft; returns a `draftId` |
-| `diagram_add_services` · `diagram_add_connections` · `diagram_add_groups` | Append to a draft (`shape` may be omitted: it is deduced from the service name) |
-| `diagram_add_sequence` | Add a UML sequence to a draft, written as an extra page |
-| `diagram_render` | Validate a draft and write it as a multi-page `.drawio` |
 | `validate_diagram` | Lint services / connections / groups: dangling endpoints, duplicate ids, missing AWS4 shapes, broken parents, group cycles (stable rule codes, optional auto-repair) |
 | `generate_sequence_diagram` | UML sequence `.drawio` in one call |
-| `sequence_create` · `sequence_add_participants` · `sequence_add_messages` · `sequence_add_notes` · `sequence_add_fragments` · `sequence_add_groups` · `sequence_render` | The same, in stages |
 | `generate_workflow_diagram` · `generate_dataflow_diagram` · `generate_lifecycle_diagram` | Flows in one call |
-| `<type>_create` · `<type>_add_nodes` · `<type>_add_edges` · `<type>_render` | Flows in stages (`<type>` = `workflow`, `dataflow`, `lifecycle`) |
 | `generate_typed_diagram` | One typed diagram; `diagram` follows `get_schema({ name: "typed/<kind>" })` and an invalid one is refused with the spec's messages |
 | `export_diagram` | `.drawio` → PNG / SVG / PDF (draw.io CLI) |
 | `list_shapes` | The AWS4 shape names |
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
-37 tools in all (the flow rows stand for 3 × 5). Every input is described by a
+12 tools in all. Every input is described by a
 JSON Schema served by `get_schema` (and as `schema://<name>` resources).
 
 ## Architecture: groups and nesting

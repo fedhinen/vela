@@ -4,6 +4,11 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+- **Breaking — tools:** the 25 draft tools are gone (`diagram_*`,
+  `sequence_*`, `workflow_*`, `dataflow_*`, `lifecycle_*` create/add/render);
+  12 tools remain. `auto_generate_diagram` takes their place: `shape` is now
+  optional (deduced from the service name, refused when nothing matches) and
+  `sequence` writes a UML sequence as a second page of the same `.drawio`.
 - **Breaking — install:** `bin/` is no longer committed. `npm ci` / `npm
   install` builds `bin/vela-mcp.js` (`prepare`); `bin` and the plugin's
   `.mcp.json` point at it, and the root `mcp-server.js` shim is gone. Point MCP

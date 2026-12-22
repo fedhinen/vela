@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Input shape of the UML sequence diagram (.drawio): one source of truth for
-// generate_sequence_diagram, the sequence_* builders and diagram_add_sequence.
+// generate_sequence_diagram and the `sequence` page of auto_generate_diagram.
 import { z } from "zod";
 
 // Participant = a lifeline column (an actor or a system/service).
@@ -66,8 +66,7 @@ export const groupSchema = z.object({
   participants: z.array(z.string()).min(1).describe("Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."),
 });
 
-// Full input to generate_sequence_diagram — the composite the one-shot tool
-// validates and the incremental sequence_* builders assemble.
+// Full input to generate_sequence_diagram.
 export const sequenceInputSchema = z.object({
   title: z.string(),
   subtitle: z.string().optional(),

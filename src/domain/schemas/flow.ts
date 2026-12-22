@@ -4,8 +4,7 @@
 // Input shapes for the FLOW-diagram family — workflow, data-flow (DFD), and
 // lifecycle/state diagrams. All three are directed node+edge graphs, so they
 // share ONE layered auto-layout and ONE .drawio generator, parameterized by
-// `type`. One source of truth for the one-shot generate_<type>_diagram and the
-// incremental <type>_* builders.
+// `type`. One source of truth for generate_<type>_diagram.
 import { z } from "zod";
 
 // The three flow diagram types.
@@ -43,8 +42,7 @@ export const flowEdgeSchema = z.object({
   dashed: z.boolean().optional().describe("Force a dashed line regardless of kind."),
 });
 
-// The composite input the one-shot generate_<type>_diagram validates and the
-// incremental <type>_* builders assemble. `type` selects node-kind defaults and
+// The input generate_<type>_diagram validates. `type` selects node-kind defaults and
 // the diagram title fallback; the renderer is shared.
 export const flowInputSchema = z.object({
   type: flowTypeEnum.describe("workflow | dataflow | lifecycle — selects node-kind defaults + legend."),

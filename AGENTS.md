@@ -9,10 +9,9 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
 ## Pick the right tool
 
 - **`auto_generate_diagram`** — the default for an architecture: one call,
-  auto layout, native AWS4 shapes. `shape` is required on each service here.
-- **`diagram_create` → `diagram_add_*` → `diagram_render`** — the same diagram
-  built in stages; `diagram_add_sequence` adds a UML sequence as an extra page.
-  `shape` may be omitted in a draft (deduced from the service name).
+  auto layout, native AWS4 shapes. `shape` may be omitted (deduced from the
+  service name; a name that resolves to nothing is refused). `sequence` adds a
+  UML sequence as a second page of the same file.
 - **`import_inventory`** — an existing account drawn from its infrastructure
   files: pass `paths` (files or folders) of Terraform (`.tf`, `terraform show
   -json`, `.tfstate`), CloudFormation / SAM / CDK templates (JSON or YAML), AWS
@@ -26,16 +25,15 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
   `inventoryPath` writes the intermediate JSON to edit and re-render with
   `auto_generate_diagram` (`layout: 'grid'`).
 - **`generate_diagram`** — only when you need manual x/y control.
-- **`generate_sequence_diagram`** (or `sequence_*` drafts) — a UML sequence alone.
+- **`generate_sequence_diagram`** — a UML sequence alone.
 - **`generate_workflow_diagram` / `generate_dataflow_diagram` /
-  `generate_lifecycle_diagram`** (or `<type>_*` drafts) — flows.
+  `generate_lifecycle_diagram`** — flows.
 - **`generate_typed_diagram`** — `diagram.kind` one of `tree`, `layers`,
   `gantt`, `timeline`, `kanban`, `journey`, `swimlane`, `er`, `class`; the other
   fields follow `get_schema({ name: "typed/<kind>" })`. An invalid body is
   refused with the spec's messages: fix it and call again.
 - **`validate_diagram`** — lint services / connections / groups before
-  rendering (stable rule codes, optional auto-repair). `diagram_render` runs it
-  for you.
+  rendering (stable rule codes, optional auto-repair).
 - **`export_diagram`** — rasterize an existing `.drawio` to PNG/SVG/PDF (needs
   the draw.io CLI installed).
 - **`list_shapes`** — the AWS4 shape names, when a service does not resolve.
@@ -47,7 +45,7 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
 
 1. **Name services canonically.** Use the official AWS name (e.g. `"Amazon
    Simple Storage Service"` or `"Amazon S3"`); the AWS4 shape is deduced from
-   it in drafts. Put a friendly name in `label`. `validate_diagram` reports
+   it when `shape` is omitted. Put a friendly name in `label`. `validate_diagram` reports
    services with no shape (`MISSING_SHAPE`); `list_shapes` lists valid ones.
 2. **Set `category`** (compute/storage/database/networking/security/integration/
    analytics/ai/management/general).
@@ -66,8 +64,8 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
 
 If the ask is about an **order of operations** (a provisioning flow, an auth
 handshake, a CI/CD pipeline, a saga), the architecture alone under-serves it.
-Call `diagram_add_sequence` on a draft and `diagram_render` writes the SAME
-`.drawio` with an extra page: the UML sequence. It is the same schema as the
+Pass `sequence` to `auto_generate_diagram` and it writes the SAME `.drawio`
+with an extra page: the UML sequence. It is the same schema as the
 standalone `generate_sequence_diagram`.
 
 - `participants[]`: `{ id, label, sub?, actor?, stereotype? }` — `actor: true`
@@ -92,7 +90,7 @@ standalone `generate_sequence_diagram`.
 
 ## Gotchas
 
-- Layout (`auto_generate_diagram` / `diagram_render`):
+- Layout (`auto_generate_diagram`):
   - `layout: 'flow'` (default) — ELK by the connections, left→right
     (`direction: 'LR'`; `'TB'` for top→bottom), with ELK's orthogonal routes.
     Users (only when a connection uses `users`) and `external` actors sit in

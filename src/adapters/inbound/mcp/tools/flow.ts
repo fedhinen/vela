@@ -3,11 +3,9 @@
 // FLOW diagrams — workflow, data-flow (DFD) and lifecycle/state: directed
 // node+edge graphs written as .drawio with ONE layered auto-layout,
 // parameterized by `type`.
-// Each type gets generate_<type>_diagram + <type>_create / _add_nodes /
-// _add_edges / _render.
+// Each type gets generate_<type>_diagram.
 import { z } from "zod";
 import type { Application } from "#application/index.ts";
-import type { FlowDraft } from "#application/use-cases/drafts.ts";
 import type { FlowType } from "#domain/schemas/flow.ts";
 import { flowNodeSchema, flowEdgeSchema } from "#domain/schemas/flow.ts";
 import { text, tool } from "#adapters/inbound/mcp/tool.ts";
@@ -32,14 +30,12 @@ const FLOW_TYPES: Record<FlowType, { noun: string; kinds: string; edgeHint: stri
     edgeHint: "Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns.",
   },
 };
-const flowSummary = (id: string, d: FlowDraft) => `${d.type} ${id}: ${d.nodes.length} node(s), ${d.edges.length} edge(s)`;
-
 
 export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
   const t = FLOW_TYPES[type];
   return [
     tool(`generate_${type}_diagram`,
-      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges + ${type}_render.`,
+      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint}`,
       {
       title: z.string(),
       subtitle: z.string().optional(),
@@ -51,34 +47,6 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       ({ title, subtitle, outputPath, direction, nodes, edges }) => {
       const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
       return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)\nOpen it in draw.io.`, written);
-    }),
-    tool(`${type}_create`,
-      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges in any order, then ${type}_render to write the .drawio file.`,
-      { title: z.string(), subtitle: z.string().optional(), direction: z.enum(["TB", "LR"]).optional() },
-      ({ title, subtitle, direction }) => {
-      const { id } = app.builders.createFlow(type, { title, subtitle, direction });
-      return text(`Created ${id} (${type}). Add pieces with ${type}_add_* (flowId="${id}"), then ${type}_render.`);
-    }),
-    tool(`${type}_add_nodes`,
-      `Append nodes to a ${type} draft. Shape: { id, label, sub?, kind? }. Kinds for ${type}: ${t.kinds}.`,
-      { flowId: z.string(), nodes: z.array(flowNodeSchema) },
-      ({ flowId, nodes }) => {
-      const d = app.builders.addNodes(flowId, nodes);
-      return text(`Added ${nodes.length} node(s). ${flowSummary(flowId, d)}`);
-    }),
-    tool(`${type}_add_edges`,
-      `Append directed edges to a ${type} draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed? }. ${t.edgeHint}`,
-      { flowId: z.string(), edges: z.array(flowEdgeSchema) },
-      ({ flowId, edges }) => {
-      const d = app.builders.addEdges(flowId, edges);
-      return text(`Added ${edges.length} edge(s). ${flowSummary(flowId, d)}`);
-    }),
-    tool(`${type}_render`,
-      `Render an incremental ${type} draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.`,
-      { flowId: z.string(), outputPath: z.string(), keep: z.boolean().optional() },
-      ({ flowId, outputPath, keep }) => {
-      const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
-      return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}`, written);
     }),
   ];
 }

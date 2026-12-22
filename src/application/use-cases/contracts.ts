@@ -48,7 +48,7 @@ function buildContracts(): Record<string, JsonSchema> {
   add(Q.groupSchema, "sequence/group");
   add(F.flowNodeSchema, "flow/node");
   add(F.flowEdgeSchema, "flow/edge");
-  add(S.architectureSchema, "diagram", { title: "Architecture diagram", description: "An architecture as the staged builders assemble it (diagram_create → diagram_add_* → diagram_render) and validate_diagram checks it." });
+  add(S.architectureSchema, "diagram", { title: "Architecture diagram", description: "An architecture as validate_diagram checks it." });
   add(Q.sequenceInputSchema, "sequence", { title: "Sequence diagram", description: "Input of generate_sequence_diagram (minus outputPath)." });
   for (const t of ["workflow", "dataflow", "lifecycle"]) {
     add(F.flowInputSchema.extend({ type: z.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });

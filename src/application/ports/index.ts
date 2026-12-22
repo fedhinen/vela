@@ -51,14 +51,6 @@ export interface Logger {
   error(message: string, cause?: unknown): void;
 }
 
-/** In-memory drafts of the staged builders (diagram_create → diagram_add_* → diagram_render, sequence_*, flow kinds). */
-export interface SessionStore<T> {
-  /** Store a new draft and return its id (`<prefix><n>`, e.g. d1, d2, …). */
-  create(value: T): string;
-  get(id: string): T | undefined;
-  delete(id: string): void;
-}
-
 
 /** Converts a .drawio file to PNG/SVG/PDF with the draw.io desktop application. */
 export interface DrawioExporter {

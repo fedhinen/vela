@@ -31,11 +31,10 @@ src/
     ports/index.ts             driven ports (below)
     index.ts                   createApplication(deps) → every use case
     use-cases/
-      deps.ts, drafts.ts       AppDeps; the staged-builder drafts
+      deps.ts                  AppDeps
       files.ts                 write through the Workspace, report WrittenFile[]
       architecture.ts          auto / manual architecture .drawio (multi-page), validate_diagram
       inventory.ts             import_inventory
-      builders.ts              diagram_* / sequence_* / <flow>_* drafts on a SessionStore
       players.ts               sequence, flow and typed diagrams → .drawio
       export.ts                .drawio → PNG / SVG / PDF
       catalog.ts               list_shapes
@@ -43,11 +42,11 @@ src/
   adapters/
     inbound/mcp/
       tool.ts                  ToolDef (name, description, Zod shape, handler → { text, isError?, written? })
-      tools/*.ts               the 37 tools, by area
+      tools/*.ts               the 12 tools, by area
       registry.ts              every tool in registration order + its contracts
       contracts.ts             tool inputs as tools/list announces them, openapi.yaml, get_schema
       server.ts, stdio.ts      createMcpServer (tools + schema://<name> resources); the stdio transport
-    outbound/                  LocalWorkspace, NodePackageInfo, StderrLogger, MemorySessionStore,
+    outbound/                  LocalWorkspace, NodePackageInfo, StderrLogger,
                                DrawioCliExporter, package-root
   main/
     compose.ts                 adapters → createApplication → tool registry
@@ -101,7 +100,6 @@ Dependencies point inwards only; `test/architecture.test.ts` enforces it.
 | `Workspace` | every file read or written on the caller's behalf | `LocalWorkspace` |
 | `PackageInfo` | name, version, install root | `NodePackageInfo` |
 | `Logger` | diagnostics (stderr; never stdout) | `StderrLogger` |
-| `SessionStore<T>` | drafts of the staged builders (`d1`, `s1`, `f1`, …) | `MemorySessionStore` |
 | `DrawioExporter` | .drawio → PNG / SVG / PDF | `DrawioCliExporter` (draw.io desktop; `xvfb-run` on headless Linux) |
 
 ## Typed diagrams
@@ -132,5 +130,5 @@ The schema keeps to the subset `validate.ts` checks: `type`, `properties`,
 ## Public surface kept stable
 
 * `bin`: `vela-diagram-mcp` → `bin/vela-mcp.js` (stdio MCP server).
-* The 37 MCP tools, their input schemas, their result text and the published
+* The 12 MCP tools, their input schemas, their result text and the published
   contracts served by `get_schema` and `schema://`.

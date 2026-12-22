@@ -5,5 +5,4 @@ export { findPackageRoot, readPackageJson, PACKAGE_NAME } from "./package-root.t
 export { LocalWorkspace } from "./workspace.ts";
 export { NodePackageInfo } from "./package-info.ts";
 export { StderrLogger, LOG_PREFIX } from "./logger.ts";
-export { MemorySessionStore } from "./sessions.ts";
 export { DrawioCliExporter } from "./drawio.ts";

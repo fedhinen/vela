@@ -5,7 +5,6 @@
 import type { AppDeps } from "#application/use-cases/deps.ts";
 import { createArchitecture } from "#application/use-cases/architecture.ts";
 import { createPlayers } from "#application/use-cases/players.ts";
-import { createBuilders } from "#application/use-cases/builders.ts";
 import { createExport } from "#application/use-cases/export.ts";
 import { createCatalog } from "#application/use-cases/catalog.ts";
 import { createInventory } from "#application/use-cases/inventory.ts";
@@ -19,7 +18,6 @@ export function createApplication(deps: AppDeps) {
     pkg: deps.pkg,
     architecture,
     players,
-    builders: createBuilders(deps, architecture, players),
     export: createExport(deps),
     catalog: createCatalog(),
     inventory: createInventory(deps, architecture),

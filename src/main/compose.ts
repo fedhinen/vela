@@ -6,7 +6,7 @@
 import { createApplication } from "#application/index.ts";
 import type { Application } from "#application/index.ts";
 import type { Workspace } from "#application/ports/index.ts";
-import { DrawioCliExporter, LocalWorkspace, MemorySessionStore, NodePackageInfo } from "#adapters/outbound/index.ts";
+import { DrawioCliExporter, LocalWorkspace, NodePackageInfo } from "#adapters/outbound/index.ts";
 import { createToolRegistry } from "#adapters/inbound/mcp/registry.ts";
 import type { ToolRegistry } from "#adapters/inbound/mcp/registry.ts";
 
@@ -26,7 +26,6 @@ export function compose({ env }: { env: Env }): Composition {
     workspace,
     pkg,
     drawio: new DrawioCliExporter({ env, platform: process.platform }),
-    sessions: { diagrams: new MemorySessionStore("d"), sequences: new MemorySessionStore("s"), flows: new MemorySessionStore("f") },
   });
   return { app, registry: createToolRegistry(app), workspace, pkg };
 }
