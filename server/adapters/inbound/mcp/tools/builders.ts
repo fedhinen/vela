@@ -54,11 +54,11 @@ export function builderTools(app: Application): ToolDef[] {
   }),
     tool("diagram_render",
       "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence — then discard the draft. Pass keep:true to keep the draft for further edits.",
-      { draftId: z.string(), outputPath: z.string().describe("Output .drawio file path"), keep: z.boolean().optional() },
-      async ({ draftId, outputPath, keep }) => {
+      { draftId: z.string(), outputPath: z.string().describe("Output .drawio file path"), keep: z.boolean().optional(), direction: z.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom.") },
+      async ({ draftId, outputPath, keep, direction }) => {
     const d = app.builders.getDraft(draftId);
     let r;
-    try { r = await app.builders.renderDiagram(draftId, outputPath, { keep }); } catch (e) { return toolError(e); }
+    try { r = await app.builders.renderDiagram(draftId, outputPath, { keep, direction }); } catch (e) { return toolError(e); }
     return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(r.report)}`, r.written);
   }),
   ];

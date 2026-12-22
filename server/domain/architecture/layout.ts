@@ -10,7 +10,7 @@ import { resolveGroupsAndMembership as coreResolveGroupsAndMembership } from "#c
 import { DEFAULT_GEOMETRY } from "#core/index.ts";
 import { elkLayout as coreElkLayout } from "#core/layout-engine.ts";
 import type { Membership, ResolvedGroup } from "#core/index.ts";
-import type { DrawioConnection, DrawioExternal, DrawioGroup, DrawioPoint, DrawioService, DrawioStepBadge } from "./drawio-xml.ts";
+import type { DrawioConnection, DrawioExternal, DrawioGroup, DrawioPoint, DrawioService } from "./drawio-xml.ts";
 
 /** A service of the .drawio auto-layout input (auto_generate_diagram). */
 export type LayoutServiceInput = {
@@ -43,6 +43,8 @@ export interface LayoutInput {
   connections: readonly LayoutConnectionInput[];
   region?: string;
   groups?: readonly LayoutGroupInput[];
+  /** ELK flow direction: LR = left→right (default, landscape), TB = top→bottom. */
+  direction?: "LR" | "TB";
 }
 /** What generateDrawio() needs, in absolute coordinates. */
 export interface DrawioLayout {
@@ -51,7 +53,6 @@ export interface DrawioLayout {
   groups: DrawioGroup[];
   users: DrawioPoint | null;
   externals: Array<LayoutServiceInput & DrawioExternal>;
-  badges: Required<DrawioStepBadge>[];
 }
 
 // Shapes exchanged with the shared core (typed here at the boundary).
@@ -66,7 +67,7 @@ const SVC_W: number = DEFAULT_GEOMETRY.nodeW;   // 180
 const SVC_H: number = DEFAULT_GEOMETRY.nodeH;   // 130
 
 export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
-  const { services, connections, region = "us-east-1", groups: declaredGroups } = spec;
+  const { services, connections, region = "us-east-1", groups: declaredGroups, direction = "LR" } = spec;
 
   // Services that participate in the ELK graph (Users + externals are placed by
   // hand to the left, as decorative off-canvas actors).
@@ -101,7 +102,7 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     .map(c => ({ id: c.id, source: c.source, target: c.target }));
 
   const { nodes } = await elkLayout(serviceNodes, edges, membership, {
-    direction: "TB",
+    direction,
     geometry: DEFAULT_GEOMETRY,
     groups: groupsForLayout,
   });
@@ -185,14 +186,5 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     return { ...c, exitX, exitY, entryX, entryY };
   });
 
-  // Numbered flow badges at each edge midpoint + the legend panel.
-  const badges = edgesWithPoints.map((e, i) => {
-    const src = posOf(e.source) || { x: 0, y: 0 };
-    const tgt = posOf(e.target) || { x: 0, y: 0 };
-    const midX = Math.round(((src.x || 0) + (tgt.x || 0)) / 2 + SVC_W / 2 - 14);
-    const midY = Math.round(((src.y || 0) + (tgt.y || 0)) / 2 + SVC_H / 2 - 34);
-    return { number: i + 1, badgeX: midX, badgeY: midY, description: e.label || "" };
-  });
-
-  return { services: positioned, connections: edgesWithPoints, groups, users: usersPos, externals: extPositioned, badges };
+  return { services: positioned, connections: edgesWithPoints, groups, users: usersPos, externals: extPositioned };
 }

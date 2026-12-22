@@ -80,8 +80,11 @@ standalone `generate_sequence_diagram`.
 
 ## Gotchas
 
-- Layout: the architecture is laid out by ELK (no direction to pick); flow
-  diagrams take `direction: 'TB'` (default) or `'LR'`.
+- Layout: the architecture is laid out by ELK, left→right by default
+  (`direction: 'LR'`, landscape; pass `'TB'` on `auto_generate_diagram` /
+  `diagram_render` for top→bottom). Connections are not numbered: their
+  `label` is drawn on the arrow. Flow diagrams take `direction: 'TB'`
+  (default) or `'LR'`.
 - Paths: `outputPath` is relative to the server's working directory unless
   absolute; parent directories are created.
 - Drafts live in memory: they are lost when the server restarts.

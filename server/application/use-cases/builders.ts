@@ -47,7 +47,7 @@ export function createBuilders(deps: AppDeps, architecture: Architecture, player
       return { draft: d, pageId: pid };
     },
     /** Render a draft to .drawio (the auto-layout path, plus a page per sequence), then discard it unless `keep`. */
-    async renderDiagram(id: string, outputPath: string, { keep }: { keep?: boolean }): Promise<{ draft: DiagramDraft; report: ValidationReport; written: WrittenFile[] }> {
+    async renderDiagram(id: string, outputPath: string, { keep, direction }: { keep?: boolean; direction?: "LR" | "TB" }): Promise<{ draft: DiagramDraft; report: ValidationReport; written: WrittenFile[] }> {
       const d = getDraft(id);
       const { report, repaired } = validateDiagram({ services: d.services, connections: d.connections, groups: d.groups }, { repair: true });
       const pages = d.sequences.map(p => ({ name: p.label || "Sequence", model: sequenceModel({ ...p.sequence, title: p.sequence.title || "" }) }));
@@ -57,6 +57,7 @@ export function createBuilders(deps: AppDeps, architecture: Architecture, player
         outputPath,
         region: "us-east-1",
         includeUsers: false,
+        direction,
         services: repaired.services.map(s => ({
           id: s.id, service: plainText(s.service), shape: s.shape || shapeForService(s.service), category: s.category,
           label: plainText(s.label) || undefined, parentId: s.parentId, subnet: s.subnet, external: s.external, isApi: s.isApi,

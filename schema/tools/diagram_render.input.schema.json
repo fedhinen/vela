@@ -13,6 +13,14 @@
     },
     "keep": {
       "type": "boolean"
+    },
+    "direction": {
+      "description": "Layout flow: LR = left→right, landscape (default); TB = top→bottom.",
+      "type": "string",
+      "enum": [
+        "LR",
+        "TB"
+      ]
     }
   },
   "required": [

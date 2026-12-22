@@ -2066,7 +2066,7 @@ var elkLayout2 = elkLayout;
 var SVC_W = DEFAULT_GEOMETRY.nodeW;
 var SVC_H = DEFAULT_GEOMETRY.nodeH;
 async function computeLayout(spec10) {
-  const { services, connections, region = "us-east-1", groups: declaredGroups } = spec10;
+  const { services, connections, region = "us-east-1", groups: declaredGroups, direction = "LR" } = spec10;
   const isExternal = /* @__PURE__ */ __name((s2) => s2.external || s2.id === "users", "isExternal");
   const coreServices = services.filter((s2) => !isExternal(s2));
   const { groups: resolvedGroups, membership } = resolveGroupsAndMembership2(coreServices, declaredGroups);
@@ -2082,7 +2082,7 @@ async function computeLayout(spec10) {
   const serviceNodes = coreServices.map((s2) => ({ id: s2.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
   const edges = connections.filter((c) => coreServices.some((n) => n.id === c.source) && coreServices.some((n) => n.id === c.target)).map((c) => ({ id: c.id, source: c.source, target: c.target }));
   const { nodes } = await elkLayout2(serviceNodes, edges, membership, {
-    direction: "TB",
+    direction,
     geometry: DEFAULT_GEOMETRY,
     groups: groupsForLayout
   });
@@ -2164,14 +2164,7 @@ async function computeLayout(spec10) {
     }
     return { ...c, exitX, exitY, entryX, entryY };
   });
-  const badges = edgesWithPoints.map((e2, i) => {
-    const src = posOf(e2.source) || { x: 0, y: 0 };
-    const tgt = posOf(e2.target) || { x: 0, y: 0 };
-    const midX = Math.round(((src.x || 0) + (tgt.x || 0)) / 2 + SVC_W / 2 - 14);
-    const midY = Math.round(((src.y || 0) + (tgt.y || 0)) / 2 + SVC_H / 2 - 34);
-    return { number: i + 1, badgeX: midX, badgeY: midY, description: e2.label || "" };
-  });
-  return { services: positioned, connections: edgesWithPoints, groups, users: usersPos, externals: extPositioned, badges };
+  return { services: positioned, connections: edgesWithPoints, groups, users: usersPos, externals: extPositioned };
 }
 __name(computeLayout, "computeLayout");
 
@@ -2673,11 +2666,10 @@ function createArchitecture(deps) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(input.outputPath);
       const allServices = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
-      const layout3 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
+      const layout3 = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups, direction: input.direction });
       const model = architectureModel(input.title, input.subtitle || "", layout3.services, layout3.connections, layout3.groups, {
         users: layout3.users,
-        externals: layout3.externals,
-        steps: layout3.badges
+        externals: layout3.externals
       });
       files.text(out, drawioFile([{ name: "Architecture", model }, ...input.pages || []]));
       return { layout: layout3, written: files.list };
@@ -5074,7 +5066,7 @@ function createBuilders(deps, architecture, players) {
       return { draft: d, pageId: pid };
     },
     /** Render a draft to .drawio (the auto-layout path, plus a page per sequence), then discard it unless `keep`. */
-    async renderDiagram(id, outputPath, { keep }) {
+    async renderDiagram(id, outputPath, { keep, direction }) {
       const d = getDraft(id);
       const { report, repaired } = validateDiagram({ services: d.services, connections: d.connections, groups: d.groups }, { repair: true });
       const pages = d.sequences.map((p) => ({ name: p.label || "Sequence", model: sequenceModel({ ...p.sequence, title: p.sequence.title || "" }) }));
@@ -5084,6 +5076,7 @@ function createBuilders(deps, architecture, players) {
         outputPath,
         region: "us-east-1",
         includeUsers: false,
+        direction,
         services: repaired.services.map((s2) => ({
           id: s2.id,
           service: plainText(s2.service),
@@ -5511,7 +5504,7 @@ function generateTools(app) {
   return [
     tool(
       "auto_generate_diagram",
-      "Generate a fully positioned AWS architecture .drawio diagram. Computes layout, container sizing, badge positions, and edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
+      "Generate a fully positioned AWS architecture .drawio diagram. Computes layout (left→right by default), container sizing, and edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
       {
         title: z3.string(),
         subtitle: z3.string().optional(),
@@ -5532,7 +5525,7 @@ function generateTools(app) {
           id: z3.string(),
           source: z3.string(),
           target: z3.string(),
-          label: z3.string().optional().describe("Step description for legend"),
+          label: z3.string().optional().describe("Short label drawn on the arrow (a port, a verb)"),
           type: z3.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly: network (blue), iam (red dashed), event (pink dotted), data (green)."),
           dashed: z3.boolean().optional()
         })),
@@ -5542,12 +5535,13 @@ function generateTools(app) {
           parent: z3.string().optional().describe("Parent container id, for nesting to any depth."),
           variant: z3.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS4 group icon + colour.")
         })).optional().describe("Explicit containers for arbitrary topologies. Services join one via `parentId`. Omit to derive the classic AWS Cloud → VPC → subnet tree from each service's `subnet`."),
-        includeUsers: z3.boolean().optional().default(true)
+        includeUsers: z3.boolean().optional().default(true),
+        direction: z3.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom.")
       },
-      async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers }) => {
-        const { layout: layout3, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers });
+      async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction }) => {
+        const { layout: layout3, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction });
         return text(`Diagram saved: ${outputPath}
-Services: ${layout3.services.length} | Edges: ${connections.length} | Groups: ${layout3.groups.length} | Steps: ${layout3.badges.length}
+Services: ${layout3.services.length} | Edges: ${connections.length} | Groups: ${layout3.groups.length}
 Use export_diagram to convert to PNG.`, written);
       }
     ),
@@ -5723,12 +5717,12 @@ function builderTools(app) {
     tool(
       "diagram_render",
       "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence — then discard the draft. Pass keep:true to keep the draft for further edits.",
-      { draftId: z6.string(), outputPath: z6.string().describe("Output .drawio file path"), keep: z6.boolean().optional() },
-      async ({ draftId, outputPath, keep }) => {
+      { draftId: z6.string(), outputPath: z6.string().describe("Output .drawio file path"), keep: z6.boolean().optional(), direction: z6.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom.") },
+      async ({ draftId, outputPath, keep, direction }) => {
         const d = app.builders.getDraft(draftId);
         let r2;
         try {
-          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep });
+          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep, direction });
         } catch (e2) {
           return toolError(e2);
         }

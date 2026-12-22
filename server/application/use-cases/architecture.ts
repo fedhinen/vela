@@ -22,6 +22,7 @@ export interface AutoDrawioInput {
   connections: LayoutConnectionInput[];
   groups?: LayoutGroupInput[];
   includeUsers: boolean;
+  direction?: "LR" | "TB";
   /** More pages after the architecture (e.g. a draft's sequence tabs). */
   pages?: DrawioPage[];
 }
@@ -45,11 +46,10 @@ export function createArchitecture(deps: AppDeps) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(input.outputPath);
       const allServices: LayoutServiceInput[] = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
-      const layout = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
+      const layout = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups, direction: input.direction });
       const model = architectureModel(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups, {
         users: layout.users,
         externals: layout.externals,
-        steps: layout.badges,
       });
       files.text(out, drawioFile([{ name: "Architecture", model }, ...(input.pages || [])]));
       return { layout, written: files.list };

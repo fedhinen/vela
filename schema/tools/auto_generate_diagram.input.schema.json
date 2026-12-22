@@ -97,7 +97,7 @@
             "type": "string"
           },
           "label": {
-            "description": "Step description for legend",
+            "description": "Short label drawn on the arrow (a port, a verb)",
             "type": "string"
           },
           "type": {
@@ -165,6 +165,14 @@
     "includeUsers": {
       "default": true,
       "type": "boolean"
+    },
+    "direction": {
+      "description": "Layout flow: LR = left→right, landscape (default); TB = top→bottom.",
+      "type": "string",
+      "enum": [
+        "LR",
+        "TB"
+      ]
     }
   },
   "required": [
