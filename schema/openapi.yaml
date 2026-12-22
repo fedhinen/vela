@@ -690,6 +690,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
+  /tools/generate_typed_diagram:
+    post:
+      operationId: "generate_typed_diagram"
+      summary: "Generate an editable draw.io (.drawio) typed diagram in ONE call: tree, layers."
+      description: "Generate an editable draw.io (.drawio) typed diagram in ONE call: tree, layers. Pass the document as `diagram` = { kind, title?, subtitle?, …fields of that kind }. The fields of each kind are its JSON Schema: get_schema({ name: 'typed/<kind>' }). An invalid document writes nothing and returns the spec's messages."
+      x-transport:
+        - "mcp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateTypedDiagramInput"
+      responses:
+        "200":
+          description: "MCP tool result: text content (and isError on failure)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToolResult"
   /tools/get_schema:
     post:
       operationId: "get_schema"
@@ -890,6 +910,8 @@ components:
       $ref: "./tools/lifecycle_add_edges.input.schema.json"
     LifecycleRenderInput:
       $ref: "./tools/lifecycle_render.input.schema.json"
+    GenerateTypedDiagramInput:
+      $ref: "./tools/generate_typed_diagram.input.schema.json"
     GetSchemaInput:
       $ref: "./tools/get_schema.input.schema.json"
     ToolResult:

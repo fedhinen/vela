@@ -15,6 +15,9 @@ import type { JsonSchema, ValidationResult } from '#core/domain/schemas/jsonSche
 
 // The schema / refs / unique checkers, for editors that walk a document.
 export { valuesAt, checkRefs, checkUnique, walkSchema, validateWithSpec } from './validate.ts'
+// Layout helpers the typed renderers share (the React views, the MCP's .drawio generators).
+export { textW, wrapText, PALETTE, paletteColor } from '#core/domain/typedText.ts'
+export { diagramToneColor, DIAGRAM_TONES } from '#core/domain/tones.ts'
 export type { TypedDiagramSpec, TypedDocBase, TypedRef, TypedCategory, TypedSpecContract } from './validate.ts'
 export type { JsonSchema, JsonSchemaType, ValidationResult } from '#core/domain/schemas/jsonSchema.ts'
 import quadrant from './quadrant.ts'

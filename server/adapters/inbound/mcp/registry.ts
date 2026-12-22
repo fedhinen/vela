@@ -13,6 +13,7 @@ import { catalogTools } from "#adapters/inbound/mcp/tools/catalog.ts";
 import { builderTools } from "#adapters/inbound/mcp/tools/builders.ts";
 import { sequenceTools } from "#adapters/inbound/mcp/tools/sequence.ts";
 import { flowTools } from "#adapters/inbound/mcp/tools/flow.ts";
+import { typedTools } from "#adapters/inbound/mcp/tools/typed.ts";
 import { createContracts, getSchemaTool } from "./contracts.ts";
 import type { Contracts } from "./contracts.ts";
 import type { ToolDef } from "./tool.ts";
@@ -31,6 +32,7 @@ export function createToolRegistry(app: Application): ToolRegistry {
     ...builderTools(app),
     ...sequenceTools(app),
     ...flowTools(app),
+    ...typedTools(app),
   ];
   const contracts = createContracts(() => tools, app.pkg.version);
   tools.push(getSchemaTool(contracts));

@@ -21,6 +21,7 @@ import {
   createHtmlRenderer,
   createIconResolver,
   createSequenceRenderer,
+  diagramToneColor,
   exportTypeContracts,
   extName,
   iconForService,
@@ -28,12 +29,16 @@ import {
   layoutSequence,
   messageOf,
   nodeDomainPorts,
+  paletteColor,
   remoteLoads,
   resolveGroupsAndMembership,
   resolveVariant,
   sequenceHeadBoxW,
-  variantKey
-} from "./chunks/chunk-BUL42AL7.js";
+  textW,
+  validateTypedDiagram,
+  variantKey,
+  wrapText
+} from "./chunks/chunk-WHLIAUBD.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -2502,6 +2507,243 @@ function generateSequenceDrawio(seq) {
 }
 __name(generateSequenceDrawio, "generateSequenceDrawio");
 
+// server/domain/typed/style.ts
+var LINE = "#C8D1DB";
+var PANEL = "#F6F8FA";
+var BG = "#FFFFFF";
+var TEXT = "html=1;whiteSpace=wrap;fontFamily=Helvetica;fontColor=#16191F;";
+
+// server/domain/typed/drawio-tree.ts
+var M = 28;
+var SIB = 22;
+var GAP_TB = 54;
+var GAP_LR = 64;
+var STACK_IN = 26;
+var STACK_GAP = 12;
+var LS = 14;
+var LS_ROOT = 16;
+var SS = 12;
+var LLH = 18;
+var SLH = 15;
+function boxOf(n, isRoot, lr) {
+  const size = isRoot ? LS_ROOT : LS;
+  const maxW = lr ? 230 : 196, minW = lr ? 150 : 128;
+  const w = Math.max(minW, Math.min(maxW, Math.max(textW(n.label, size), n.sub ? textW(n.sub, SS) : 0) + 30));
+  const label2 = wrapText(n.label, w - 24, size);
+  const sub = n.sub ? wrapText(n.sub, w - 24, SS) : [];
+  const h = 14 + label2.length * LLH + (sub.length ? 2 + sub.length * SLH : 0) + 12;
+  return { w, h, size };
+}
+__name(boxOf, "boxOf");
+function layoutTree(doc, minStack = 4) {
+  const nodes = doc.nodes || [];
+  const lr = doc.direction === "LR";
+  const ids = new Set(nodes.map((n) => n.id));
+  const kids = new Map(nodes.map((n) => [n.id, []]));
+  for (const n of nodes) if (n.parent && n.parent !== n.id && ids.has(n.parent)) kids.get(n.parent).push(n);
+  const roots = nodes.filter((n) => !n.parent || n.parent === n.id || !ids.has(n.parent));
+  const info = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Set();
+  const visit = /* @__PURE__ */ __name((n, d, branch) => {
+    if (seen.has(n.id)) return;
+    seen.add(n.id);
+    info.set(n.id, { n, d, branch, box: boxOf(n, d === 0, lr), kids: [] });
+    kids.get(n.id).forEach((c, i) => {
+      if (!seen.has(c.id)) {
+        info.get(n.id).kids.push(c.id);
+        visit(c, d + 1, d === 0 ? i : branch);
+      }
+    });
+  }, "visit");
+  roots.forEach((r2, i) => visit(r2, 0, i));
+  for (const n of nodes) if (!seen.has(n.id)) visit(n, 0, 0);
+  const topIds = [...info.values()].filter((v) => v.d === 0).map((v) => v.n.id);
+  const compact = !lr && doc.compactLeaves !== false;
+  const B = /* @__PURE__ */ __name((v) => lr ? v.box.h : v.box.w, "B");
+  const D = /* @__PURE__ */ __name((v) => lr ? v.box.w : v.box.h, "D");
+  const stacked = /* @__PURE__ */ __name((v) => compact && v.kids.length >= minStack && v.kids.every((k) => info.get(k).kids.length === 0), "stacked");
+  for (const v of info.values()) if (stacked(v)) {
+    const w = Math.max(...v.kids.map((k) => info.get(k).box.w));
+    v.kids.forEach((k) => {
+      info.get(k).box.w = w;
+    });
+  }
+  const sw = /* @__PURE__ */ new Map();
+  const measure = /* @__PURE__ */ __name((id) => {
+    const v = info.get(id);
+    if (!v.kids.length) {
+      sw.set(id, B(v));
+      return B(v);
+    }
+    v.kids.forEach(measure);
+    if (stacked(v)) {
+      const s2 = Math.max(B(v), STACK_IN + Math.max(...v.kids.map((k) => B(info.get(k)))));
+      sw.set(id, s2);
+      return s2;
+    }
+    const s = Math.max(B(v), v.kids.reduce((a, k) => a + sw.get(k), 0) + SIB * (v.kids.length - 1));
+    sw.set(id, s);
+    return s;
+  }, "measure");
+  topIds.forEach(measure);
+  const maxD = [];
+  for (const v of info.values()) {
+    const p = v.n.parent ? info.get(v.n.parent) : void 0;
+    if (p && stacked(p)) continue;
+    maxD[v.d] = Math.max(maxD[v.d] || 0, D(v));
+  }
+  const gap = lr ? GAP_LR : GAP_TB;
+  const lvl = [M];
+  for (let i = 1; i < maxD.length; i++) lvl[i] = lvl[i - 1] + (maxD[i - 1] || 0) + gap;
+  const pos = /* @__PURE__ */ new Map();
+  const place2 = /* @__PURE__ */ __name((id, left) => {
+    const v = info.get(id), s = sw.get(id);
+    if (!v.kids.length) {
+      pos.set(id, { c: left + s / 2, p: lvl[v.d] });
+      return;
+    }
+    if (stacked(v)) {
+      pos.set(id, { c: left + B(v) / 2, p: lvl[v.d] });
+      let y = lvl[v.d] + v.box.h + 22;
+      for (const k of v.kids) {
+        const kv = info.get(k);
+        pos.set(k, { c: left + STACK_IN + kv.box.w / 2, p: y, stack: true });
+        y += kv.box.h + STACK_GAP;
+      }
+      return;
+    }
+    const total = v.kids.reduce((a, k) => a + sw.get(k), 0) + SIB * (v.kids.length - 1);
+    let cur2 = left + (s - total) / 2;
+    for (const k of v.kids) {
+      place2(k, cur2);
+      cur2 += sw.get(k) + SIB;
+    }
+    const mid = (pos.get(v.kids[0]).c + pos.get(v.kids[v.kids.length - 1]).c) / 2;
+    pos.set(id, { c: Math.max(left + B(v) / 2, Math.min(left + s - B(v) / 2, mid)), p: lvl[v.d] });
+  }, "place");
+  let cur = M;
+  for (const id of topIds) {
+    place2(id, cur);
+    cur += sw.get(id) + SIB * 2;
+  }
+  let W = 0;
+  const items = [...info].map(([id, v]) => {
+    const q = pos.get(id);
+    const x = lr ? q.p : q.c - v.box.w / 2;
+    const y = lr ? q.c - v.box.h / 2 : q.p;
+    W = Math.max(W, x + v.box.w);
+    return { id, v, x, y };
+  });
+  return { lr, items, W: W + M, stacked };
+}
+__name(layoutTree, "layoutTree");
+var nodeId2 = /* @__PURE__ */ __name((id) => `node-${id}`, "nodeId");
+var treeCells = /* @__PURE__ */ __name((doc, dy) => {
+  let L = layoutTree(doc);
+  if (!L.lr && L.W > 1150) L = layoutTree(doc, 2);
+  const cells = [];
+  for (const { id, v, x, y } of L.items) {
+    const c = v.n.tone ? diagramToneColor(v.n.tone) : v.d === 0 ? diagramToneColor("accent") : paletteColor(v.branch);
+    const style = TEXT + `rounded=1;arcSize=8;fontSize=${v.box.size};` + (v.d === 0 ? `fillColor=${c};strokeColor=${c};fontColor=#FFFFFF;fontStyle=1;` : `fillColor=${PANEL};strokeColor=${c};strokeWidth=2;fontStyle=1;`);
+    cells.push(vertex(nodeId2(id), label(v.n.label, v.n.sub), style, x, y + dy, v.box.w, v.box.h));
+  }
+  for (const { id, v } of L.items) {
+    const stack = L.stacked(v);
+    for (const k of v.kids) {
+      const ends = L.lr ? "exitX=1;exitY=0.5;entryX=0;entryY=0.5;" : stack ? `exitX=${12 / v.box.w};exitY=1;entryX=0;entryY=0.5;` : "exitX=0.5;exitY=1;entryX=0.5;entryY=0;";
+      cells.push(edge(`link-${id}-${k}`, "", `edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;html=1;strokeColor=${LINE};strokeWidth=1.6;${ends}`, { source: nodeId2(id), target: nodeId2(k) }));
+    }
+  }
+  return cells;
+}, "treeCells");
+
+// server/domain/typed/drawio-layers.ts
+var W0 = 1040;
+var PAD = 20;
+var LABEL_W = 230;
+var BAND_GAP = 10;
+var BAND_PAD = 16;
+var CHIP_H = 30;
+var CHIP_GAP = 8;
+var CHIP_FS = 13;
+var RAIL_W = 54;
+var RAIL_GAP = 10;
+var layersCells = /* @__PURE__ */ __name((doc, dy) => {
+  const layers = doc.layers || [];
+  const rails = doc.sideRails || [];
+  const n = layers.length;
+  const idx = new Map(layers.map((l, i) => [l.id, i]));
+  const bandX = PAD, bandW = W0 - 2 * PAD;
+  const chipX0 = bandX + LABEL_W, chipMaxX = bandX + bandW - BAND_PAD;
+  const cells = [];
+  const bands = layers.map((l, i) => {
+    const labelLines = wrapText(l.label, LABEL_W - 40, 16);
+    const descLines = l.desc ? wrapText(l.desc, LABEL_W - 40, 12) : [];
+    const labelH = labelLines.length * 20 + (descLines.length ? 6 + descLines.length * 15 : 0);
+    const chips = [];
+    let cx = chipX0, row = 0;
+    for (const it of l.items || []) {
+      const lines = wrapText(it, chipMaxX - chipX0 - 24, CHIP_FS);
+      const w = Math.min(chipMaxX - chipX0, Math.max(...lines.map((t) => textW(t, CHIP_FS))) + 26);
+      if (cx + w > chipMaxX && cx > chipX0) {
+        cx = chipX0;
+        row++;
+      }
+      chips.push({ t: it, x: cx, row, w, lines: lines.length });
+      cx += w + CHIP_GAP;
+    }
+    const rows = chips.length ? row + 1 : 0;
+    const chipsH = rows * CHIP_H + Math.max(0, rows - 1) * CHIP_GAP;
+    const h = Math.max(labelH, chipsH, 30) + 2 * BAND_PAD;
+    return { l, i, c: diagramToneColor(l.tone, paletteColor(i)), y: 0, h, chips, chipsH };
+  });
+  let y = PAD;
+  for (const b of bands) {
+    b.y = y;
+    y += b.h + BAND_GAP;
+  }
+  const H = y - BAND_GAP + PAD;
+  for (const b of bands) {
+    const value = `&lt;b style=&quot;font-size:16px&quot;&gt;${label(b.l.label)}&lt;/b&gt;` + (b.l.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#5F6B7A&quot;&gt;${label(b.l.desc)}&lt;/span&gt;` : "");
+    cells.push(vertex(`layer-${b.l.id}`, value, `${TEXT}rounded=1;arcSize=6;fillColor=${b.c};fillOpacity=13;strokeColor=${b.c};align=left;verticalAlign=middle;spacingLeft=22;spacingRight=${bandW - LABEL_W + 18};`, bandX, b.y + dy, bandW, b.h));
+    b.chips.forEach((ch, j) => {
+      const cy = b.y + b.h / 2 - b.chipsH / 2 + ch.row * (CHIP_H + CHIP_GAP);
+      cells.push(vertex(`layer-${b.l.id}-item-${j}`, label(ch.t), `${TEXT}rounded=1;arcSize=50;fillColor=${BG};strokeColor=${b.c};fontSize=${CHIP_FS};fontStyle=1;`, ch.x, cy + dy, ch.w, CHIP_H));
+    });
+  }
+  rails.forEach((r2, k) => {
+    let a = 0, z17 = n - 1;
+    const s0 = r2.span?.[0], s1 = r2.span?.[1];
+    if (r2.span?.length === 2 && s0 != null && s1 != null && idx.has(s0) && idx.has(s1)) {
+      a = Math.min(idx.get(s0), idx.get(s1));
+      z17 = Math.max(idx.get(s0), idx.get(s1));
+    }
+    const top = bands[a]?.y ?? PAD, bot = bands[z17] ? bands[z17].y + bands[z17].h : H - PAD;
+    const x = W0 - PAD + RAIL_GAP + k * (RAIL_W + RAIL_GAP);
+    const c = diagramToneColor(r2.tone, diagramToneColor("neutral"));
+    cells.push(vertex(`rail-${k}`, label(r2.label), `${TEXT}rounded=1;arcSize=18;horizontal=0;fillColor=${c};fillOpacity=16;strokeColor=${c};strokeWidth=1.5;fontSize=14;fontStyle=1;`, x, top + dy, RAIL_W, bot - top));
+  });
+  return cells;
+}, "layersCells");
+
+// server/domain/typed/drawio-typed.ts
+var GENERATORS = {
+  tree: treeCells,
+  layers: layersCells
+};
+var DRAWIO_TYPED_KINDS = Object.keys(GENERATORS);
+function generateTypedDrawio(doc) {
+  const kind = doc?.kind;
+  const gen = typeof kind === "string" ? GENERATORS[kind] : void 0;
+  if (!gen) return { ok: false, errors: [`kind: expected one of ${DRAWIO_TYPED_KINDS.join(", ")} (got ${JSON.stringify(kind)})`] };
+  const v = validateTypedDiagram(doc);
+  if (!v.valid) return { ok: false, errors: v.errors };
+  const d = doc;
+  const model = drawioModel([titleCell(d.title, d.subtitle), ...gen(doc, TITLE_H)]);
+  return { ok: true, xml: drawioFile([{ name: plainText(d.title) || String(kind), model }]) };
+}
+__name(generateTypedDrawio, "generateTypedDrawio");
+
 // server/application/use-cases/players.ts
 function createPlayers(deps) {
   const { workspace: ws } = deps;
@@ -2516,6 +2758,14 @@ function createPlayers(deps) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(outputPath);
       files.text(out, generateFlowDrawio(input));
+      return { written: files.list };
+    },
+    /** A typed diagram: invalid documents write nothing and return the spec's messages. */
+    writeTyped(outputPath, doc) {
+      const r2 = generateTypedDrawio(doc);
+      if (!r2.ok) return { errors: r2.errors };
+      const files = new WrittenFiles(ws);
+      files.text(ws.resolve(outputPath), r2.xml);
       return { written: files.list };
     }
   };
@@ -3218,11 +3468,39 @@ function flowTools(app) {
 }
 __name(flowTools, "flowTools");
 
+// server/adapters/inbound/mcp/tools/typed.ts
+import { z as z14 } from "zod";
+function typedTools(app) {
+  const kinds = DRAWIO_TYPED_KINDS;
+  return [
+    tool(
+      "generate_typed_diagram",
+      `Generate an editable draw.io (.drawio) typed diagram in ONE call: ${kinds.join(", ")}. Pass the document as \`diagram\` = { kind, title?, subtitle?, …fields of that kind }. The fields of each kind are its JSON Schema: get_schema({ name: 'typed/<kind>' }). An invalid document writes nothing and returns the spec's messages.`,
+      {
+        outputPath: z14.string().describe("Output .drawio file path"),
+        diagram: z14.looseObject({
+          kind: z14.enum(kinds).describe("Diagram kind."),
+          title: z14.string().optional(),
+          subtitle: z14.string().optional()
+        }).describe("The typed document: { kind, title?, subtitle?, … } with the fields of get_schema({ name: 'typed/<kind>' }).")
+      },
+      ({ outputPath, diagram }) => {
+        const r2 = app.players.writeTyped(outputPath, diagram);
+        if ("errors" in r2) return failure(`Invalid ${diagram.kind} diagram:
+${r2.errors.map((e) => `  • ${e}`).join("\n")}`);
+        return text(`${diagram.kind} diagram saved: ${outputPath}
+Open it in draw.io.`, r2.written);
+      }
+    )
+  ];
+}
+__name(typedTools, "typedTools");
+
 // server/adapters/inbound/mcp/contracts.ts
-import { z as z15 } from "zod";
+import { z as z16 } from "zod";
 
 // server/application/use-cases/contracts.ts
-import { z as z14 } from "zod";
+import { z as z15 } from "zod";
 
 // server/domain/schemas/schema-ids.ts
 var SCHEMA_BASE = "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/";
@@ -3241,7 +3519,7 @@ var posix = {
 };
 var schemaUri = /* @__PURE__ */ __name((id) => `${SCHEMA_BASE}${id}.schema.json`, "schemaUri");
 function buildContracts() {
-  const reg = z14.registry();
+  const reg = z15.registry();
   const add = /* @__PURE__ */ __name((schema, id, meta = {}) => {
     reg.add(schema, { id, ...meta });
     return schema;
@@ -3282,9 +3560,9 @@ function buildContracts() {
   add(htmlDiagramInputSchema, "diagram", { title: "Architecture diagram spec", description: "Input of generate_html_diagram (minus outputPath/writeSpec) and the content of <name>.spec.json." });
   add(sequenceInputSchema, "sequence", { title: "Sequence diagram", description: "Input of generate_sequence_diagram (minus outputPath)." });
   for (const t of ["workflow", "dataflow", "lifecycle"]) {
-    add(flowInputSchema.extend({ type: z14.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
+    add(flowInputSchema.extend({ type: z15.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
   }
-  const { schemas } = z14.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
+  const { schemas } = z15.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
   const files = {};
   for (const [id, s] of Object.entries(schemas)) files[id] = s;
   const contracts = exportTypeContracts();
@@ -3315,7 +3593,7 @@ function buildContracts() {
   };
   const defs = {};
   for (const c of BUILTIN_COMPONENT_DEFS) {
-    const props = z14.toJSONSchema(c.props, { target: "draft-2020-12", io: "input" });
+    const props = z15.toJSONSchema(c.props, { target: "draft-2020-12", io: "input" });
     delete props.$schema;
     defs[c.id] = {
       title: c.id,
@@ -3372,7 +3650,7 @@ __name(documentContracts, "documentContracts");
 
 // server/adapters/inbound/mcp/contracts.ts
 function toolInputSchema(t) {
-  return z15.toJSONSchema(z15.object(t.shape), { target: "draft-7", io: "input" });
+  return z16.toJSONSchema(z16.object(t.shape), { target: "draft-7", io: "input" });
 }
 __name(toolInputSchema, "toolInputSchema");
 function yaml(v, ind = "") {
@@ -3466,7 +3744,7 @@ function getSchemaTool(contracts) {
   return tool(
     "get_schema",
     "Return one published contract of THIS running server, generated from its own definitions: a document schema (diagram, sequence, flow-workflow|dataflow|lifecycle, typed/<kind>, typed-diagram, layout, layout-ref, components, spec, and the parts under diagram/, sequence/, flow/, layout/, common/), a tool's input (tools/<tool name>), or the OpenAPI 3.1 document (openapi). The same content is served as MCP resources schema://<name>.",
-    { name: z15.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
+    { name: z16.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
     ({ name }) => {
       if (name === "list") return text(JSON.stringify(contracts.names(), null, 2));
       try {
@@ -3488,7 +3766,8 @@ function createToolRegistry(app) {
     ...catalogTools(app),
     ...builderTools(app),
     ...sequenceTools(app),
-    ...flowTools(app)
+    ...flowTools(app),
+    ...typedTools(app)
   ];
   const contracts = createContracts(() => tools, app.pkg.version);
   tools.push(getSchemaTool(contracts));

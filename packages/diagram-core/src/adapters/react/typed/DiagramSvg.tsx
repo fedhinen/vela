@@ -40,8 +40,7 @@ export { DIAGRAM_TONES as TONE_HEX } from '#core/domain/tones.ts'
 // A tone name (or a raw #hex) → color; falls back to `fallback`.
 export { diagramToneColor as toneColor } from '#core/domain/tones.ts'
 // Categorical palette for series/lanes/columns (index → color).
-export const PALETTE = ['#2f6fed', '#ff9900', '#1a7f37', '#8c4fff', '#11a5c3', '#dd344c', '#b7791f', '#5f6b7a']
-export const paletteColor = (i: number): string => PALETTE[i % PALETTE.length]
+export { PALETTE, paletteColor } from '#core/domain/typedText.ts'
 
 const CSS = `
 .dgt{--dg-bg:#ffffff;--dg-panel:#f6f8fa;--dg-ink:#16191f;--dg-muted:#5f6b7a;--dg-line:#c8d1db;--dg-grid:#e7ecf1;--dg-accent:#ff9900;
@@ -85,19 +84,6 @@ export function DiagramSvg({ width, height, title, desc, fit = 'width', classNam
   )
 }
 
-// Rough text width in px for layout (no DOM measuring — deterministic).
-export const textW = (s: unknown, size = 12): number => String(s || '').length * size * 0.56
-
-// Wrap text into lines that fit `maxW` px at `size`.
-export function wrapText(s: unknown, maxW: number, size = 12): string[] {
-  const words = String(s || '').split(/\s+/).filter(Boolean)
-  const lines: string[] = []; let line = ''
-  for (const w of words) {
-    const t = line ? `${line} ${w}` : w
-    if (textW(t, size) > maxW && line) { lines.push(line); line = w } else line = t
-  }
-  if (line) lines.push(line)
-  return lines.length ? lines : ['']
-}
+export { textW, wrapText } from '#core/domain/typedText.ts'
 
 export default DiagramSvg

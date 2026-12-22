@@ -785,6 +785,7 @@ function iconForShape(shape) {
 __name(iconForShape, "iconForShape");
 
 // packages/diagram-core/src/domain/tones.ts
+var pick = /* @__PURE__ */ __name((table, key) => own(table, key), "pick");
 var AWS_ORANGE = "#FF9900";
 var TONE_COLORS = {
   accent: AWS_ORANGE,
@@ -818,6 +819,7 @@ var DIAGRAM_TONES = {
 };
 var PLAYER_TONE_NAMES = ["accent", "info", "success", "warn", "danger", "neutral"];
 var PLAYER_TONES = Object.fromEntries(PLAYER_TONE_NAMES.map((k) => [k, DIAGRAM_TONES[k]]));
+var diagramToneColor = /* @__PURE__ */ __name((tone12, fallback = DIAGRAM_TONES.info) => tone12 && (pick(DIAGRAM_TONES, tone12) || (/^#[0-9a-f]{3,8}$/i.test(tone12) ? tone12 : null)) || fallback, "diagramToneColor");
 
 // packages/diagram-core/src/domain/playerTheme.ts
 var PLAYER_THEME = {
@@ -2088,6 +2090,26 @@ function validateWithSpec(spec16, doc) {
   return { valid: errors.length === 0, errors };
 }
 __name(validateWithSpec, "validateWithSpec");
+
+// packages/diagram-core/src/domain/typedText.ts
+var textW = /* @__PURE__ */ __name((s, size = 12) => String(s || "").length * size * 0.56, "textW");
+function wrapText(s, maxW, size = 12) {
+  const words = String(s || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w;
+    if (textW(t, size) > maxW && line) {
+      lines.push(line);
+      line = w;
+    } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [""];
+}
+__name(wrapText, "wrapText");
+var PALETTE = ["#2f6fed", "#ff9900", "#1a7f37", "#8c4fff", "#11a5c3", "#dd344c", "#b7791f", "#5f6b7a"];
+var paletteColor = /* @__PURE__ */ __name((i) => PALETTE[i % PALETTE.length], "paletteColor");
 
 // packages/diagram-core/src/domain/typed/quadrant.ts
 var tone = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral"] };
@@ -3916,8 +3938,8 @@ function tabIconRefs(tabs) {
 __name(tabIconRefs, "tabIconRefs");
 function withPageTitle(page, title, options) {
   if (options.layout?.branding?.name) return page;
-  const pick = /* @__PURE__ */ __name((v) => v && typeof v === "object" ? v[options.lang || "en"] ?? v.en ?? Object.values(v)[0] : v, "pick");
-  const t = String(pick(title) ?? "").trim();
+  const pick2 = /* @__PURE__ */ __name((v) => v && typeof v === "object" ? v[options.lang || "en"] ?? v.en ?? Object.values(v)[0] : v, "pick");
+  const t = String(pick2(title) ?? "").trim();
   if (!t) return page;
   return page.replace(`<title>${DEFAULT_PAGE_TITLE}</title>`, () => `<title>${escTitle(t)}</title>`);
 }
@@ -6053,6 +6075,7 @@ export {
   baseName,
   extName,
   messageOf,
+  diagramToneColor,
   DIAGRAM_THEME,
   GROUP_VARIANTS,
   resolveVariant,
@@ -6073,6 +6096,10 @@ export {
   createIconResolver,
   remoteLoads,
   assertLocalCss,
+  textW,
+  wrapText,
+  paletteColor,
+  validateTypedDiagram,
   exportTypeContracts,
   createHtmlRenderer,
   createFlowRenderer,
