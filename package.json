@@ -21,7 +21,6 @@
   "exports": {
     ".": "./dist/server/render.js",
     "./render": "./dist/server/render.js",
-    "./service-registry.json": "./server/assets/service-registry.json",
     "./package.json": "./package.json"
   },
   "imports": {
@@ -36,7 +35,6 @@
     "mcp-server.js",
     "dist/server/",
     "dist/index.html",
-    "server/assets/*.json",
     "schema/",
     "skills/",
     "AGENTS.md",

@@ -110,26 +110,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/list_service_configs:
-    post:
-      operationId: "list_service_configs"
-      summary: "List a service's IaC config fields (CDK/TF properties) — useful when authoring a node's config.iac."
-      description: "List a service's IaC config fields (CDK/TF properties) — useful when authoring a node's config.iac. For pricing, hand the diagram's sidecar .json to a pricing app such as aws-cost-app-mcp."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ListServiceConfigsInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/list_shapes:
     post:
       operationId: "list_shapes"
@@ -974,8 +954,6 @@ components:
       $ref: "./tools/validate_diagram.input.schema.json"
     ExportDiagramInput:
       $ref: "./tools/export_diagram.input.schema.json"
-    ListServiceConfigsInput:
-      $ref: "./tools/list_service_configs.input.schema.json"
     ListShapesInput:
       $ref: "./tools/list_shapes.input.schema.json"
     DiagramCreateInput:

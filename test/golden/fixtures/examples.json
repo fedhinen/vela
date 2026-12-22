@@ -4279,16 +4279,6 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "list_service_configs": {
-        "type": "object",
-        "properties": {
-          "service": {
-            "description": "Filter by service name (partial match). Omit to list all.",
-            "type": "string"
-          }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
       "list_shapes": {
         "type": "object",
         "properties": {

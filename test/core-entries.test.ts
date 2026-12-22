@@ -94,12 +94,11 @@ describe('the published MCP is self-contained', () => {
     expect(readFileSync(join(root, 'mcp-server.js'), 'utf-8')).toBe('#!/usr/bin/env node\nimport "./dist/server/mcp-server.js";\n');
     expect(pkg.bin['sample-architecture-diagram-mcp-server']).toBe('mcp-server.js');
     expect(pkg.exports['./render']).toBe('./dist/server/render.js');
-    expect(pkg.exports['./service-registry.json']).toBe('./server/assets/service-registry.json');
     expect(bundle).toEqual(expect.arrayContaining(['dist/server/mcp-server.js', 'dist/server/render.js']));
     expect(readFileSync(join(root, 'dist/server/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
   });
   it('every runtime file is shipped (and the old lib/ is gone)', () => {
-    const runtime = ['mcp-server.js', ...bundle, 'dist/index.html', 'server/assets/service-registry.json', 'schema/diagram.schema.json'];
+    const runtime = ['mcp-server.js', ...bundle, 'dist/index.html', 'schema/diagram.schema.json'];
     expect(runtime.filter(f => !shipped(f))).toEqual([]);
     expect(files.some(f => f.startsWith('lib') || f.startsWith('packages/'))).toBe(false);
   });
