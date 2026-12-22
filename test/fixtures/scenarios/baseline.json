@@ -20,7 +20,7 @@
     "crossings": 0,
     "bends": 16,
     "jogs": 0,
-    "length": 4814,
+    "length": 4812,
     "area": 1083630,
     "areaPerNode": 83356,
     "aspect": 1.4
@@ -59,7 +59,7 @@
     "crossings": 1,
     "bends": 18,
     "jogs": 0,
-    "length": 7761,
+    "length": 7760,
     "area": 1810000,
     "areaPerNode": 164545,
     "aspect": 3.45
@@ -72,7 +72,7 @@
     "crossings": 0,
     "bends": 8,
     "jogs": 0,
-    "length": 2095,
+    "length": 2094,
     "area": 799528,
     "areaPerNode": 72684,
     "aspect": 2.59
@@ -85,7 +85,7 @@
     "crossings": 0,
     "bends": 18,
     "jogs": 0,
-    "length": 7937,
+    "length": 7936,
     "area": 2865276,
     "areaPerNode": 220406,
     "aspect": 2.54

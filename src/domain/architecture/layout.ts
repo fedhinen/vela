@@ -122,8 +122,9 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
       if (n.type === "group") groupBox.set(n.id, { x, y, w: Math.round(n.style?.width || 0), h: Math.round(n.style?.height || 0) });
       else svcPos.set(n.id, { x, y });
     }
-    // ELK's orthogonal route; draw.io gets the bends only (it anchors the ends on the icons).
-    for (const [id, pts] of Object.entries(edgePaths)) paths[id] = pts.slice(1, -1).map(p => ({ x: Math.round(p.x + OFFSET_X), y: Math.round(p.y + OFFSET_Y) }));
+    // ELK's orthogonal route, ends included: pinned as exit/entry ratios on the
+    // icons so draw.io draws ELK's route instead of re-anchoring the ends.
+    for (const [id, pts] of Object.entries(edgePaths)) paths[id] = pts.map(p => ({ x: Math.round(p.x + OFFSET_X), y: Math.round(p.y + OFFSET_Y) }));
   }
 
   const variantOf = new Map(groupsForLayout.map(g => [g.id, g]));
@@ -135,7 +136,17 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     const p = svcPos.get(s.id) || { x: 0, y: 0 };
     return { ...s, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s.id] && groupBox.has(membership[s.id]!) ? membership[s.id] : undefined };
   });
-  return { services: positioned, connections: lines.map(c => (paths[c.id]?.length ? { ...c, points: paths[c.id], ...(layout === "grid" ? { exitX: 0.5, exitY: 1, entryX: 0.5, entryY: 0 } : {}) } : c)), groups };
+  const at = new Map(positioned.map(s => [s.id, s]));
+  const ratio = (v: number, from: number) => Math.min(1, Math.max(0, Math.round(((v - from) / ICON) * 1000) / 1000));
+  const connectionsOut = lines.map(c => {
+    const pts = paths[c.id];
+    if (!pts?.length) return c;
+    if (layout === "grid") return { ...c, points: pts, exitX: 0.5, exitY: 1, entryX: 0.5, entryY: 0 };
+    const s = at.get(c.source), t = at.get(c.target), a = pts[0], b = pts[pts.length - 1];
+    if (!s || !t || pts.length < 2) return { ...c, points: pts.slice(1, -1) };
+    return { ...c, points: pts.slice(1, -1), exitX: ratio(a.x, s.x), exitY: ratio(a.y, s.y), entryX: ratio(b.x, t.x), entryY: ratio(b.y, t.y) };
+  });
+  return { services: positioned, connections: connectionsOut, groups };
 }
 
 /**

@@ -99,8 +99,9 @@ export function scoreDrawio(xml: string, page?: string): Score {
     const end = (b: Box, ex: string | undefined, ey: string | undefined, toward: Pt): Pt[] => {
       if (ex !== undefined && ey !== undefined) {
         const p = { x: b.x + Number(ex) * b.w, y: b.y + Number(ey) * b.h };
-        if (p.x !== toward.x && p.y !== toward.y) { jogs++; return [p, { x: toward.x, y: p.y }]; }
-        return [p];
+        // Ratios are rounded to 3 decimals: half a pixel is still a straight line.
+        if (Math.abs(p.x - toward.x) > 0.5 && Math.abs(p.y - toward.y) > 0.5) { jogs++; return [p, { x: toward.x, y: p.y }]; }
+        return [Math.abs(p.x - toward.x) <= 0.5 ? { x: toward.x, y: p.y } : { x: p.x, y: toward.y }];
       }
       if (toward.x >= b.x && toward.x <= b.x + b.w) return [{ x: toward.x, y: toward.y < b.y ? b.y : b.y + b.h }];
       if (toward.y >= b.y && toward.y <= b.y + b.h) return [{ x: toward.x < b.x ? b.x : b.x + b.w, y: toward.y }];
@@ -108,7 +109,9 @@ export function scoreDrawio(xml: string, page?: string): Score {
       const c = center(b);
       return [c, { x: toward.x, y: c.y }];
     };
-    const first = pts[0] ?? center(t), last = pts[pts.length - 1] ?? center(s);
+    // With no waypoints, a pinned end is what the other end heads for.
+    const pin = (b: Box, x?: string, y?: string) => (x !== undefined && y !== undefined ? { x: b.x + Number(x) * b.w, y: b.y + Number(y) * b.h } : undefined);
+    const first = pts[0] ?? pin(t, st.entryX, st.entryY) ?? center(t), last = pts[pts.length - 1] ?? pin(s, st.exitX, st.exitY) ?? center(s);
     const head = end(s, st.exitX, st.exitY, first);
     const tail = end(t, st.entryX, st.entryY, last).reverse();
     return { id: e.attrs.id, s: e.attrs.source, t: e.attrs.target, line: [...head, ...pts, ...tail] };
