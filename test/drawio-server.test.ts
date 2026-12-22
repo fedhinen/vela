@@ -4,7 +4,7 @@
 // auto_generate_diagram / generate_diagram MCP tools — distinct from the
 // browser exporter tested in drawio.test.ts.
 import { describe, it, expect } from 'vitest';
-import { generateDrawio, GROUP_STYLES } from '#domain/architecture/drawio-xml.ts';
+import { generateDrawio, GROUP_STYLES, drawioFile, drawioModel } from '#domain/architecture/drawio-xml.ts';
 import { computeLayout } from '#domain/architecture/layout.ts';
 import { parseXml, findAll, drawioCells } from './support/xml';
 
@@ -96,6 +96,16 @@ describe('generateDrawio escapes user text', () => {
     expect(value('legend-text-1')).toBe(html);
     expect(value('svc-api')).toContain(html);
     expect(findAll(parseXml(xml), 'diagram')).toHaveLength(1);
+  });
+});
+
+describe('drawioFile', () => {
+  it('puts one <diagram> per page, each with its own model', () => {
+    const cell = (id: string) => `<mxCell id="${id}" value="" vertex="1" parent="1"><mxGeometry as="geometry" /></mxCell>`;
+    const xml = drawioFile([{ name: 'Arch & co', model: drawioModel([cell('a')]) }, { name: 'Sequence', model: drawioModel([cell('b')]) }]);
+    const pages = findAll(parseXml(xml), 'diagram');
+    expect(pages.map(p => p.attrs.name)).toEqual(['Arch & co', 'Sequence']);
+    expect(pages.map(p => findAll(p, 'mxCell').length)).toEqual([3, 3]);
   });
 });
 

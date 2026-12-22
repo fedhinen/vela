@@ -215,16 +215,30 @@ export function generateDrawio(title: string, subtitle: string, services: readon
     cells.push(legendPanel(steps, panelX, panelY));
   }
 
-  return `<mxfile host="aws-architecture-diagram-mcp">
-  <diagram name="Page-1" id="diagram-1">
-    <mxGraphModel dx="2400" dy="1400" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1400" math="0" shadow="0">
+  return drawioFile([{ name: "Page-1", model: drawioModel(cells) }]);
+}
+
+/** One page's <mxGraphModel>: the two root cells, then `cells` (already-rendered mxCell strings). */
+export function drawioModel(cells: readonly string[]): string {
+  return `    <mxGraphModel dx="2400" dy="1400" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1400" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 ${cells.join("\n")}
       </root>
-    </mxGraphModel>
-  </diagram>
+    </mxGraphModel>`;
+}
+
+/** A page of a .drawio file. */
+export interface DrawioPage { name: string; model: string }
+
+/** The <mxfile> holding one <diagram> per page. */
+export function drawioFile(pages: readonly DrawioPage[]): string {
+  const diagrams = pages.map((p, i) => `  <diagram name="${escapeXml(p.name)}" id="diagram-${i + 1}">
+${p.model}
+  </diagram>`);
+  return `<mxfile host="aws-architecture-diagram-mcp">
+${diagrams.join("\n")}
 </mxfile>`;
 }
 
