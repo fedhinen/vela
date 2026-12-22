@@ -1,15 +1,15 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // FLOW diagrams — workflow, data-flow (DFD) and lifecycle/state: directed
-// node+edge graphs with an optional stepped walkthrough, sharing ONE
-// self-contained player and ONE layered auto-layout, parameterized by `type`.
+// node+edge graphs written as .drawio with ONE layered auto-layout,
+// parameterized by `type`.
 // Each type gets generate_<type>_diagram + <type>_create / _add_nodes /
-// _add_edges / _add_steps / _render.
+// _add_edges / _render.
 import { z } from "zod";
 import type { Application } from "#application/index.ts";
 import type { FlowDraft } from "#application/use-cases/drafts.ts";
 import type { FlowType } from "#domain/schemas/flow.ts";
-import { flowNodeSchema, flowEdgeSchema, flowStepSchema } from "#domain/schemas/flow.ts";
+import { flowNodeSchema, flowEdgeSchema } from "#domain/schemas/flow.ts";
 import { text, tool } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
@@ -32,14 +32,14 @@ const FLOW_TYPES: Record<FlowType, { noun: string; kinds: string; edgeHint: stri
     edgeHint: "Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns.",
   },
 };
-const flowSummary = (id: string, d: FlowDraft) => `${d.type} ${id}: ${d.nodes.length} node(s), ${d.edges.length} edge(s), ${d.steps.length} step(s)`;
+const flowSummary = (id: string, d: FlowDraft) => `${d.type} ${id}: ${d.nodes.length} node(s), ${d.edges.length} edge(s)`;
 
 
 export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
   const t = FLOW_TYPES[type];
   return [
     tool(`generate_${type}_diagram`,
-      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render.`,
+      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges + ${type}_render.`,
       {
       title: z.string(),
       subtitle: z.string().optional(),
@@ -47,20 +47,16 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       direction: z.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
       nodes: z.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
       edges: z.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
-      steps: z.array(flowStepSchema).optional().describe("Optional guided walkthrough — each beat lights up its nodes/edges and drives the narration panel. Omit for a static diagram."),
-      autoplay: z.boolean().optional().describe("Start playing on load when steps exist (default false)."),
-      stepMs: z.number().int().optional().describe("Default ms per step when playing (default 1500)."),
     },
-      ({ title, subtitle, outputPath, direction, nodes, edges, steps, autoplay, stepMs }) => {
+      ({ title, subtitle, outputPath, direction, nodes, edges }) => {
       const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
-      const st = steps?.length ? `, ${steps.length} step(s)` : " (static)";
-      return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)${st}\nOpen it in draw.io.`, written);
+      return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)\nOpen it in draw.io.`, written);
     }),
     tool(`${type}_create`,
-      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the .drawio file.`,
-      { title: z.string(), subtitle: z.string().optional(), direction: z.enum(["TB", "LR"]).optional(), autoplay: z.boolean().optional(), stepMs: z.number().int().optional() },
-      ({ title, subtitle, direction, autoplay, stepMs }) => {
-      const { id } = app.builders.createFlow(type, { title, subtitle, direction, autoplay, stepMs });
+      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges in any order, then ${type}_render to write the .drawio file.`,
+      { title: z.string(), subtitle: z.string().optional(), direction: z.enum(["TB", "LR"]).optional() },
+      ({ title, subtitle, direction }) => {
+      const { id } = app.builders.createFlow(type, { title, subtitle, direction });
       return text(`Created ${id} (${type}). Add pieces with ${type}_add_* (flowId="${id}"), then ${type}_render.`);
     }),
     tool(`${type}_add_nodes`,
@@ -76,13 +72,6 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       ({ flowId, edges }) => {
       const d = app.builders.addEdges(flowId, edges);
       return text(`Added ${edges.length} edge(s). ${flowSummary(flowId, d)}`);
-    }),
-    tool(`${type}_add_steps`,
-      `Append walkthrough beats to a ${type} draft (reveal order = call order). Shape: { nodes?:[ids], edges?:[ids], title?, flow?, desc?, proof?, code?, codeLabel?, tone?, badge? }.`,
-      { flowId: z.string(), steps: z.array(flowStepSchema) },
-      ({ flowId, steps }) => {
-      const d = app.builders.addFlowSteps(flowId, steps);
-      return text(`Added ${steps.length} step(s). ${flowSummary(flowId, d)}`);
     }),
     tool(`${type}_render`,
       `Render an incremental ${type} draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.`,

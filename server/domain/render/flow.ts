@@ -82,9 +82,10 @@ export function createFlowRenderer(deps: FlowRendererDeps): FlowRenderer {
         direction: input.direction === "LR" ? "LR" : "TB",
         nodes,
         edges: input.edges || [],
-        steps: input.steps || [],
-        autoplay: !!input.autoplay,
-        stepMs: Number.isInteger(input.stepMs) ? input.stepMs : 1500,
+        // Flows lost their walkthrough (they render as .drawio); this player is dead code until stage 3.
+        steps: [],
+        autoplay: false,
+        stepMs: 1500,
       };
       // The template lives in a real .html file (server/assets) so its JS/CSS
       // backticks are never parsed by the JS that ships it — output still needs

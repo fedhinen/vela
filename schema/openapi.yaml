@@ -454,7 +454,7 @@ paths:
     post:
       operationId: "generate_workflow_diagram"
       summary: "Generate an editable draw.io (.drawio) workflow / flowchart in ONE call."
-      description: "Generate an editable draw.io (.drawio) workflow / flowchart in ONE call. Directed graph with a layered auto-layout, typed node shapes (start · task · decision (diamond branch) · subprocess · wait · end) and labeled edges. Label edges with the branch guard (e.g. '[approved]', '[else]'). For staged assembly use workflow_create + workflow_add_nodes/_add_edges/_add_steps + workflow_render."
+      description: "Generate an editable draw.io (.drawio) workflow / flowchart in ONE call. Directed graph with a layered auto-layout, typed node shapes (start · task · decision (diamond branch) · subprocess · wait · end) and labeled edges. Label edges with the branch guard (e.g. '[approved]', '[else]'). For staged assembly use workflow_create + workflow_add_nodes/_add_edges + workflow_render."
       x-transport:
         - "mcp"
       requestBody:
@@ -474,7 +474,7 @@ paths:
     post:
       operationId: "workflow_create"
       summary: "Start an incremental workflow / flowchart draft."
-      description: "Start an incremental workflow / flowchart draft. Returns a flowId; feed it to workflow_add_nodes / workflow_add_edges / workflow_add_steps in any order, then workflow_render to write the .drawio file."
+      description: "Start an incremental workflow / flowchart draft. Returns a flowId; feed it to workflow_add_nodes / workflow_add_edges in any order, then workflow_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -530,26 +530,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/workflow_add_steps:
-    post:
-      operationId: "workflow_add_steps"
-      summary: "Append walkthrough beats to a workflow draft (reveal order = call order)."
-      description: "Append walkthrough beats to a workflow draft (reveal order = call order). Shape: { nodes?:[ids], edges?:[ids], title?, flow?, desc?, proof?, code?, codeLabel?, tone?, badge? }."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkflowAddStepsInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/workflow_render:
     post:
       operationId: "workflow_render"
@@ -574,7 +554,7 @@ paths:
     post:
       operationId: "generate_dataflow_diagram"
       summary: "Generate an editable draw.io (.drawio) data-flow diagram (DFD) in ONE call."
-      description: "Generate an editable draw.io (.drawio) data-flow diagram (DFD) in ONE call. Directed graph with a layered auto-layout, typed node shapes (external (source/sink) · process · datastore (cylinder)) and labeled edges. Each edge IS a data flow — label it with the data that moves (e.g. 'order.json'). For staged assembly use dataflow_create + dataflow_add_nodes/_add_edges/_add_steps + dataflow_render."
+      description: "Generate an editable draw.io (.drawio) data-flow diagram (DFD) in ONE call. Directed graph with a layered auto-layout, typed node shapes (external (source/sink) · process · datastore (cylinder)) and labeled edges. Each edge IS a data flow — label it with the data that moves (e.g. 'order.json'). For staged assembly use dataflow_create + dataflow_add_nodes/_add_edges + dataflow_render."
       x-transport:
         - "mcp"
       requestBody:
@@ -594,7 +574,7 @@ paths:
     post:
       operationId: "dataflow_create"
       summary: "Start an incremental data-flow diagram (DFD) draft."
-      description: "Start an incremental data-flow diagram (DFD) draft. Returns a flowId; feed it to dataflow_add_nodes / dataflow_add_edges / dataflow_add_steps in any order, then dataflow_render to write the .drawio file."
+      description: "Start an incremental data-flow diagram (DFD) draft. Returns a flowId; feed it to dataflow_add_nodes / dataflow_add_edges in any order, then dataflow_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -650,26 +630,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
-  /tools/dataflow_add_steps:
-    post:
-      operationId: "dataflow_add_steps"
-      summary: "Append walkthrough beats to a dataflow draft (reveal order = call order)."
-      description: "Append walkthrough beats to a dataflow draft (reveal order = call order). Shape: { nodes?:[ids], edges?:[ids], title?, flow?, desc?, proof?, code?, codeLabel?, tone?, badge? }."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DataflowAddStepsInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
   /tools/dataflow_render:
     post:
       operationId: "dataflow_render"
@@ -694,7 +654,7 @@ paths:
     post:
       operationId: "generate_lifecycle_diagram"
       summary: "Generate an editable draw.io (.drawio) lifecycle / state-machine diagram in ONE call."
-      description: "Generate an editable draw.io (.drawio) lifecycle / state-machine diagram in ONE call. Directed graph with a layered auto-layout, typed node shapes (initial (●) · state · choice (diamond) · final (◎)) and labeled edges. Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns. For staged assembly use lifecycle_create + lifecycle_add_nodes/_add_edges/_add_steps + lifecycle_render."
+      description: "Generate an editable draw.io (.drawio) lifecycle / state-machine diagram in ONE call. Directed graph with a layered auto-layout, typed node shapes (initial (●) · state · choice (diamond) · final (◎)) and labeled edges. Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns. For staged assembly use lifecycle_create + lifecycle_add_nodes/_add_edges + lifecycle_render."
       x-transport:
         - "mcp"
       requestBody:
@@ -714,7 +674,7 @@ paths:
     post:
       operationId: "lifecycle_create"
       summary: "Start an incremental lifecycle / state-machine diagram draft."
-      description: "Start an incremental lifecycle / state-machine diagram draft. Returns a flowId; feed it to lifecycle_add_nodes / lifecycle_add_edges / lifecycle_add_steps in any order, then lifecycle_render to write the .drawio file."
+      description: "Start an incremental lifecycle / state-machine diagram draft. Returns a flowId; feed it to lifecycle_add_nodes / lifecycle_add_edges in any order, then lifecycle_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -763,26 +723,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/LifecycleAddEdgesInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
-  /tools/lifecycle_add_steps:
-    post:
-      operationId: "lifecycle_add_steps"
-      summary: "Append walkthrough beats to a lifecycle draft (reveal order = call order)."
-      description: "Append walkthrough beats to a lifecycle draft (reveal order = call order). Shape: { nodes?:[ids], edges?:[ids], title?, flow?, desc?, proof?, code?, codeLabel?, tone?, badge? }."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LifecycleAddStepsInput"
       responses:
         "200":
           description: "MCP tool result: text content (and isError on failure)."
@@ -866,8 +806,6 @@ components:
       $ref: "./flow/node.schema.json"
     FlowEdge:
       $ref: "./flow/edge.schema.json"
-    FlowStep:
-      $ref: "./flow/step.schema.json"
     CommonJsonValue:
       $ref: "./common/json-value.schema.json"
     LayoutSlotEntry:
@@ -996,8 +934,6 @@ components:
       $ref: "./tools/workflow_add_nodes.input.schema.json"
     WorkflowAddEdgesInput:
       $ref: "./tools/workflow_add_edges.input.schema.json"
-    WorkflowAddStepsInput:
-      $ref: "./tools/workflow_add_steps.input.schema.json"
     WorkflowRenderInput:
       $ref: "./tools/workflow_render.input.schema.json"
     GenerateDataflowDiagramInput:
@@ -1008,8 +944,6 @@ components:
       $ref: "./tools/dataflow_add_nodes.input.schema.json"
     DataflowAddEdgesInput:
       $ref: "./tools/dataflow_add_edges.input.schema.json"
-    DataflowAddStepsInput:
-      $ref: "./tools/dataflow_add_steps.input.schema.json"
     DataflowRenderInput:
       $ref: "./tools/dataflow_render.input.schema.json"
     GenerateLifecycleDiagramInput:
@@ -1020,8 +954,6 @@ components:
       $ref: "./tools/lifecycle_add_nodes.input.schema.json"
     LifecycleAddEdgesInput:
       $ref: "./tools/lifecycle_add_edges.input.schema.json"
-    LifecycleAddStepsInput:
-      $ref: "./tools/lifecycle_add_steps.input.schema.json"
     LifecycleRenderInput:
       $ref: "./tools/lifecycle_render.input.schema.json"
     GetSchemaInput:

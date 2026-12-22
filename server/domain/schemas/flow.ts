@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Input shapes for the FLOW-diagram family — workflow, data-flow (DFD), and
-// lifecycle/state diagrams. All three are directed node+edge graphs with a
-// step-by-step walkthrough, so they share ONE self-contained SVG player
+// lifecycle/state diagrams. All three are directed node+edge graphs, so they share ONE self-contained SVG player
 // (flow-template.html) and ONE layered auto-layout, parameterized by `type`.
 // This mirrors the philosophy of schemas.js (architecture) and
 // sequence-schemas.js (UML sequence): one source of truth for the MCP tools —
 // the one-shot generate_<type>_diagram and the incremental <type>_* builders.
 import { z } from "zod";
-import { proofSchema } from "./sequence.ts";
 
 // The three flow diagram types this player renders.
 export const flowTypeEnum = z.enum(["workflow", "dataflow", "lifecycle"]);
@@ -54,22 +52,6 @@ export const flowEdgeSchema = z.object({
   tone: flowToneEnum.optional().describe("Static accent for the edge (independent of the walkthrough)."),
 });
 
-// A walkthrough beat. Lights up its nodes/edges and drives the narration panel.
-// Optional — a flow diagram with no steps renders statically (fully revealed).
-export const flowStepSchema = z.object({
-  id: z.string().optional().describe("Optional stable id for the step."),
-  nodes: z.array(z.string()).optional().describe("Node ids highlighted on this beat."),
-  edges: z.array(z.string()).optional().describe("Edge ids highlighted (drawn/animated) on this beat."),
-  title: z.string().optional().describe("Narration-panel heading."),
-  flow: z.string().optional().describe("Small sub-line under the title (e.g. 'Queue → Worker')."),
-  desc: z.string().optional().describe("Panel description. Inline markdown: **bold**, `code`, *italic*."),
-  proof: proofSchema.optional().describe("Panel 'proof' line: free text OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link."),
-  code: z.string().optional().describe("Optional fenced snippet under the description (whitespace preserved)."),
-  codeLabel: z.string().optional().describe("Uppercase label on the code block header (e.g. 'handler.py')."),
-  tone: flowToneEnum.optional().describe("Accent for the highlighted nodes/edges on this beat (default accent/orange)."),
-  badge: z.enum(["gate", "async", "sync", "phase", "fail", "start", "end"]).optional().describe("Semantic badge shown on the step."),
-});
-
 // The composite input the one-shot generate_<type>_diagram validates and the
 // incremental <type>_* builders assemble. `type` selects node-kind defaults and
 // the diagram title fallback; the renderer is shared.
@@ -80,9 +62,6 @@ export const flowInputSchema = z.object({
   direction: z.enum(["TB", "LR"]).optional().describe("Layout flow direction: TB = top→bottom (default), LR = left→right."),
   nodes: z.array(flowNodeSchema),
   edges: z.array(flowEdgeSchema),
-  steps: z.array(flowStepSchema).optional().describe("Optional guided walkthrough. Omit for a static diagram."),
-  autoplay: z.boolean().optional().describe("Start playing on load (only when steps exist). Default false."),
-  stepMs: z.number().int().optional().describe("Default ms per step when playing (default 1500)."),
 });
 
 // ── Inferred types ──
@@ -91,6 +70,5 @@ export type FlowTone = z.infer<typeof flowToneEnum>;
 export type FlowNodeKind = z.infer<typeof flowNodeKindEnum>;
 export type FlowNode = z.infer<typeof flowNodeSchema>;
 export type FlowEdge = z.infer<typeof flowEdgeSchema>;
-export type FlowStep = z.infer<typeof flowStepSchema>;
 /** A parsed workflow / dataflow / lifecycle diagram. */
 export type FlowInput = z.infer<typeof flowInputSchema>;

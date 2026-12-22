@@ -3904,9 +3904,10 @@ function createFlowRenderer(deps) {
         direction: input.direction === "LR" ? "LR" : "TB",
         nodes,
         edges: input.edges || [],
-        steps: input.steps || [],
-        autoplay: !!input.autoplay,
-        stepMs: Number.isInteger(input.stepMs) ? input.stepMs : 1500
+        // Flows lost their walkthrough (they render as .drawio); this player is dead code until stage 3.
+        steps: [],
+        autoplay: false,
+        stepMs: 1500
       };
       const layoutSrc = deps.templates.inlineScript("flowLayout");
       return deps.templates.flowTemplate().replace("/*__FLOW_LAYOUT__*/", () => layoutSrc).replace("/*__THEME_CSS__*/", () => playerThemeCss()).replace("/*__TONES__*/null", inject(PLAYER_TONES)).replace("/*__FLOW_DATA__*/null", inject(flow)).replace("/*__ICON_DATA__*/null", inject(iconMap));

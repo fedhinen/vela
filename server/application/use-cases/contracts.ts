@@ -59,7 +59,6 @@ function buildContracts(): Record<string, JsonSchema> {
   add(Q.groupSchema, "sequence/group");
   add(F.flowNodeSchema, "flow/node");
   add(F.flowEdgeSchema, "flow/edge");
-  add(F.flowStepSchema, "flow/step");
   add(LS.jsonValue, "common/json-value", { title: "Any JSON value" });
   add(LS.slotEntrySchema, "layout/slot-entry");
   add(LS.patchOpSchema, "layout/patch-op");

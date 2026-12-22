@@ -29,7 +29,7 @@ import {
   resolveGroupsAndMembership,
   resolveVariant,
   variantKey
-} from "./chunks/chunk-22EGOJGY.js";
+} from "./chunks/chunk-KKYJXPSK.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -2561,7 +2561,7 @@ function createBuilders(deps, rendering, players) {
     },
     // ── Flow drafts (workflow / dataflow / lifecycle) ──
     createFlow(type, o) {
-      return { id: flows.create({ type, title: o.title, subtitle: o.subtitle || "", direction: o.direction || "TB", nodes: [], edges: [], steps: [], autoplay: !!o.autoplay, stepMs: o.stepMs }) };
+      return { id: flows.create({ type, title: o.title, subtitle: o.subtitle || "", direction: o.direction || "TB", nodes: [], edges: [] }) };
     },
     addNodes(id, nodes) {
       const d = getFlowDraft(id);
@@ -2571,11 +2571,6 @@ function createBuilders(deps, rendering, players) {
     addEdges(id, edges) {
       const d = getFlowDraft(id);
       d.edges.push(...edges);
-      return d;
-    },
-    addFlowSteps(id, steps) {
-      const d = getFlowDraft(id);
-      d.steps.push(...steps);
       return d;
     },
     renderFlow(id, outputPath, keep) {
@@ -3137,29 +3132,13 @@ var flowEdgeSchema = z12.object({
   dashed: z12.boolean().optional().describe("Force a dashed line regardless of kind."),
   tone: flowToneEnum.optional().describe("Static accent for the edge (independent of the walkthrough).")
 });
-var flowStepSchema = z12.object({
-  id: z12.string().optional().describe("Optional stable id for the step."),
-  nodes: z12.array(z12.string()).optional().describe("Node ids highlighted on this beat."),
-  edges: z12.array(z12.string()).optional().describe("Edge ids highlighted (drawn/animated) on this beat."),
-  title: z12.string().optional().describe("Narration-panel heading."),
-  flow: z12.string().optional().describe("Small sub-line under the title (e.g. 'Queue → Worker')."),
-  desc: z12.string().optional().describe("Panel description. Inline markdown: **bold**, `code`, *italic*."),
-  proof: proofSchema.optional().describe("Panel 'proof' line: free text OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link."),
-  code: z12.string().optional().describe("Optional fenced snippet under the description (whitespace preserved)."),
-  codeLabel: z12.string().optional().describe("Uppercase label on the code block header (e.g. 'handler.py')."),
-  tone: flowToneEnum.optional().describe("Accent for the highlighted nodes/edges on this beat (default accent/orange)."),
-  badge: z12.enum(["gate", "async", "sync", "phase", "fail", "start", "end"]).optional().describe("Semantic badge shown on the step.")
-});
 var flowInputSchema = z12.object({
   type: flowTypeEnum.describe("workflow | dataflow | lifecycle — selects node-kind defaults + legend."),
   title: z12.string(),
   subtitle: z12.string().optional(),
   direction: z12.enum(["TB", "LR"]).optional().describe("Layout flow direction: TB = top→bottom (default), LR = left→right."),
   nodes: z12.array(flowNodeSchema),
-  edges: z12.array(flowEdgeSchema),
-  steps: z12.array(flowStepSchema).optional().describe("Optional guided walkthrough. Omit for a static diagram."),
-  autoplay: z12.boolean().optional().describe("Start playing on load (only when steps exist). Default false."),
-  stepMs: z12.number().int().optional().describe("Default ms per step when playing (default 1500).")
+  edges: z12.array(flowEdgeSchema)
 });
 
 // server/adapters/inbound/mcp/tools/flow.ts
@@ -3180,38 +3159,34 @@ var FLOW_TYPES = {
     edgeHint: "Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns."
   }
 };
-var flowSummary = /* @__PURE__ */ __name((id, d) => `${d.type} ${id}: ${d.nodes.length} node(s), ${d.edges.length} edge(s), ${d.steps.length} step(s)`, "flowSummary");
+var flowSummary = /* @__PURE__ */ __name((id, d) => `${d.type} ${id}: ${d.nodes.length} node(s), ${d.edges.length} edge(s)`, "flowSummary");
 function flowTypeTools(app, type) {
   const t = FLOW_TYPES[type];
   return [
     tool(
       `generate_${type}_diagram`,
-      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render.`,
+      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges + ${type}_render.`,
       {
         title: z13.string(),
         subtitle: z13.string().optional(),
         outputPath: z13.string().describe("Output .drawio file path"),
         direction: z13.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
         nodes: z13.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
-        edges: z13.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
-        steps: z13.array(flowStepSchema).optional().describe("Optional guided walkthrough — each beat lights up its nodes/edges and drives the narration panel. Omit for a static diagram."),
-        autoplay: z13.boolean().optional().describe("Start playing on load when steps exist (default false)."),
-        stepMs: z13.number().int().optional().describe("Default ms per step when playing (default 1500).")
+        edges: z13.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`)
       },
-      ({ title, subtitle, outputPath, direction, nodes, edges, steps, autoplay, stepMs }) => {
+      ({ title, subtitle, outputPath, direction, nodes, edges }) => {
         const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
-        const st = steps?.length ? `, ${steps.length} step(s)` : " (static)";
         return text(`${t.noun} saved: ${outputPath}
-${nodes.length} node(s), ${edges.length} edge(s)${st}
+${nodes.length} node(s), ${edges.length} edge(s)
 Open it in draw.io.`, written);
       }
     ),
     tool(
       `${type}_create`,
-      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the .drawio file.`,
-      { title: z13.string(), subtitle: z13.string().optional(), direction: z13.enum(["TB", "LR"]).optional(), autoplay: z13.boolean().optional(), stepMs: z13.number().int().optional() },
-      ({ title, subtitle, direction, autoplay, stepMs }) => {
-        const { id } = app.builders.createFlow(type, { title, subtitle, direction, autoplay, stepMs });
+      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges in any order, then ${type}_render to write the .drawio file.`,
+      { title: z13.string(), subtitle: z13.string().optional(), direction: z13.enum(["TB", "LR"]).optional() },
+      ({ title, subtitle, direction }) => {
+        const { id } = app.builders.createFlow(type, { title, subtitle, direction });
         return text(`Created ${id} (${type}). Add pieces with ${type}_add_* (flowId="${id}"), then ${type}_render.`);
       }
     ),
@@ -3231,15 +3206,6 @@ Open it in draw.io.`, written);
       ({ flowId, edges }) => {
         const d = app.builders.addEdges(flowId, edges);
         return text(`Added ${edges.length} edge(s). ${flowSummary(flowId, d)}`);
-      }
-    ),
-    tool(
-      `${type}_add_steps`,
-      `Append walkthrough beats to a ${type} draft (reveal order = call order). Shape: { nodes?:[ids], edges?:[ids], title?, flow?, desc?, proof?, code?, codeLabel?, tone?, badge? }.`,
-      { flowId: z13.string(), steps: z13.array(flowStepSchema) },
-      ({ flowId, steps }) => {
-        const d = app.builders.addFlowSteps(flowId, steps);
-        return text(`Added ${steps.length} step(s). ${flowSummary(flowId, d)}`);
       }
     ),
     tool(
@@ -3304,7 +3270,6 @@ function buildContracts() {
   add(groupSchema, "sequence/group");
   add(flowNodeSchema, "flow/node");
   add(flowEdgeSchema, "flow/edge");
-  add(flowStepSchema, "flow/step");
   add(jsonValue, "common/json-value", { title: "Any JSON value" });
   add(slotEntrySchema, "layout/slot-entry");
   add(patchOpSchema, "layout/patch-op");

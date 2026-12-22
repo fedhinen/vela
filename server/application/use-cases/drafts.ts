@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 // The drafts of the staged builders, as kept in a SessionStore.
 import type { Connection, Group, Service, Step, Tab } from "#domain/schemas/architecture.ts";
-import type { FlowEdge, FlowNode, FlowStep, FlowType } from "#domain/schemas/flow.ts";
+import type { FlowEdge, FlowNode, FlowType } from "#domain/schemas/flow.ts";
 import type { Participant, SeqEvent, SeqFragment, SeqGroup } from "#domain/schemas/sequence.ts";
 
 /** An architecture draft: a spec being assembled (diagram_create → diagram_add_* → diagram_render). */
@@ -39,7 +39,4 @@ export interface FlowDraft {
   direction: "TB" | "LR";
   nodes: FlowNode[];
   edges: FlowEdge[];
-  steps: FlowStep[];
-  autoplay: boolean;
-  stepMs?: number;
 }

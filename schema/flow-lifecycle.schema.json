@@ -32,23 +32,6 @@
       "items": {
         "$ref": "./flow/edge.schema.json"
       }
-    },
-    "steps": {
-      "description": "Optional guided walkthrough. Omit for a static diagram.",
-      "type": "array",
-      "items": {
-        "$ref": "./flow/step.schema.json"
-      }
-    },
-    "autoplay": {
-      "description": "Start playing on load (only when steps exist). Default false.",
-      "type": "boolean"
-    },
-    "stepMs": {
-      "description": "Default ms per step when playing (default 1500).",
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [

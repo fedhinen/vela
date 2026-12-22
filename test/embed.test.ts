@@ -42,12 +42,10 @@ describe('embedded diagram data survives hostile author text', () => {
   it('flow player', () => {
     const html = generateFlowHtml({
       type: 'workflow', title: 'T', nodes: [{ id: 'a', label: HOSTILE }], edges: [],
-      steps: [{ id: 's', title: 'S', desc: HOSTILE, nodes: ['a'] }],
     });
     expect(html).not.toContain('<img src=x');   // the tag never lands as markup
     const data = dataOf(html, 'flow-data');
     expect(data.nodes[0].label).toBe(HOSTILE);
-    expect(data.steps[0].desc).toBe(HOSTILE);
   });
 
   it('sequence player', () => {

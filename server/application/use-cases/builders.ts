@@ -6,7 +6,7 @@
 // (same validation and files as generate_html_diagram); sequence and flow
 // drafts through their players.
 import type { Connection, Group, Service, Step, Tab } from "#domain/schemas/architecture.ts";
-import type { FlowEdge, FlowNode, FlowStep, FlowType } from "#domain/schemas/flow.ts";
+import type { FlowEdge, FlowNode, FlowType } from "#domain/schemas/flow.ts";
 import type { SequenceTabBody } from "#domain/schemas/architecture.ts";
 import type { Participant, SeqEvent, SeqFragment, SeqGroup, SeqMessage, SeqNote } from "#domain/schemas/sequence.ts";
 import type { LayoutRef } from "#domain/schemas/layout.ts";
@@ -95,12 +95,11 @@ export function createBuilders(deps: AppDeps, rendering: SpecRendering, players:
     },
 
     // ── Flow drafts (workflow / dataflow / lifecycle) ──
-    createFlow(type: FlowType, o: { title: string; subtitle?: string; direction?: "TB" | "LR"; autoplay?: boolean; stepMs?: number }): { id: string } {
-      return { id: flows.create({ type, title: o.title, subtitle: o.subtitle || "", direction: o.direction || "TB", nodes: [], edges: [], steps: [], autoplay: !!o.autoplay, stepMs: o.stepMs }) };
+    createFlow(type: FlowType, o: { title: string; subtitle?: string; direction?: "TB" | "LR" }): { id: string } {
+      return { id: flows.create({ type, title: o.title, subtitle: o.subtitle || "", direction: o.direction || "TB", nodes: [], edges: [] }) };
     },
     addNodes(id: string, nodes: FlowNode[]): FlowDraft { const d = getFlowDraft(id); d.nodes.push(...nodes); return d; },
     addEdges(id: string, edges: FlowEdge[]): FlowDraft { const d = getFlowDraft(id); d.edges.push(...edges); return d; },
-    addFlowSteps(id: string, steps: FlowStep[]): FlowDraft { const d = getFlowDraft(id); d.steps.push(...steps); return d; },
     renderFlow(id: string, outputPath: string, keep?: boolean): { draft: FlowDraft; written: WrittenFile[] } {
       const d = getFlowDraft(id);
       const { written } = players.writeFlow(outputPath, d);
