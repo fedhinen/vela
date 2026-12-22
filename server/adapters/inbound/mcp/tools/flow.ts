@@ -8,18 +8,10 @@
 import { z } from "zod";
 import type { Application } from "#application/index.ts";
 import type { FlowDraft } from "#application/use-cases/drafts.ts";
-import type { FlowNode, FlowType } from "#domain/schemas/flow.ts";
+import type { FlowType } from "#domain/schemas/flow.ts";
 import { flowNodeSchema, flowEdgeSchema, flowStepSchema } from "#domain/schemas/flow.ts";
 import { text, tool } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
-
-function flowIconWarning(app: Application, nodes: readonly FlowNode[]): string {
-  const unresolved = app.players.unresolvedNodes(nodes);
-  if (!unresolved.length) return "";
-  const lines = unresolved.map(u => `  • "${u.id}" (service: ${JSON.stringify(u.service)})`).join("\n");
-  return `\n\n⚠️ ${unresolved.length} node(s) asked for an icon but none resolved (node renders as a plain shape):\n${lines}\n`
-    + `Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
-}
 
 // Per-type wording so each tool's description reads naturally (the engine and
 // schemas are identical; only defaults + vocabulary differ).
@@ -47,11 +39,11 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
   const t = FLOW_TYPES[type];
   return [
     tool(`generate_${type}_diagram`,
-      `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`).`,
+      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render.`,
       {
       title: z.string(),
       subtitle: z.string().optional(),
-      outputPath: z.string().describe("Output .html file path"),
+      outputPath: z.string().describe("Output .drawio file path"),
       direction: z.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
       nodes: z.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
       edges: z.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
@@ -60,12 +52,12 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       stepMs: z.number().int().optional().describe("Default ms per step when playing (default 1500)."),
     },
       ({ title, subtitle, outputPath, direction, nodes, edges, steps, autoplay, stepMs }) => {
-      const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges, steps, autoplay, stepMs });
+      const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
       const st = steps?.length ? `, ${steps.length} step(s)` : " (static)";
-      return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)${st}\nOpen in a browser${steps?.length ? " and press Play (or ← → / space)." : "."}${flowIconWarning(app, nodes)}`, written);
+      return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)${st}\nOpen it in draw.io.`, written);
     }),
     tool(`${type}_create`,
-      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the self-contained HTML.`,
+      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the .drawio file.`,
       { title: z.string(), subtitle: z.string().optional(), direction: z.enum(["TB", "LR"]).optional(), autoplay: z.boolean().optional(), stepMs: z.number().int().optional() },
       ({ title, subtitle, direction, autoplay, stepMs }) => {
       const { id } = app.builders.createFlow(type, { title, subtitle, direction, autoplay, stepMs });
@@ -93,11 +85,11 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       return text(`Added ${steps.length} step(s). ${flowSummary(flowId, d)}`);
     }),
     tool(`${type}_render`,
-      `Render an incremental ${type} draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep it for further edits.`,
+      `Render an incremental ${type} draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.`,
       { flowId: z.string(), outputPath: z.string(), keep: z.boolean().optional() },
       ({ flowId, outputPath, keep }) => {
       const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
-      return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}`, written);
+      return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}`, written);
     }),
   ];
 }

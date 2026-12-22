@@ -22,13 +22,14 @@ import {
   createSequenceRenderer,
   exportTypeContracts,
   extName,
+  layoutFlow,
   messageOf,
   nodeDomainPorts,
   remoteLoads,
   resolveGroupsAndMembership,
   resolveVariant,
   variantKey
-} from "./chunks/chunk-O7YKRNGF.js";
+} from "./chunks/chunk-22EGOJGY.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -224,13 +225,13 @@ function validateIR(input, options, iconResolutionReport) {
   const outSteps = steps.map((st, i) => {
     if (!st) return st;
     let step = st, changed = false;
-    const label = st.title || st.eyebrow || `#${i + 1}`;
+    const label2 = st.title || st.eyebrow || `#${i + 1}`;
     const filterRefs = /* @__PURE__ */ __name((key, valid, kind) => {
       const arr = st[key];
       if (!Array.isArray(arr)) return;
       const bad = arr.filter((id) => !valid.has(id));
       if (!bad.length) return;
-      add("STEP_BAD_REF", `Step ${i + 1} ("${typeof label === "string" ? label : "step"}") references missing ${kind}: ${bad.map((x) => `"${x}"`).join(", ")}.`, bad);
+      add("STEP_BAD_REF", `Step ${i + 1} ("${typeof label2 === "string" ? label2 : "step"}") references missing ${kind}: ${bad.map((x) => `"${x}"`).join(", ")}.`, bad);
       if (repair) {
         step = { ...step, [key]: arr.filter((id) => valid.has(id)) };
         changed = true;
@@ -245,7 +246,7 @@ function validateIR(input, options, iconResolutionReport) {
     const src = repair ? step : st;
     const nothing = !src.nodes?.length && !src.edges?.length && !src.groups?.length && !(Array.isArray(src.zoom) ? src.zoom.length : false);
     if (nothing && (Array.isArray(st.nodes) || Array.isArray(st.edges) || Array.isArray(st.groups) || Array.isArray(st.zoom))) {
-      add("UNREACHABLE_STEP", `Step ${i + 1} ("${typeof label === "string" ? label : "step"}") highlights/frames no valid element — the beat is a no-op focus. Add at least one node/edge/group, or an intro beat (cardSide:'full').`, []);
+      add("UNREACHABLE_STEP", `Step ${i + 1} ("${typeof label2 === "string" ? label2 : "step"}") highlights/frames no valid element — the beat is a no-op focus. Add at least one node/edge/group, or an intro beat (cardSide:'full').`, []);
     }
     return step;
   });
@@ -281,7 +282,7 @@ ${lines.join("\n")}`;
     out += `
 
 🔧 Auto-repairs applied:
-${report.receipts.map((r) => `  • ${r.code} — ${r.detail}`).join("\n")}`;
+${report.receipts.map((r2) => `  • ${r2.code} — ${r2.detail}`).join("\n")}`;
   }
   return out;
 }
@@ -764,12 +765,12 @@ function themeCss(theme) {
   const DOCK = /* @__PURE__ */ new Set(["dock-txt", "dock-muted", "accent", "accent-txt"]);
   const decl = /* @__PURE__ */ __name((vars) => Object.entries(vars || {}).filter(([k, v]) => v != null && !DOCK.has(k)).flatMap(([k, v]) => k === "dock-bg" ? [`--${k}:${v}`, `--ld-dock-bg:${v}`] : [`--${k}:${v}`]).join(";"), "decl");
   const dock = /* @__PURE__ */ __name((mode, vars = {}) => {
-    const r = [];
+    const r2 = [];
     const inner = [vars["dock-txt"] != null ? `--txt:${vars["dock-txt"]}` : null, vars["dock-muted"] != null ? `--txt-muted:${vars["dock-muted"]}` : null].filter(Boolean);
-    if (inner.length) r.push(`html body .ld-frame.${mode} .ld-dock-host > div{${inner.join(";")}}`);
+    if (inner.length) r2.push(`html body .ld-frame.${mode} .ld-dock-host > div{${inner.join(";")}}`);
     const btn = [vars.accent != null ? `background:${vars.accent} !important;border-color:${vars.accent} !important` : null, vars["accent-txt"] != null ? `color:${vars["accent-txt"]} !important` : null].filter(Boolean);
-    if (btn.length) r.push(`html body .ld-frame.${mode} .ld-dock-host [data-ld-cost="dock"], html body .ld-frame.${mode} .ld-dock-host [data-ld-cost-split] button{${btn.join(";")}}`);
-    return r;
+    if (btn.length) r2.push(`html body .ld-frame.${mode} .ld-dock-host [data-ld-cost="dock"], html body .ld-frame.${mode} .ld-dock-host [data-ld-cost-split] button{${btn.join(";")}}`);
+    return r2;
   }, "dock");
   const rules = [];
   if (Object.keys(theme.light || {}).some((k) => !DOCK.has(k))) rules.push(`html body .ld-frame.light{${decl(theme.light)}}`);
@@ -840,7 +841,7 @@ function layoutWarnings(spec, resolved) {
     }
     for (const p of resolved.app?.pages || []) if (p.badge != null) collectRefs(p.badge, refs);
     for (const m of Object.values(metrics)) collectRefs(m, refs);
-    const missing = [...refs].filter((r) => !known.has(r));
+    const missing = [...refs].filter((r2) => !known.has(r2));
     if (missing.length) notes.push(`app shell reads ${missing.map((m) => `"${m}"`).join(", ")}, which neither spec.data nor spec.metrics defines; those values show as "—".`);
     if ((spec.services || []).length && !appEntries(resolved).some((e) => e.component === "page.architecture")) notes.push("the spec has services but no page uses page.architecture; the diagram is not shown.");
   }
@@ -913,12 +914,12 @@ function unknownSpecFields(raw, parsed, path = []) {
   if (Array.isArray(raw) && Array.isArray(parsed)) {
     raw.forEach((v, i) => out.push(...unknownSpecFields(v, parsed[i], [...path, i])));
   } else if (raw && parsed && typeof raw === "object" && typeof parsed === "object" && !Array.isArray(raw)) {
-    const r = raw;
+    const r2 = raw;
     const p = parsed;
-    for (const k of Object.keys(r)) {
-      if (r[k] === void 0) continue;
+    for (const k of Object.keys(r2)) {
+      if (r2[k] === void 0) continue;
       if (!Object.prototype.hasOwnProperty.call(p, k)) out.push([...path, k].join("."));
-      else out.push(...unknownSpecFields(r[k], p[k], [...path, k]));
+      else out.push(...unknownSpecFields(r2[k], p[k], [...path, k]));
     }
   }
   return out;
@@ -980,11 +981,11 @@ function createSpecRenderer(deps) {
       const prepared = prepareSpec(spec, options);
       return finishSpec(prepared, prepared.resolved ? layouts.basePageFor(prepared.resolved) : null);
     },
-    portableSpec(r, layoutRef) {
-      const ref2 = layoutRef ?? r.spec.layout;
-      if (ref2 == null || !r.resolvedLayout) return { spec: r.spec, notes: [] };
-      const { layout, notes } = layouts.portableLayout(ref2, r.resolvedLayout);
-      return { spec: { ...r.spec, layout }, notes };
+    portableSpec(r2, layoutRef) {
+      const ref2 = layoutRef ?? r2.spec.layout;
+      if (ref2 == null || !r2.resolvedLayout) return { spec: r2.spec, notes: [] };
+      const { layout, notes } = layouts.portableLayout(ref2, r2.resolvedLayout);
+      return { spec: { ...r2.spec, layout }, notes };
     }
   };
 }
@@ -1046,10 +1047,10 @@ async function runCli(argv2, { app, workspace, stdout, stderr }) {
     }
     if (cmd === "render") {
       if (!pos[0]) throw new UsageError("render: spec file required");
-      const r = await app.rendering.renderSpecFile(pos[0], { outPath: str(opt.out), layout: str(opt.layout), writeSpec: opt.spec !== false, autoBuild: opt.build !== false });
-      print(stdout, `Interactive diagram saved: ${r.out}${r.layout ? ` (layout: ${r.layout})` : ""}${r.jsonPath ? `
-Elements JSON: ${r.jsonPath}` : ""}${r.specOut ? `
-Spec JSON: ${r.specOut}` : ""}${formatValidationReport(r.report)}${formatLayoutWarnings(r.warnings)}`);
+      const r2 = await app.rendering.renderSpecFile(pos[0], { outPath: str(opt.out), layout: str(opt.layout), writeSpec: opt.spec !== false, autoBuild: opt.build !== false });
+      print(stdout, `Interactive diagram saved: ${r2.out}${r2.layout ? ` (layout: ${r2.layout})` : ""}${r2.jsonPath ? `
+Elements JSON: ${r2.jsonPath}` : ""}${r2.specOut ? `
+Spec JSON: ${r2.specOut}` : ""}${formatValidationReport(r2.report)}${formatLayoutWarnings(r2.warnings)}`);
       return 0;
     }
     if (cmd === "validate") {
@@ -1156,12 +1157,12 @@ function parseColor(v) {
 }
 __name(parseColor, "parseColor");
 var over = /* @__PURE__ */ __name((fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1), "over");
-var lum = /* @__PURE__ */ __name(([r, g, b]) => {
+var lum = /* @__PURE__ */ __name(([r2, g, b]) => {
   const f = /* @__PURE__ */ __name((c) => {
     c /= 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }, "f");
-  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  return 0.2126 * f(r2) + 0.7152 * f(g) + 0.0722 * f(b);
 }, "lum");
 function contrastRatio(fg, bg, base = [255, 255, 255, 1]) {
   let f = parseColor(fg), b = parseColor(bg);
@@ -1596,8 +1597,8 @@ function createLayouts(deps) {
         if (seen.has(component)) problems.push(`slot ${s}: "${component}" listed twice`);
         seen.add(component);
         const ok = propsSchema.safeParse(props);
-        const r = ok.success ? c.props.safeParse(props) : ok;
-        if (!r.success) problems.push(`slot ${s}: "${component}" props: ${formatIssues(r.error)}`);
+        const r2 = ok.success ? c.props.safeParse(props) : ok;
+        if (!r2.success) problems.push(`slot ${s}: "${component}" props: ${formatIssues(r2.error)}`);
       }
     }
     return problems;
@@ -1637,8 +1638,8 @@ function createLayouts(deps) {
         continue;
       }
       if (e.component === "page.grid" && (e.props.items || []).some((x) => entryOf(x).component === "page.grid")) problems.push(`${e.where}: page.grid cannot nest another page.grid`);
-      const r = c.props.safeParse(e.props);
-      if (!r.success) problems.push(`${e.where} "${e.component}" props: ${formatIssues(r.error)}`);
+      const r2 = c.props.safeParse(e.props);
+      if (!r2.success) problems.push(`${e.where} "${e.component}" props: ${formatIssues(r2.error)}`);
     }
     return problems;
   }
@@ -1804,11 +1805,11 @@ ${css}
   __name(deleteLayout, "deleteLayout");
   function validateLayout(ref2, { baseDir } = {}) {
     try {
-      const r = resolveLayout(ref2, { baseDir });
-      const needsBuild = r.custom.length > 0;
-      const contrast = themeContrast(r.theme);
+      const r2 = resolveLayout(ref2, { baseDir });
+      const needsBuild = r2.custom.length > 0;
+      const contrast = themeContrast(r2.theme);
       const lowContrast = contrast.filter((c) => c.ok === false).map((c) => `${c.mode}: ${c.fg} ${c.fgValue} on ${c.bg} ${c.bgValue} = ${c.ratio}:1 (WCAG AA needs 4.5:1)`);
-      return { ok: true, name: r.name, chain: r.chain, slots: layoutPayload(r), custom: r.custom.map((c) => c.id), needsBuild, built: needsBuild ? deps.bundles.exists(bundleKey(r.custom)) : true, contrast, ...lowContrast.length ? { warnings: lowContrast } : {} };
+      return { ok: true, name: r2.name, chain: r2.chain, slots: layoutPayload(r2), custom: r2.custom.map((c) => c.id), needsBuild, built: needsBuild ? deps.bundles.exists(bundleKey(r2.custom)) : true, contrast, ...lowContrast.length ? { warnings: lowContrast } : {} };
     } catch (e) {
       return { ok: false, error: messageOf(e) };
     }
@@ -1868,9 +1869,9 @@ function createSpecRendering(deps) {
     return domain.spec.finishSpec(prepared, prepared.resolved ? domain.layouts.basePageFor(prepared.resolved) : null);
   }
   __name(renderSpec, "renderSpec");
-  function writeSidecar(files, outputPath, r, title, subtitle, direction, jsonPath) {
+  function writeSidecar(files, outputPath, r2, title, subtitle, direction, jsonPath) {
     try {
-      const p = sidecarJson(outputPath, title, subtitle, r.repaired.services, r.repaired.connections, { groups: r.repaired.groups, direction, jsonPath });
+      const p = sidecarJson(outputPath, title, subtitle, r2.repaired.services, r2.repaired.connections, { groups: r2.repaired.groups, direction, jsonPath });
       files.text(p.path, p.text);
       return p.path;
     } catch {
@@ -1888,17 +1889,17 @@ function createSpecRendering(deps) {
     const files = new WrittenFiles(ws);
     const out = ws.resolve(outputPath);
     const { writeSpec, sidecar, ...renderOptions } = options;
-    const r = await renderSpec(spec, { ...renderOptions, baseDir: renderOptions.baseDir ?? ws.dirname(out) });
-    files.text(out, r.html);
+    const r2 = await renderSpec(spec, { ...renderOptions, baseDir: renderOptions.baseDir ?? ws.dirname(out) });
+    files.text(out, r2.html);
     if (writeSpec !== false) {
       try {
-        writeSpecFile(files, outputPath, domain.spec.portableSpec(r).spec);
+        writeSpecFile(files, outputPath, domain.spec.portableSpec(r2).spec);
       } catch {
       }
     }
-    const s = sidecar ?? { title: r.spec.title, subtitle: r.spec.subtitle, direction: r.spec.direction };
-    const jsonPath = writeSidecar(files, outputPath, r, s.title, s.subtitle, s.direction);
-    return { ...r, jsonPath, written: files.list };
+    const s = sidecar ?? { title: r2.spec.title, subtitle: r2.spec.subtitle, direction: r2.spec.direction };
+    const jsonPath = writeSidecar(files, outputPath, r2, s.title, s.subtitle, s.direction);
+    return { ...r2, jsonPath, written: files.list };
   }
   __name(renderToFile, "renderToFile");
   function layoutArg(arg) {
@@ -1918,17 +1919,17 @@ function createSpecRendering(deps) {
     const jsonOut = base + ".elements.json";
     if (out === abs || jsonOut === abs) throw new Error(`render: output ${out === abs ? out : jsonOut} is the input spec; choose another --out`);
     const { ref: ref2, baseDir, fromFile } = layoutArg(layout);
-    const r = await renderSpec(spec, { layoutOverride: ref2, baseDir: fromFile ? baseDir : ws.dirname(abs), autoBuild });
-    files.text(out, r.html);
-    const jsonPath = writeSidecar(files, out, r, r.spec.title, r.spec.subtitle, r.spec.direction, jsonOut);
+    const r2 = await renderSpec(spec, { layoutOverride: ref2, baseDir: fromFile ? baseDir : ws.dirname(abs), autoBuild });
+    files.text(out, r2.html);
+    const jsonPath = writeSidecar(files, out, r2, r2.spec.title, r2.spec.subtitle, r2.spec.direction, jsonOut);
     let specOut = null;
     const target = base + ".spec.json";
     if (writeSpec && ws.resolve(target) !== abs) {
-      const p = domain.spec.portableSpec(r, ref2);
+      const p = domain.spec.portableSpec(r2, ref2);
       specOut = writeSpecFile(files, out, p.spec);
-      r.warnings = [...r.warnings, ...p.notes];
+      r2.warnings = [...r2.warnings, ...p.notes];
     }
-    return { ...r, out, jsonPath, specOut, written: files.list };
+    return { ...r2, out, jsonPath, specOut, written: files.list };
   }
   __name(renderSpecFile, "renderSpecFile");
   return { renderSpec, renderToFile, renderSpecFile, layoutArg };
@@ -2114,6 +2115,57 @@ var XML_ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'":
 var escapeXml = /* @__PURE__ */ __name((s) => String(s ?? "").replace(/[&<>"']/g, (c) => XML_ENTITIES[c]), "escapeXml");
 var htmlValue = /* @__PURE__ */ __name((s) => escapeXml(escapeXml(s)), "htmlValue");
 
+// server/domain/shared/drawio.ts
+var r = /* @__PURE__ */ __name((n) => Math.round(n * 10) / 10, "r");
+function drawioModel(cells) {
+  return `    <mxGraphModel dx="2400" dy="1400" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+${cells.join("\n")}
+      </root>
+    </mxGraphModel>`;
+}
+__name(drawioModel, "drawioModel");
+function drawioFile(pages) {
+  const diagrams = pages.map((p, i) => `  <diagram name="${escapeXml(p.name)}" id="diagram-${i + 1}">
+${p.model}
+  </diagram>`);
+  return `<mxfile host="aws-architecture-diagram-mcp">
+${diagrams.join("\n")}
+</mxfile>`;
+}
+__name(drawioFile, "drawioFile");
+function vertex(id, value, style, x, y, w, h, parent = "1") {
+  return `        <mxCell id="${escapeXml(id)}" value="${value}" style="${style}" vertex="1" parent="${escapeXml(parent)}">
+          <mxGeometry x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" as="geometry" />
+        </mxCell>`;
+}
+__name(vertex, "vertex");
+function edge(id, value, style, ends, parent = "1") {
+  const st = ends.source !== void 0 ? ` source="${escapeXml(ends.source)}"` : "";
+  const tg = ends.target !== void 0 ? ` target="${escapeXml(ends.target)}"` : "";
+  const pt = /* @__PURE__ */ __name((p, as) => p ? `
+            <mxPoint x="${r(p.x)}" y="${r(p.y)}" as="${as}" />` : "", "pt");
+  const pts = ends.points?.length ? `
+            <Array as="points">${ends.points.map((p) => `<mxPoint x="${r(p.x)}" y="${r(p.y)}" />`).join("")}</Array>` : "";
+  return `        <mxCell id="${escapeXml(id)}" value="${value}" style="${style}" edge="1" parent="${escapeXml(parent)}"${st}${tg}>
+          <mxGeometry relative="1" as="geometry">${pt(ends.sourcePoint, "sourcePoint")}${pt(ends.targetPoint, "targetPoint")}${pts}
+          </mxGeometry>
+        </mxCell>`;
+}
+__name(edge, "edge");
+function label(main, sub) {
+  return htmlValue(main) + (sub ? `&lt;br&gt;&lt;i&gt;${htmlValue(sub)}&lt;/i&gt;` : "");
+}
+__name(label, "label");
+var TITLE_H = 70;
+function titleCell(title, subtitle) {
+  const value = `&lt;b style=&quot;font-size:22px&quot;&gt;${htmlValue(title)}&lt;/b&gt;` + (subtitle ? `&lt;br&gt;${htmlValue(subtitle)}` : "");
+  return vertex("title", value, "text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=14;fontFamily=Helvetica;", 20, 10, 900, TITLE_H - 20);
+}
+__name(titleCell, "titleCell");
+
 // server/domain/architecture/drawio-xml.ts
 var GROUP_VARIANTS2 = GROUP_VARIANTS;
 var resolveVariant2 = resolveVariant;
@@ -2147,12 +2199,12 @@ var CONN_TYPES = {
   event: { stroke: "#E7157B", dashPattern: "2 4" },
   data: { stroke: "#3F8624" }
 };
-function serviceCell(id, service, shape, category, x, y, label, _parentId, w = 180, h = 130) {
+function serviceCell(id, service, shape, category, x, y, label2, _parentId, w = 180, h = 130) {
   const cat = category !== void 0 && CATEGORIES[category] || CATEGORIES.general;
   const grpId = escapeXml(`grp-${id}`);
   const svcId = escapeXml(`svc-${id}`);
   const parent = "1";
-  const val = label ? `${htmlValue(service)}&lt;div&gt;&lt;i&gt;${htmlValue(label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(service);
+  const val = label2 ? `${htmlValue(service)}&lt;div&gt;&lt;i&gt;${htmlValue(label2)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(service);
   const iconX = Math.round((w - 48) / 2);
   const iconY = Math.round((h - 48) / 2 - 8);
   const container = `        <mxCell id="${grpId}" value="" style="fillColor=${cat.tint};strokeColor=${cat.stroke};rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=10;fontColor=${cat.stroke};fontFamily=Helvetica;container=1;collapsible=0;shadow=1;strokeWidth=2;" vertex="1" parent="${parent}">
@@ -2164,7 +2216,7 @@ function serviceCell(id, service, shape, category, x, y, label, _parentId, w = 1
   return container + "\n" + icon2;
 }
 __name(serviceCell, "serviceCell");
-function edgeCell(id, source, target, dashed, exitX, exitY, entryX, entryY, type, label) {
+function edgeCell(id, source, target, dashed, exitX, exitY, entryX, entryY, type, label2) {
   const ex = exitX ?? 1;
   const ey = exitY ?? 0.5;
   const enx = entryX ?? 0;
@@ -2172,16 +2224,16 @@ function edgeCell(id, source, target, dashed, exitX, exitY, entryX, entryY, type
   const t = type !== void 0 ? CONN_TYPES[type] : void 0;
   const stroke = t ? t.stroke : "#545B64";
   const dashStr = dashed ? `dashed=1;strokeColor=${stroke};` : t?.dashPattern ? `dashed=1;dashPattern=${t.dashPattern};strokeColor=${stroke};` : `strokeColor=${stroke};`;
-  const labelAttr = label ? ` value="${htmlValue(label)}"` : "";
+  const labelAttr = label2 ? ` value="${htmlValue(label2)}"` : "";
   return `        <mxCell id="${escapeXml(id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}exitX=${ex};exitY=${ey};exitDx=0;exitDy=0;entryX=${enx};entryY=${eny};entryDx=0;entryDy=0;" edge="1" parent="1" source="${escapeXml(`svc-${source}`)}" target="${escapeXml(`svc-${target}`)}">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>`;
 }
 __name(edgeCell, "edgeCell");
 var langText4 = /* @__PURE__ */ __name((t) => typeof t === "string" ? t : Object.values(t ?? {})[0] ?? "", "langText");
-function groupCell(id, type, label, x, y, w, h, _parentId) {
+function groupCell(id, type, label2, x, y, w, h, _parentId) {
   const style = GROUP_STYLES[variantKey2(type)] || groupStyle(resolveVariant2(type));
-  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(langText4(label))}" style="${style}" vertex="1" parent="1">
+  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(langText4(label2))}" style="${style}" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 }
@@ -2246,25 +2298,6 @@ function generateDrawio(title, subtitle, services, connections, groups, options 
   return drawioFile([{ name: "Page-1", model: drawioModel(cells) }]);
 }
 __name(generateDrawio, "generateDrawio");
-function drawioModel(cells) {
-  return `    <mxGraphModel dx="2400" dy="1400" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1400" math="0" shadow="0">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-${cells.join("\n")}
-      </root>
-    </mxGraphModel>`;
-}
-__name(drawioModel, "drawioModel");
-function drawioFile(pages) {
-  const diagrams = pages.map((p, i) => `  <diagram name="${escapeXml(p.name)}" id="diagram-${i + 1}">
-${p.model}
-  </diagram>`);
-  return `<mxfile host="aws-architecture-diagram-mcp">
-${diagrams.join("\n")}
-</mxfile>`;
-}
-__name(drawioFile, "drawioFile");
 function usersCell(x, y) {
   return `        <mxCell id="users-container" style="fillColor=#f5f5f5;strokeColor=light-dark(#666666,#D4D4D4);rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=12;fontColor=#333333;fontFamily=Helvetica;container=1;collapsible=0;shadow=1;strokeWidth=2;" value="Users" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="107" height="98" as="geometry" />
@@ -2328,8 +2361,8 @@ function createArchitecture(deps, rendering) {
   return {
     /** generate_html_diagram: validate + auto-repair, render, write HTML + spec.json + sidecar. */
     async generateHtmlDiagram(outputPath, spec, { writeSpec } = {}) {
-      const r = await rendering.renderToFile(spec, outputPath, { writeSpec });
-      return { ...r, tabs: domain.html.resolveTabs({ sequence: r.spec.sequence, tabs: r.spec.tabs }) };
+      const r2 = await rendering.renderToFile(spec, outputPath, { writeSpec });
+      return { ...r2, tabs: domain.html.resolveTabs({ sequence: r2.spec.sequence, tabs: r2.spec.tabs }) };
     },
     /** auto_generate_diagram: ELK compound layout → .drawio. */
     async autoGenerateDrawio(input) {
@@ -2360,6 +2393,49 @@ function createArchitecture(deps, rendering) {
 }
 __name(createArchitecture, "createArchitecture");
 
+// server/domain/flow/drawio-flow.ts
+var DEFAULT_KIND = { workflow: "task", dataflow: "process", lifecycle: "state" };
+var BASE = "html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fillColor=#FFFFFF;strokeColor=#5F6B7A;";
+var FLOW_KIND_STYLE = {
+  start: "ellipse;",
+  end: "ellipse;",
+  task: "rounded=1;",
+  process: "rounded=1;",
+  box: "rounded=1;",
+  state: "rounded=1;",
+  decision: "rhombus;",
+  choice: "rhombus;",
+  subprocess: "shape=process;",
+  wait: "shape=delay;",
+  datastore: "shape=cylinder3;boundedLbl=1;size=10;",
+  external: "rounded=0;strokeWidth=3;",
+  initial: "ellipse;fillColor=#000000;strokeColor=#000000;",
+  final: "ellipse;shape=doubleEllipse;fillColor=#000000;strokeColor=#000000;"
+};
+var EDGE = "html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#5F6B7A;";
+var nodeId = /* @__PURE__ */ __name((id) => `n-${id}`, "nodeId");
+function generateFlowDrawio(input) {
+  const kindDefault = DEFAULT_KIND[input.type] ?? "task";
+  const nodes = input.nodes.map((n) => ({ ...n, kind: n.kind || kindDefault }));
+  const L = layoutFlow({ direction: input.direction, nodes, edges: input.edges });
+  const cells = [titleCell(input.title, input.subtitle)];
+  for (const n of nodes) {
+    const m = L.M[n.id];
+    const marker = n.kind === "initial" || n.kind === "final";
+    const style = BASE + FLOW_KIND_STYLE[n.kind] + (marker ? "labelPosition=right;align=left;" : "");
+    cells.push(vertex(nodeId(n.id), label(n.label, n.sub), style, L.X[n.id] - m.w / 2, L.Y[n.id] - m.h / 2 + TITLE_H, m.w, m.h));
+  }
+  const ids = new Set(nodes.map((n) => n.id));
+  input.edges.forEach((e, i) => {
+    if (!ids.has(e.from) || !ids.has(e.to)) return;
+    const dashed = e.dashed || e.kind === "back";
+    const style = EDGE + (dashed ? "dashed=1;" : "") + (e.kind === "async" ? "endArrow=open;endFill=0;" : "endArrow=block;endFill=1;");
+    cells.push(edge(`e-${e.id ?? i}`, label(e.label ?? ""), style, { source: nodeId(e.from), target: nodeId(e.to) }));
+  });
+  return drawioFile([{ name: input.title || input.type, model: drawioModel(cells) }]);
+}
+__name(generateFlowDrawio, "generateFlowDrawio");
+
 // server/application/use-cases/players.ts
 function createPlayers(deps) {
   const { domain, workspace: ws } = deps;
@@ -2373,16 +2449,12 @@ function createPlayers(deps) {
     writeFlow(outputPath, input) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(outputPath);
-      files.text(out, domain.flow.generateFlowHtml(input));
+      files.text(out, generateFlowDrawio(input));
       return { written: files.list };
     },
     /** Participants that asked for an icon but resolved none. */
     unresolvedParticipants(participants) {
       return domain.sequence.seqIconResolutionReport(participants);
-    },
-    /** Flow nodes that asked for an icon but resolved none. */
-    unresolvedNodes(nodes) {
-      return domain.flow.flowIconResolutionReport(nodes);
     }
   };
 }
@@ -2447,9 +2519,9 @@ function createBuilders(deps, rendering, players) {
     async renderDiagram(id, outputPath, { keep, layout, writeSpec }) {
       const d = getDraft(id);
       const spec = Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== void 0 && !(Array.isArray(v) && v.length === 0 && !["services", "connections"].includes(k))));
-      const r = await rendering.renderToFile(spec, outputPath, { layoutOverride: layout, writeSpec, sidecar: { title: d.title, subtitle: d.subtitle, direction: d.direction } });
+      const r2 = await rendering.renderToFile(spec, outputPath, { layoutOverride: layout, writeSpec, sidecar: { title: d.title, subtitle: d.subtitle, direction: d.direction } });
       if (!keep) diagrams.delete(id);
-      return { ...r, draft: d };
+      return { ...r2, draft: d };
     },
     // ── Sequence drafts ──
     createSequence(o) {
@@ -2736,14 +2808,14 @@ Use export_diagram to convert to PNG.`, written);
         writeSpec: z7.boolean().optional().describe("Also write <name>.spec.json — the validated input, re-renderable with the `render` CLI. Default true; false skips it.")
       },
       async ({ outputPath, writeSpec, ...spec }) => {
-        let r;
+        let r2;
         try {
-          r = await app.architecture.generateHtmlDiagram(outputPath, spec, { writeSpec });
+          r2 = await app.architecture.generateHtmlDiagram(outputPath, spec, { writeSpec });
         } catch (e) {
           return toolError(e);
         }
-        const { report, repaired, warnings } = r;
-        const resolvedTabs = r.tabs;
+        const { report, repaired, warnings } = r2;
+        const resolvedTabs = r2.tabs;
         const seqTabs = (resolvedTabs || []).filter((t) => t.kind === "sequence");
         const extras = [
           repaired.groups?.length ? `${repaired.groups.length} group(s)` : null,
@@ -2751,9 +2823,9 @@ Use export_diagram to convert to PNG.`, written);
           resolvedTabs?.length ? `${resolvedTabs.length} tabs (${resolvedTabs.map((t) => t.kind).join(", ")})` : null,
           seqTabs.length ? `sequence: ${seqTabs.reduce((n, t) => n + (t.sequence?.participants?.length || 0), 0)} participants / ${seqTabs.reduce((n, t) => n + (t.sequence?.events?.length || 0), 0)} events` : null
         ].filter(Boolean);
-        return text(`Interactive diagram saved: ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${extras.length ? "\nIncluded: " + extras.join(", ") : ""}${r.jsonPath ? `
-Elements JSON: ${r.jsonPath}` : ""}
-Open in browser for animated data flow visualization.${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r.written);
+        return text(`Interactive diagram saved: ${outputPath}${r2.layout ? ` (layout: ${r2.layout})` : ""}${extras.length ? "\nIncluded: " + extras.join(", ") : ""}${r2.jsonPath ? `
+Elements JSON: ${r2.jsonPath}` : ""}
+Open in browser for animated data flow visualization.${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r2.written);
       }
     )
   ];
@@ -2792,8 +2864,8 @@ function exportTools(app) {
       "Export a .drawio file (from auto_generate_diagram / generate_diagram) to PNG/SVG/PDF. Requires the draw.io desktop CLI (optional dependency).",
       { inputPath: z8.string(), outputPath: z8.string(), format: z8.enum(["png", "svg", "pdf"]).optional().default("png"), scale: z8.number().optional().default(2) },
       ({ inputPath, outputPath, format, scale }) => {
-        const r = app.export.exportDrawio({ inputPath, outputPath, format, scale });
-        switch (r.status) {
+        const r2 = app.export.exportDrawio({ inputPath, outputPath, format, scale });
+        switch (r2.status) {
           case "input-missing":
             return failure(`Input not found: ${inputPath}`);
           case "no-converter":
@@ -2801,12 +2873,12 @@ function exportTools(app) {
               "draw.io CLI not found, so this tool can't rasterize the file.\nOptions:\n  - Install it: https://github.com/jgraph/drawio-desktop/releases (or `brew install --cask drawio`), then retry.\n  - Or open the .drawio in https://app.diagrams.net and File > Export.\n  - For PNG, prefer generate_html_diagram and use the in-browser PNG button (no CLI needed)."
             );
           case "failed":
-            return failure(`Export failed: ${r.message}
+            return failure(`Export failed: ${r2.message}
 If on a headless Linux host, install xvfb (apt-get install xvfb).`);
           case "no-output":
             return failure(`Export ran but no output was produced at ${outputPath}. On headless Linux, ensure xvfb is installed (apt-get install xvfb).`);
           default:
-            return text(`Exported: ${outputPath}`, r.written);
+            return text(`Exported: ${outputPath}`, r2.written);
         }
       }
     )
@@ -2902,15 +2974,15 @@ function builderTools(app) {
       { draftId: z10.string(), outputPath: z10.string(), keep: z10.boolean().optional(), layout: htmlDiagramInputSchema.shape.layout.describe("Render with this layout instead of the one set on diagram_create."), writeSpec: z10.boolean().optional().describe("Also write <name>.spec.json (default true; false skips it).") },
       async ({ draftId, outputPath, keep, layout, writeSpec }) => {
         const d = app.builders.getDraft(draftId);
-        let r;
+        let r2;
         try {
-          r = await app.builders.renderDiagram(draftId, outputPath, { keep, layout, writeSpec });
+          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep, layout, writeSpec });
         } catch (e) {
           return toolError(e);
         }
-        const { report, warnings } = r;
-        return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${r.jsonPath ? `
-Elements JSON: ${r.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r.written);
+        const { report, warnings } = r2;
+        return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${r2.layout ? ` (layout: ${r2.layout})` : ""}${r2.jsonPath ? `
+Elements JSON: ${r2.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r2.written);
       }
     )
   ];
@@ -3091,17 +3163,6 @@ var flowInputSchema = z12.object({
 });
 
 // server/adapters/inbound/mcp/tools/flow.ts
-function flowIconWarning(app, nodes) {
-  const unresolved = app.players.unresolvedNodes(nodes);
-  if (!unresolved.length) return "";
-  const lines = unresolved.map((u) => `  • "${u.id}" (service: ${JSON.stringify(u.service)})`).join("\n");
-  return `
-
-⚠️ ${unresolved.length} node(s) asked for an icon but none resolved (node renders as a plain shape):
-${lines}
-Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
-}
-__name(flowIconWarning, "flowIconWarning");
 var FLOW_TYPES = {
   workflow: {
     noun: "workflow / flowchart",
@@ -3125,11 +3186,11 @@ function flowTypeTools(app, type) {
   return [
     tool(
       `generate_${type}_diagram`,
-      `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`).`,
+      `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render.`,
       {
         title: z13.string(),
         subtitle: z13.string().optional(),
-        outputPath: z13.string().describe("Output .html file path"),
+        outputPath: z13.string().describe("Output .drawio file path"),
         direction: z13.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
         nodes: z13.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
         edges: z13.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
@@ -3138,16 +3199,16 @@ function flowTypeTools(app, type) {
         stepMs: z13.number().int().optional().describe("Default ms per step when playing (default 1500).")
       },
       ({ title, subtitle, outputPath, direction, nodes, edges, steps, autoplay, stepMs }) => {
-        const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges, steps, autoplay, stepMs });
+        const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
         const st = steps?.length ? `, ${steps.length} step(s)` : " (static)";
         return text(`${t.noun} saved: ${outputPath}
 ${nodes.length} node(s), ${edges.length} edge(s)${st}
-Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."}${flowIconWarning(app, nodes)}`, written);
+Open it in draw.io.`, written);
       }
     ),
     tool(
       `${type}_create`,
-      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the self-contained HTML.`,
+      `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the .drawio file.`,
       { title: z13.string(), subtitle: z13.string().optional(), direction: z13.enum(["TB", "LR"]).optional(), autoplay: z13.boolean().optional(), stepMs: z13.number().int().optional() },
       ({ title, subtitle, direction, autoplay, stepMs }) => {
         const { id } = app.builders.createFlow(type, { title, subtitle, direction, autoplay, stepMs });
@@ -3183,11 +3244,11 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
     ),
     tool(
       `${type}_render`,
-      `Render an incremental ${type} draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep it for further edits.`,
+      `Render an incremental ${type} draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.`,
       { flowId: z13.string(), outputPath: z13.string(), keep: z13.boolean().optional() },
       ({ flowId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
-        return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}`, written);
+        return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}`, written);
       }
     )
   ];

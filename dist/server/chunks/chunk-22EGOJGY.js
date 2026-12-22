@@ -1110,6 +1110,259 @@ function groupStyle(variant, w, h, depth = 0) {
 }
 __name(groupStyle, "groupStyle");
 
+// packages/diagram-core/src/domain/flowLayout.ts
+var flowDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "flowDict");
+var flowDictOf = /* @__PURE__ */ __name((entries) => Object.assign(flowDict(), Object.fromEntries(entries)), "flowDictOf");
+function bezierAt(p0, c1, c2, p1, t) {
+  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return { x: a * p0.x + b * c1.x + c * c2.x + d * p1.x, y: a * p0.y + b * c1.y + c * c2.y + d * p1.y };
+}
+__name(bezierAt, "bezierAt");
+function cubicMid(p0, c1, c2, p1) {
+  const N = 512, pts = [p0], len = [0];
+  for (let i2 = 1; i2 <= N; i2++) {
+    const q = bezierAt(p0, c1, c2, p1, i2 / N), r = pts[i2 - 1];
+    pts.push(q);
+    len.push(len[i2 - 1] + Math.hypot(q.x - r.x, q.y - r.y));
+  }
+  const half = len[N] / 2;
+  let i = 1;
+  while (i < N && len[i] < half) i++;
+  const seg = len[i] - len[i - 1], f = seg ? (half - len[i - 1]) / seg : 0;
+  return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f };
+}
+__name(cubicMid, "cubicMid");
+function layoutFlow(flow, opts) {
+  const hasIconOf = opts && opts.hasIcon || (() => false);
+  const NODES = flow && flow.nodes || [];
+  const nodeById = flowDictOf(NODES.map((n) => [n.id, n]));
+  const EDGES = (flow && flow.edges || []).filter((e) => !!e && e.from != null && e.to != null);
+  const DIR = flow && flow.direction === "LR" ? "LR" : "TB";
+  const succEdges = flowDictOf(NODES.map((n) => [n.id, []]));
+  EDGES.forEach((e) => {
+    if (succEdges[e.from]) succEdges[e.from].push(e);
+  });
+  const color = flowDict();
+  const backSet = /* @__PURE__ */ new Set();
+  (/* @__PURE__ */ __name((function detectBackEdges() {
+    function visit(u) {
+      color[u] = 1;
+      for (const e of succEdges[u]) {
+        if (e.to === u) continue;
+        if (color[e.to] === 1) backSet.add(e);
+        else if (!color[e.to] && succEdges[e.to]) visit(e.to);
+      }
+      color[u] = 2;
+    }
+    __name(visit, "visit");
+    NODES.forEach((n) => {
+      if (!color[n.id]) visit(n.id);
+    });
+  }), "detectBackEdges"))();
+  const fpred = flowDictOf(NODES.map((n) => [n.id, []]));
+  const fsucc = flowDictOf(NODES.map((n) => [n.id, []]));
+  EDGES.forEach((e) => {
+    if (e.from === e.to || backSet.has(e) || !fsucc[e.from] || !fpred[e.to]) return;
+    fsucc[e.from].push(e.to);
+    fpred[e.to].push(e.from);
+  });
+  const layer = flowDict();
+  (/* @__PURE__ */ __name((function assignLayers() {
+    const seen = flowDict();
+    function lp(u) {
+      if (layer[u] != null) return layer[u];
+      if (seen[u]) return 0;
+      seen[u] = 1;
+      let L = 0;
+      for (const p of fpred[u]) L = Math.max(L, lp(p) + 1);
+      return layer[u] = L;
+    }
+    __name(lp, "lp");
+    NODES.forEach((n) => lp(n.id));
+  }), "assignLayers"))();
+  const layers = [];
+  NODES.forEach((n) => {
+    const L = layer[n.id] || 0;
+    (layers[L] = layers[L] || []).push(n.id);
+  });
+  for (let i = 0; i < layers.length; i++) layers[i] = layers[i] || [];
+  const pos = flowDict();
+  layers.forEach((arr) => arr.forEach((id, i) => pos[id] = i));
+  (/* @__PURE__ */ __name((function reduceCrossings() {
+    const bary = /* @__PURE__ */ __name((id, usePred) => {
+      const neigh = usePred ? fpred[id] : fsucc[id];
+      if (!neigh.length) return pos[id];
+      let s = 0, c = 0;
+      neigh.forEach((v) => {
+        if (pos[v] != null) {
+          s += pos[v];
+          c++;
+        }
+      });
+      return c ? s / c : pos[id];
+    }, "bary");
+    for (let sweep = 0; sweep < 6; sweep++) {
+      const down = sweep % 2 === 0;
+      const order = down ? layers.map((_, i) => i) : layers.map((_, i) => i).reverse();
+      for (const li of order) {
+        if (down && li === 0 || !down && li === layers.length - 1) continue;
+        layers[li].sort((a, b) => bary(a, down) - bary(b, down));
+        layers[li].forEach((id, i) => pos[id] = i);
+      }
+    }
+  }), "reduceCrossings"))();
+  const M = flowDict();
+  NODES.forEach((n) => {
+    const k = n.kind, label = n.label || "", sub = n.sub || "";
+    const textLen = Math.max(label.length, sub.length);
+    const hasIcon = !!hasIconOf(n);
+    let m;
+    if (k === "initial") m = { w: 30, h: 30, shape: "dot" };
+    else if (k === "final") m = { w: 34, h: 34, shape: "ring" };
+    else if (k === "decision" || k === "choice") m = { w: Math.max(118, textLen * 7 + 56), h: 72, shape: "diamond" };
+    else if (k === "datastore") m = { w: Math.max(112, textLen * 7 + 40), h: 70, shape: "cylinder" };
+    else {
+      const w = Math.min(250, Math.max(96, textLen * 7.4 + (hasIcon ? 48 : 28)));
+      const h = sub ? 62 : 48;
+      let shape = "round";
+      if (k === "external") shape = "rect";
+      else if (k === "start" || k === "end") shape = "stadium";
+      else if (k === "subprocess") shape = "subroutine";
+      m = { w, h, shape };
+    }
+    m.hasIcon = hasIcon;
+    M[n.id] = m;
+  });
+  const flowExt = /* @__PURE__ */ __name((id) => DIR === "TB" ? M[id].h : M[id].w, "flowExt");
+  const crossExt = /* @__PURE__ */ __name((id) => DIR === "TB" ? M[id].w : M[id].h, "crossExt");
+  const LAYER_GAP = DIR === "TB" ? 78 : 150;
+  const CROSS_GAP = 44;
+  const X = flowDict(), Y = flowDict();
+  let acc = 0;
+  const layerCenter = [];
+  layers.forEach((arr) => {
+    const maxF = Math.max(1, ...arr.map(flowExt));
+    layerCenter.push(acc + maxF / 2);
+    acc += maxF + LAYER_GAP;
+  });
+  layers.forEach((arr, li) => {
+    const ordered = [...arr].sort((a, b) => pos[a] - pos[b]);
+    const total = ordered.reduce((s, id) => s + crossExt(id), 0) + CROSS_GAP * Math.max(0, ordered.length - 1);
+    let c = -total / 2;
+    ordered.forEach((id) => {
+      const ce = crossExt(id), cc = c + ce / 2;
+      if (DIR === "TB") {
+        X[id] = cc;
+        Y[id] = layerCenter[li];
+      } else {
+        Y[id] = cc;
+        X[id] = layerCenter[li];
+      }
+      c += ce + CROSS_GAP;
+    });
+  });
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  NODES.forEach((n) => {
+    const m = M[n.id];
+    minX = Math.min(minX, X[n.id] - m.w / 2);
+    maxX = Math.max(maxX, X[n.id] + m.w / 2);
+    minY = Math.min(minY, Y[n.id] - m.h / 2);
+    maxY = Math.max(maxY, Y[n.id] + m.h / 2);
+  });
+  if (!NODES.length) {
+    minX = minY = 0;
+    maxX = maxY = 100;
+  }
+  const PAD = 60, SIDE = 90;
+  const offX = PAD - minX, offY = PAD - minY;
+  NODES.forEach((n) => {
+    X[n.id] += offX;
+    Y[n.id] += offY;
+  });
+  const W = maxX - minX + PAD * 2 + SIDE, H = maxY - minY + PAD * 2 + SIDE;
+  function border(id, tx, ty) {
+    const m = M[id], cx = X[id], cy = Y[id], dx = tx - cx, dy = ty - cy;
+    if (dx === 0 && dy === 0) return { x: cx, y: cy };
+    const hw = m.w / 2, hh = m.h / 2;
+    if (m.shape === "dot" || m.shape === "ring") {
+      const r = m.w / 2, len = Math.hypot(dx, dy);
+      return { x: cx + dx / len * r, y: cy + dy / len * r };
+    }
+    if (m.shape === "diamond") {
+      const s2 = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+      return { x: cx + dx * s2, y: cy + dy * s2 };
+    }
+    const s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
+    return { x: cx + dx * s, y: cy + dy * s };
+  }
+  __name(border, "border");
+  const edges = [];
+  EDGES.forEach((e) => {
+    if (!nodeById[e.from] || !nodeById[e.to]) return;
+    const isBack = e.kind === "back" || backSet.has(e) || layer[e.to] < layer[e.from];
+    let p0, c1, c2, p1;
+    if (e.from === e.to) {
+      const m = M[e.from], cx = X[e.from], cy = Y[e.from], hw = m.w / 2, hh = m.h / 2;
+      if (DIR === "TB") {
+        const rx = cx + hw;
+        p0 = { x: rx, y: cy - 8 };
+        c1 = { x: rx + 50, y: cy - 34 };
+        c2 = { x: rx + 50, y: cy + 34 };
+        p1 = { x: rx, y: cy + 8 };
+      } else {
+        const by = cy + hh;
+        p0 = { x: cx - 8, y: by };
+        c1 = { x: cx - 34, y: by + 50 };
+        c2 = { x: cx + 34, y: by + 50 };
+        p1 = { x: cx + 8, y: by };
+      }
+    } else {
+      p0 = border(e.from, X[e.to], Y[e.to]);
+      p1 = border(e.to, X[e.from], Y[e.from]);
+      if (isBack) {
+        if (DIR === "TB") {
+          const K = 54 + Math.abs(p1.y - p0.y) * 0.16;
+          c1 = { x: p0.x + K, y: p0.y };
+          c2 = { x: p1.x + K, y: p1.y };
+        } else {
+          const K = 54 + Math.abs(p1.x - p0.x) * 0.16;
+          c1 = { x: p0.x, y: p0.y + K };
+          c2 = { x: p1.x, y: p1.y + K };
+        }
+      } else if (DIR === "TB") {
+        const my = (p0.y + p1.y) / 2;
+        c1 = { x: p0.x, y: my };
+        c2 = { x: p1.x, y: my };
+      } else {
+        const mx = (p0.x + p1.x) / 2;
+        c1 = { x: mx, y: p0.y };
+        c2 = { x: mx, y: p1.y };
+      }
+    }
+    const d = "M " + p0.x + "," + p0.y + " C " + c1.x + "," + c1.y + " " + c2.x + "," + c2.y + " " + p1.x + "," + p1.y;
+    const mid = cubicMid(p0, c1, c2, p1);
+    const label = e.label ? { x: mid.x, y: mid.y, w: String(e.label).length * 6.2 + 10 } : null;
+    edges.push({ edge: e, id: e.id, isBack, d, label });
+  });
+  function bboxOf(ids2) {
+    if (!ids2 || !ids2.size) return { x0: 0, y0: 0, x1: W, y1: H };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    ids2.forEach((id) => {
+      const m = M[id];
+      if (!m) return;
+      x0 = Math.min(x0, X[id] - m.w / 2);
+      y0 = Math.min(y0, Y[id] - m.h / 2);
+      x1 = Math.max(x1, X[id] + m.w / 2);
+      y1 = Math.max(y1, Y[id] + m.h / 2);
+    });
+    if (x0 === Infinity) return { x0: 0, y0: 0, x1: W, y1: H };
+    return { x0, y0, x1, y1 };
+  }
+  __name(bboxOf, "bboxOf");
+  return { dir: DIR, nodes: NODES, nodeById, edges, M, X, Y, W, H, layer, backSet, bboxOf };
+}
+__name(layoutFlow, "layoutFlow");
+
 // packages/diagram-core/src/domain/costs.ts
 var ENV_COST = "@env";
 function costProblems(data = {}) {
@@ -5572,6 +5825,7 @@ export {
   DEFAULT_GEOMETRY,
   SERVICE_ICONS,
   SHAPE_ICONS,
+  layoutFlow,
   costProblems,
   APP_GLYPH_NAMES,
   OPS,

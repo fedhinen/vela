@@ -453,8 +453,8 @@ paths:
   /tools/generate_workflow_diagram:
     post:
       operationId: "generate_workflow_diagram"
-      summary: "Generate a self-contained, interactive HTML workflow / flowchart in ONE call (no CDN, opens under file://)."
-      description: "Generate a self-contained, interactive HTML workflow / flowchart in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (start · task · decision (diamond branch) · subprocess · wait · end), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Label edges with the branch guard (e.g. '[approved]', '[else]'). For staged assembly use workflow_create + workflow_add_nodes/_add_edges/_add_steps + workflow_render. Node icons auto-resolve from each node's `service` (or explicit `icon`)."
+      summary: "Generate an editable draw.io (.drawio) workflow / flowchart in ONE call."
+      description: "Generate an editable draw.io (.drawio) workflow / flowchart in ONE call. Directed graph with a layered auto-layout, typed node shapes (start · task · decision (diamond branch) · subprocess · wait · end) and labeled edges. Label edges with the branch guard (e.g. '[approved]', '[else]'). For staged assembly use workflow_create + workflow_add_nodes/_add_edges/_add_steps + workflow_render."
       x-transport:
         - "mcp"
       requestBody:
@@ -474,7 +474,7 @@ paths:
     post:
       operationId: "workflow_create"
       summary: "Start an incremental workflow / flowchart draft."
-      description: "Start an incremental workflow / flowchart draft. Returns a flowId; feed it to workflow_add_nodes / workflow_add_edges / workflow_add_steps in any order, then workflow_render to write the self-contained HTML."
+      description: "Start an incremental workflow / flowchart draft. Returns a flowId; feed it to workflow_add_nodes / workflow_add_edges / workflow_add_steps in any order, then workflow_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -553,8 +553,8 @@ paths:
   /tools/workflow_render:
     post:
       operationId: "workflow_render"
-      summary: "Render an incremental workflow draft to a self-contained HTML file, then discard the draft."
-      description: "Render an incremental workflow draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep it for further edits."
+      summary: "Render an incremental workflow draft to a .drawio file, then discard the draft."
+      description: "Render an incremental workflow draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits."
       x-transport:
         - "mcp"
       requestBody:
@@ -573,8 +573,8 @@ paths:
   /tools/generate_dataflow_diagram:
     post:
       operationId: "generate_dataflow_diagram"
-      summary: "Generate a self-contained, interactive HTML data-flow diagram (DFD) in ONE call (no CDN, opens under file://)."
-      description: "Generate a self-contained, interactive HTML data-flow diagram (DFD) in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (external (source/sink) · process · datastore (cylinder)), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Each edge IS a data flow — label it with the data that moves (e.g. 'order.json'). For staged assembly use dataflow_create + dataflow_add_nodes/_add_edges/_add_steps + dataflow_render. Node icons auto-resolve from each node's `service` (or explicit `icon`)."
+      summary: "Generate an editable draw.io (.drawio) data-flow diagram (DFD) in ONE call."
+      description: "Generate an editable draw.io (.drawio) data-flow diagram (DFD) in ONE call. Directed graph with a layered auto-layout, typed node shapes (external (source/sink) · process · datastore (cylinder)) and labeled edges. Each edge IS a data flow — label it with the data that moves (e.g. 'order.json'). For staged assembly use dataflow_create + dataflow_add_nodes/_add_edges/_add_steps + dataflow_render."
       x-transport:
         - "mcp"
       requestBody:
@@ -594,7 +594,7 @@ paths:
     post:
       operationId: "dataflow_create"
       summary: "Start an incremental data-flow diagram (DFD) draft."
-      description: "Start an incremental data-flow diagram (DFD) draft. Returns a flowId; feed it to dataflow_add_nodes / dataflow_add_edges / dataflow_add_steps in any order, then dataflow_render to write the self-contained HTML."
+      description: "Start an incremental data-flow diagram (DFD) draft. Returns a flowId; feed it to dataflow_add_nodes / dataflow_add_edges / dataflow_add_steps in any order, then dataflow_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -673,8 +673,8 @@ paths:
   /tools/dataflow_render:
     post:
       operationId: "dataflow_render"
-      summary: "Render an incremental dataflow draft to a self-contained HTML file, then discard the draft."
-      description: "Render an incremental dataflow draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep it for further edits."
+      summary: "Render an incremental dataflow draft to a .drawio file, then discard the draft."
+      description: "Render an incremental dataflow draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits."
       x-transport:
         - "mcp"
       requestBody:
@@ -693,8 +693,8 @@ paths:
   /tools/generate_lifecycle_diagram:
     post:
       operationId: "generate_lifecycle_diagram"
-      summary: "Generate a self-contained, interactive HTML lifecycle / state-machine diagram in ONE call (no CDN, opens under file://)."
-      description: "Generate a self-contained, interactive HTML lifecycle / state-machine diagram in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (initial (●) · state · choice (diamond) · final (◎)), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns. For staged assembly use lifecycle_create + lifecycle_add_nodes/_add_edges/_add_steps + lifecycle_render. Node icons auto-resolve from each node's `service` (or explicit `icon`)."
+      summary: "Generate an editable draw.io (.drawio) lifecycle / state-machine diagram in ONE call."
+      description: "Generate an editable draw.io (.drawio) lifecycle / state-machine diagram in ONE call. Directed graph with a layered auto-layout, typed node shapes (initial (●) · state · choice (diamond) · final (◎)) and labeled edges. Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns. For staged assembly use lifecycle_create + lifecycle_add_nodes/_add_edges/_add_steps + lifecycle_render."
       x-transport:
         - "mcp"
       requestBody:
@@ -714,7 +714,7 @@ paths:
     post:
       operationId: "lifecycle_create"
       summary: "Start an incremental lifecycle / state-machine diagram draft."
-      description: "Start an incremental lifecycle / state-machine diagram draft. Returns a flowId; feed it to lifecycle_add_nodes / lifecycle_add_edges / lifecycle_add_steps in any order, then lifecycle_render to write the self-contained HTML."
+      description: "Start an incremental lifecycle / state-machine diagram draft. Returns a flowId; feed it to lifecycle_add_nodes / lifecycle_add_edges / lifecycle_add_steps in any order, then lifecycle_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -793,8 +793,8 @@ paths:
   /tools/lifecycle_render:
     post:
       operationId: "lifecycle_render"
-      summary: "Render an incremental lifecycle draft to a self-contained HTML file, then discard the draft."
-      description: "Render an incremental lifecycle draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep it for further edits."
+      summary: "Render an incremental lifecycle draft to a .drawio file, then discard the draft."
+      description: "Render an incremental lifecycle draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits."
       x-transport:
         - "mcp"
       requestBody:
