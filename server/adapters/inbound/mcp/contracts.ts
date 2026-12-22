@@ -5,7 +5,7 @@
 // SAME tool registry the server registers, each tool's input (converted the way
 // the MCP SDK announces it in tools/list) and openapi.yaml (every contract +
 // one operation per tool). The server serves them (schema://… resources,
-// get_schema); scripts/build-schema.mjs writes the same content to schema/.
+// get_schema).
 import { z } from "zod";
 import { documentContracts, SCHEMA_BASE } from "#application/use-cases/contracts.ts";
 import type { JsonSchema } from "#application/use-cases/contracts.ts";
@@ -97,7 +97,7 @@ export function createContracts(tools: () => readonly ToolDef[], version: string
     for (const t of tools()) {
       out[`tools/${t.name}.input.schema.json`] = JSON.stringify({ $id: `${SCHEMA_BASE}tools/${t.name}.input.schema.json`, title: `${t.name} input`, ...toolInputSchema(t) }, null, 2) + "\n";
     }
-    out["openapi.yaml"] = `# Generated from server/adapters/inbound/mcp/contracts.ts — do not edit (npm run build:schema).${yaml(buildOpenApi(Object.keys(docs), tools(), version))}\n`;
+    out["openapi.yaml"] = `# Generated from server/adapters/inbound/mcp/contracts.ts — do not edit.${yaml(buildOpenApi(Object.keys(docs), tools(), version))}\n`;
     return (memo = out);
   };
   const names = (): string[] => [...Object.keys(documentContracts()), "components", "openapi", ...tools().map(t => `tools/${t.name}`)];

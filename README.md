@@ -82,7 +82,7 @@ Then run `npm ci --omit=dev` once in the installed plugin directory.
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
 36 tools in all (the flow rows stand for 3 × 5). Every input is described by a
-JSON Schema in [`schema/`](schema/) and by `get_schema`.
+JSON Schema served by `get_schema` (and as `schema://<name>` resources).
 
 ## Architecture: groups and nesting
 
@@ -401,7 +401,6 @@ npm ci                     # dev dependencies: esbuild, typescript, vitest, ajv
 npm run typecheck          # strict tsc over server/
 npm test                   # vitest
 npm run build:server       # rebuild the committed bundle dist/server/
-npm run build:schema       # regenerate schema/ from the tool registry
 node mcp-server.js         # run the server over stdio
 ```
 

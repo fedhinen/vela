@@ -30,10 +30,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      # The committed bundle (dist/server/) and the published contracts
-      # (schema/) must match the TypeScript sources.
+      # The committed bundle (dist/server/) must match the TypeScript sources.
       - run: node scripts/build-server.mjs --check
-      - run: node scripts/build-schema.mjs --check
       - run: npm test
 
   # The committed bundle on every Node the package supports (engines: >= 18),

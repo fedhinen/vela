@@ -3,7 +3,7 @@
 //
 // Every MCP tool of this server, defined ONCE, in registration order (the order
 // tools/list and openapi.yaml show). The server registers them; the published
-// contracts (schema/, schema://… resources, get_schema) are generated from the
+// contracts (schema://… resources, get_schema) are generated from the
 // same list, so the schema a client reads can never differ from what the
 // running server accepts.
 import type { Application } from "#application/index.ts";

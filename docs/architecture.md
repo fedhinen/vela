@@ -91,7 +91,6 @@ Dependencies point inwards only. `test/architecture.test.ts` enforces it for
   without a build step). Runtime npm dependencies stay external; the core and
   its JSON data are bundled in. `-- --check` fails when the committed bundle is
   stale (CI). `scripts/server-esbuild.mjs` holds the shared esbuild options.
-* `npm run build:schema` writes `schema/` from the tool registry; `--check` in CI.
 * `npm run typecheck` type-checks `server/` in strict mode (vitest type-strips the tests).
 
 ## Public surface kept stable
@@ -99,4 +98,4 @@ Dependencies point inwards only. `test/architecture.test.ts` enforces it for
 * `bin`: `vela-diagram-mcp` (stdio MCP server). The root `mcp-server.js` is a
   two-line shim to `dist/server/mcp-server.js`.
 * The 36 MCP tools, their input schemas, their result text and the published
-  contracts in `schema/`.
+  contracts served by `get_schema` and `schema://`.

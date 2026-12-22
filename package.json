@@ -33,7 +33,6 @@
   "files": [
     "mcp-server.js",
     "dist/server/",
-    "schema/",
     "skills/",
     "AGENTS.md",
     "THIRD-PARTY-LICENSES"
@@ -43,7 +42,6 @@
   },
   "scripts": {
     "build:server": "node scripts/build-server.mjs",
-    "build:schema": "node scripts/build-schema.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node mcp-server.js",

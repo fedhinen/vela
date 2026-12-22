@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: MIT-0
 // The contracts are generated from the same definitions the server registers
 // (the tool registry → server/adapters/inbound/mcp/contracts.ts); these tests prove the three copies agree
-// — committed schema/, what the running server announces and serves — and
+// — the registry's files, what the running server announces and serves — and
 // that real specs validate against them.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
-import { execFileSync } from 'child_process';
-import { join, resolve, relative } from 'path';
+import { readFileSync, mkdtempSync, rmSync } from 'fs';
+import { join, resolve } from 'path';
 import { tmpdir } from 'os';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -19,9 +18,7 @@ const schemaFiles = () => contracts.files();
 const schemaNames = () => contracts.names();
 
 const ROOT = resolve(__dirname, '..');
-const SCHEMA = join(ROOT, 'schema');
 const files: Record<string, string> = schemaFiles();
-const list = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(join(d, e.name)) : [join(d, e.name)]);
 
 let client: Client;
 let tmp: string;
@@ -32,16 +29,8 @@ beforeAll(async () => {
 });
 afterAll(async () => { await client.close(); rmSync(tmp, { recursive: true, force: true }); });
 
-describe('schema/ is in sync with the definitions', () => {
-  it('every generated file is committed with the same content, and nothing else is there', () => {
-    const committed = list(SCHEMA).map(f => relative(SCHEMA, f));
-    expect(committed.sort()).toEqual(Object.keys(files).sort());
-    for (const [f, c] of Object.entries(files)) expect(readFileSync(join(SCHEMA, f), 'utf-8'), f).toBe(c);
-  });
-});
-
 describe('the running server serves the same contracts', () => {
-  it('tools/list input schemas equal schema/tools/*.input.schema.json', async () => {
+  it('tools/list input schemas equal the tools/*.input.schema.json contracts', async () => {
     const { tools } = await client.listTools();
     expect(tools.map(t => t.name).sort()).toEqual(Object.keys(files).filter(f => f.startsWith('tools/')).map(f => f.slice(6, -'.input.schema.json'.length)).sort());
     for (const t of tools) {
@@ -102,6 +91,6 @@ describe('specs validate against the generated schemas', () => {
     for (const s of Object.values(docs)) for (const m of JSON.stringify(s).matchAll(/"\$ref":"([^"#]+)/g)) {
       expect(m[1].startsWith('.'), m[1]).toBe(true);
     }
-    expect(existsSync(join(SCHEMA, 'typed', 'er.schema.json'))).toBe(true);
+    expect(files['typed/er.schema.json']).toBeDefined();
   });
 });

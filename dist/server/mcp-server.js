@@ -7407,7 +7407,7 @@ function createContracts(tools, version) {
     for (const t of tools()) {
       out[`tools/${t.name}.input.schema.json`] = JSON.stringify({ $id: `${SCHEMA_BASE}tools/${t.name}.input.schema.json`, title: `${t.name} input`, ...toolInputSchema(t) }, null, 2) + "\n";
     }
-    out["openapi.yaml"] = `# Generated from server/adapters/inbound/mcp/contracts.ts — do not edit (npm run build:schema).${yaml(buildOpenApi(Object.keys(docs), tools(), version))}
+    out["openapi.yaml"] = `# Generated from server/adapters/inbound/mcp/contracts.ts — do not edit.${yaml(buildOpenApi(Object.keys(docs), tools(), version))}
 `;
     return memo2 = out;
   }, "files");
