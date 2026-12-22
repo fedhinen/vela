@@ -1,8 +1,8 @@
 # Examples
 
-Each JSON is the arguments for the `generate_html_diagram` tool. Feed one to the
-tool, or describe the architecture and let an agent produce an equivalent file.
-The output `.html` is fully self-contained — open it in any browser.
+Each JSON is a spec for the `render` CLI (`render examples/<name>.json --out <name>.html`),
+which builds the self-contained interactive HTML page. The MCP tools write
+`.drawio` instead (see the README).
 
 > Icons must be installed first (`./scripts/fetch-icons.sh`). Without them the
 > nodes render with category-colored initials.

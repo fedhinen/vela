@@ -24,9 +24,9 @@ server/
       deps.ts, drafts.ts       AppDeps (domain + ports + sessions + DIAGRAM_SCHEMA_URL); the staged-builder drafts
       files.ts                 WrittenFiles (write through the Workspace, report WrittenFile[]), readJsonFile
       render-spec.ts           spec → HTML + <name>.spec.json + elements JSON; the `render` CLI; bundles on demand
-      architecture.ts          generate_html_diagram, the .drawio paths, validate_diagram
+      architecture.ts          the .drawio paths (auto/manual, multi-page), validate_diagram
       builders.ts              diagram_* / sequence_* / <flow>_* drafts on a SessionStore
-      players.ts               the self-contained sequence and flow players
+      players.ts               sequence, flow and typed diagrams → .drawio
       export.ts                .drawio → PNG/SVG/PDF
       catalog.ts               list_shapes
       contracts.ts             the document contracts (JSON Schema 2020-12) from the Zod schemas and the core's typed specs

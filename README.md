@@ -1,11 +1,16 @@
 # AWS Architecture Diagram MCP
 
 An [MCP](https://modelcontextprotocol.io/) server that turns a list of AWS
-services and connections into a **self-contained, interactive architecture
-diagram** — a single HTML file you can open in any browser or attach to an
-email. No server, no internet, no build step for the consumer.
+services and connections — or a sequence, a workflow, a Gantt, an ER model and
+other typed diagrams — into an **editable [draw.io](https://www.drawio.com/)
+file**. Every MCP tool writes `.drawio` (native AWS4 shapes, one page per view);
+`export_diagram` turns it into PNG/SVG/PDF.
 
-It also generates `.drawio` files and writes the diagram's elements as neutral
+The self-contained interactive HTML page shown below is still produced by the
+`render` CLI from a `<name>.spec.json` (see [Spec files and the CLI](#spec-files-and-the-cli));
+no MCP tool writes HTML any more.
+
+It also writes the diagram's elements as neutral
 JSON — a machine-readable handoff (the sidecar `.json`) that
 downstream apps consume: the official [AWS IaC MCP](https://github.com/awslabs/mcp)
 for infrastructure, or a cost app such as `aws-cost-app-mcp` (a separate MCP) to
@@ -47,6 +52,15 @@ decisions, converging branches, loop-backs and a narrated walkthrough:
 
 ## Features
 
+- **`.drawio` for every diagram type** — architecture (`auto_generate_diagram`,
+  staged `diagram_*` drafts with one extra page per sequence), UML sequence,
+  workflow / data-flow / lifecycle, and nine typed diagrams through
+  `generate_typed_diagram` (`tree`, `layers`, `gantt`, `timeline`, `kanban`,
+  `journey`, `swimlane`, `er`, `class`). Geometry is ported from the interactive
+  views, so the file looks like the page, but every box stays editable.
+
+The bullets below describe the interactive HTML page (the `render` CLI):
+
 - **Interactive HTML diagram** (React Flow) — draggable nodes, animated edges,
   dark/light theme, any-language switch, LR/TB layout. Fully self-contained (icons
   inlined as base64), so it works from `file://` and as an email attachment.
@@ -73,17 +87,15 @@ decisions, converging branches, loop-backs and a narrated walkthrough:
   [Multi-tab documents](#multi-tab-documents-sequence--doc-tabs).
 - **Workflow, data-flow and lifecycle diagrams** — `generate_workflow_diagram`,
   `generate_dataflow_diagram` and `generate_lifecycle_diagram` (or the incremental
-  `<type>_create` → `_add_nodes` / `_add_edges` / `_add_steps` → `_render`) draw a
-  directed graph with typed node shapes (decision diamonds, datastores, states),
-  labeled branches and loop-backs, and an optional narrated walkthrough. Same
-  self-contained HTML, theme and SVG/PNG export as the other players.
+  `<type>_create` → `_add_nodes` / `_add_edges` → `_render`) write a `.drawio`
+  directed graph with typed node shapes (decision diamonds, datastores, states)
+  and labeled branches and loop-backs.
 - **Caption band** — `caption` (`eyebrow`, `title`, `text`, `meta[]`) renders a
   header above the canvas, so a file opened cold (email attachment, wiki link)
   says what it is, its version and its owner. In a tabbed document it frames every tab.
 - **Validation before render** — `validate_diagram` reports unresolved icons,
-  dangling connection endpoints and orphaned `parentId`/step references;
-  `generate_html_diagram` and `diagram_render` run the same check
-  and list what they found.
+  dangling connection endpoints and orphaned `parentId` references;
+  `diagram_render` runs the same check and lists what it found.
 - **Accessible** — the architecture canvas and the sequence player render as a
   figure with a generated text summary for screen readers (`describe={false}`
   in React to opt out).
@@ -201,82 +213,87 @@ Icons need no extra step per install — the plugin reads the shared
 
 ## Tools
 
+Every tool that writes a diagram writes `.drawio`.
+
 | Tool | Purpose |
 |------|---------|
-| `generate_html_diagram` | Interactive self-contained HTML diagram in one call (the main one) |
-| `diagram_create` | Start an incremental draft; returns a `draftId` |
+| `auto_generate_diagram` | Architecture `.drawio`, fully auto-laid-out (the main one) |
+| `generate_diagram` | Architecture `.drawio` with manual x/y positioning |
+| `diagram_create` | Start an incremental architecture draft; returns a `draftId` |
 | `diagram_add_services` | Append services (nodes) to a draft |
 | `diagram_add_connections` | Append connections (edges) to a draft |
 | `diagram_add_groups` | Append container groups to a draft |
-| `diagram_add_steps` | Append guided-walkthrough beats to a draft |
-| `diagram_add_sequence` | Add an animated UML sequence diagram as a second tab of a draft |
-| `diagram_add_doc_tab` | Add a prose tab (sections / bullets / code) to a draft |
-| `diagram_render` | Render an incremental draft to a self-contained HTML file |
-| `validate_diagram` | Lint a diagram payload before rendering: unresolved icons, dangling connection endpoints, orphaned `parentId`/step references |
-| `generate_sequence_diagram` | Standalone animated UML sequence player (no architecture canvas) |
+| `diagram_add_sequence` | Add a UML sequence to a draft (rendered as a second page) |
+| `diagram_render` | Validate a draft and write it as a multi-page `.drawio` |
+| `validate_diagram` | Lint a diagram payload before rendering: unresolved icons, dangling connection endpoints, orphaned `parentId` references |
+| `generate_sequence_diagram` | UML sequence diagram `.drawio` in one call |
 | `sequence_create` | Start an incremental sequence draft; returns a `draftId` |
 | `sequence_add_participants` | Append lifelines to a sequence draft |
 | `sequence_add_messages` | Append messages (arrows) to a sequence draft |
 | `sequence_add_notes` | Append notes to a sequence draft |
 | `sequence_add_fragments` | Append combined fragments (`alt` / `opt` / `loop` / …) anchored by event id |
 | `sequence_add_groups` | Append participant groups (bands) to a sequence draft |
-| `sequence_render` | Render a sequence draft to a self-contained HTML file |
-| `generate_workflow_diagram` | Interactive workflow / flowchart (start, task, decision, subprocess, wait, end) in one call |
+| `sequence_render` | Write a sequence draft as `.drawio` |
+| `generate_workflow_diagram` | Workflow / flowchart (start, task, decision, subprocess, wait, end) in one call |
 | `generate_dataflow_diagram` | Data-flow diagram (external, process, datastore) in one call |
 | `generate_lifecycle_diagram` | Lifecycle / state machine (initial, state, choice, final) in one call |
 | `workflow_create` · `dataflow_create` · `lifecycle_create` | Start an incremental flow draft; returns a `flowId` |
-| `<type>_add_nodes` · `<type>_add_edges` · `<type>_add_steps` | Append nodes, edges and walkthrough beats to a flow draft (`<type>` = `workflow`, `dataflow` or `lifecycle`) |
-| `<type>_render` | Render a flow draft to a self-contained HTML file |
-| `auto_generate_diagram` | Fully auto-laid-out `.drawio` file |
-| `generate_diagram` | `.drawio` with manual x/y positioning |
+| `<type>_add_nodes` · `<type>_add_edges` | Append nodes and edges to a flow draft (`<type>` = `workflow`, `dataflow` or `lifecycle`) |
+| `<type>_render` | Write a flow draft as `.drawio` |
+| `generate_typed_diagram` | One typed diagram as `.drawio`: `diagram.kind` is `tree`, `layers`, `gantt`, `timeline`, `kanban`, `journey`, `swimlane`, `er` or `class`; the other fields follow `get_schema({ name: "typed/<kind>" })` |
 | `export_diagram` | Convert `.drawio` → PNG/SVG/PDF (needs `drawio` CLI) |
 | `list_shapes` | AWS4 drawio shape names (for the `.drawio` path) |
 | `get_schema` | Any published contract of the running server (also served as `schema://…` resources) |
 
-That is 41 tools in all: the flow rows above stand for 18 (three types × six tools).
+That is 36 tools in all: the flow rows above stand for 15 (three types × five tools).
 
 For a diagram built up in stages (e.g. as an agent reasons through an
 architecture), use the **incremental builder**: `diagram_create` →
 `diagram_add_*` (in any order) → `diagram_render`. For a single-shot build, use
-`generate_html_diagram`. Both speak the exact same service/connection/group/step
-shape.
+`auto_generate_diagram`. In a draft, `shape` may be omitted: it is deduced from
+the service name.
 
-### Example: `generate_html_diagram`
+### Example: `auto_generate_diagram`
 
 ```jsonc
 {
   "title": "My App",
   "subtitle": "Serverless API",
-  "outputPath": "/tmp/my-app.html",
-  // Optional header band above the canvas, for a file that has to explain itself
-  // when opened cold (email attachment, wiki link). Omit for a bare canvas.
-  // A plain string is shorthand for just `text`.
-  "caption": {
-    "eyebrow": "Reference architecture",
-    "title": "My App — target state",
-    "text": "What this diagram shows and for whom.",
-    "meta": ["Version: v2", "Env: prod", "Owner: platform"]
-  },
+  "outputPath": "/tmp/my-app.drawio",
   "services": [
-    { "id": "api", "service": "Amazon API Gateway", "shape": "api_gateway", "category": "networking",
-      "role": "REST front door — routing, throttling, request validation" },
-    { "id": "fn",  "service": "AWS Lambda", "shape": "lambda", "category": "compute", "subnet": "private",
-      "role": "Handles CRUD operations", "config": { "iac": { "runtime": "nodejs22.x" } } },
-    { "id": "db",  "service": "Amazon DynamoDB", "shape": "dynamodb", "category": "database", "subnet": "private",
-      "role": "Primary store — single-digit-ms reads", "config": { "pricing": { "writeUnits": 100 } } }
+    { "id": "api", "service": "Amazon API Gateway", "shape": "api_gateway", "category": "networking" },
+    { "id": "fn",  "service": "AWS Lambda", "shape": "lambda", "category": "compute", "subnet": "private" },
+    { "id": "db",  "service": "Amazon DynamoDB", "shape": "dynamodb", "category": "database", "subnet": "private" }
   ],
   "connections": [
     { "id": "e1", "source": "api", "target": "fn", "type": "event", "label": "Invoke" },
     { "id": "e2", "source": "fn",  "target": "db", "type": "data",  "label": "Query" }
-  ],
-  "steps": [
-    { "eyebrow": "1 · Compute + data", "title": "Process & persist",
-      "body": "**Lambda** validates the request and writes to **DynamoDB**.",
-      "nodes": ["fn", "db"], "zoom": ["fn", "db"], "badge": false }
-  ],
-  "stepZoom": true
+  ]
 }
 ```
+
+### Example: `generate_typed_diagram`
+
+```jsonc
+{
+  "outputPath": "/tmp/migration.drawio",
+  "diagram": {
+    "kind": "gantt",
+    "title": "Migration plan",
+    "tasks": [
+      { "id": "a", "label": "Landing zone", "start": "2027-01-04", "end": "2027-01-22" },
+      { "id": "b", "label": "Data migration", "start": "2027-01-25", "end": "2027-03-05", "dependsOn": ["a"] }
+    ]
+  }
+}
+```
+
+An invalid `diagram` is refused with the typed spec's own messages.
+
+### Spec fields (the `render` CLI's HTML page)
+
+The fields below belong to the `<name>.spec.json` the `render` CLI turns into
+the interactive HTML page; the `.drawio` tools take the subset in their own schema.
 
 Each service needs `id`, `service`, `shape`, and `category`. Everything below is optional.
 
@@ -414,8 +431,8 @@ already authored as its own file drops in unchanged.
   `code`) and `"typed"` (`diagram: { kind: "gantt" | "er" | "workflow" | …, … }`,
   validated against the core's typed specs). Labels default per kind (Architecture / Arquitetura / …); `slug` sets
   the URL hash so a tab is linkable.
-- Incrementally, the draft tools do the same: `diagram_add_sequence` and
-  `diagram_add_doc_tab` before `diagram_render`.
+- Incrementally, `diagram_add_sequence` before `diagram_render` adds the
+  sequence as a second page of the `.drawio`.
 
 With fewer than two tabs nothing changes — the output stays the classic
 single-canvas diagram.
