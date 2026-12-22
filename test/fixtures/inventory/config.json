@@ -1,0 +1,6 @@
+{"configurationItems":[
+{"resourceType":"AWS::EC2::VPC","resourceId":"vpc-0aaa","configuration":{"cidrBlock":"10.0.0.0/16"},"tags":{"Name":"shop-vpc"}},
+{"resourceType":"AWS::EC2::Subnet","resourceId":"subnet-0app","configuration":{"cidrBlock":"10.0.1.0/24","vpcId":"vpc-0aaa"},"tags":{"Name":"app-a"}},
+{"resourceType":"AWS::EC2::Instance","resourceId":"i-0web","configuration":"{\"instanceType\":\"t3.small\"}","tags":{"Name":"web-1"},
+ "relationships":[{"resourceType":"AWS::EC2::Subnet","resourceId":"subnet-0app","relationshipName":"Is contained in Subnet"},{"resourceType":"AWS::EC2::VPC","resourceId":"vpc-0aaa","relationshipName":"Is contained in Vpc"}]}
+]}

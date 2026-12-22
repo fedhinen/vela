@@ -93,14 +93,14 @@ const CATEGORIES: Record<string, CategoryColors> = {
   general:     { fill: "#232F3E", tint: "#F2F3F3", stroke: "#232F3E" },
 };
 
-const EDGE_STYLE = `edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;`;
+const EDGE_STYLE = `edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;fontFamily=Helvetica;`;
 
 // Typed-connection palette: network/iam/event/data edges styled distinctly.
-const CONN_TYPES: Record<string, ConnTypeStyle> = {
-  network: { stroke: "#4a90d9" },
-  iam:     { stroke: "#DD344C", dashPattern: "6 4" },
-  event:   { stroke: "#E7157B", dashPattern: "2 4" },
-  data:    { stroke: "#3F8624" },
+const CONN_TYPES: Record<string, ConnTypeStyle & { legend: string }> = {
+  network: { stroke: "#4a90d9", legend: "Network / traffic / DNS" },
+  iam:     { stroke: "#DD344C", dashPattern: "6 4", legend: "IAM / protection (WAF)" },
+  event:   { stroke: "#E7157B", dashPattern: "2 4", legend: "Event / invocation" },
+  data:    { stroke: "#3F8624", legend: "Data" },
 };
 
 const ICON = 48;
@@ -121,7 +121,7 @@ function serviceCell(s: DrawioService, parent: string, x: number, y: number): st
 // An edge between two icons. `type` (network/iam/event/data) drives colour +
 // dash. Waypoints (absolute) come from the layout's route; exit/entry ratios
 // only when the caller pins them (manual generate_diagram).
-function edgeCell(c: DrawioConnection): string {
+function edgeCell(c: DrawioConnection, cellId: (id: string) => string = id => `svc-${id}`): string {
   const t: ConnTypeStyle | undefined = c.type !== undefined ? CONN_TYPES[c.type] : undefined;
   const stroke = t ? t.stroke : "#545B64";
   // Explicit `dashed` flag wins; otherwise the type may carry its own dash pattern.
@@ -135,7 +135,7 @@ function edgeCell(c: DrawioConnection): string {
     : "";
   const labelAttr = c.label ? ` value="${htmlValue(c.label)}"` : "";
   const pts = c.points?.length ? `\n            <Array as="points">${c.points.map(p => `<mxPoint x="${p.x}" y="${p.y}" />`).join("")}</Array>\n          ` : "";
-  return `        <mxCell id="${escapeXml(c.id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}${pinned}labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="${escapeXml(`svc-${c.source}`)}" target="${escapeXml(`svc-${c.target}`)}">
+  return `        <mxCell id="${escapeXml(c.id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}${pinned}labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="${escapeXml(cellId(c.source))}" target="${escapeXml(cellId(c.target))}">
           <mxGeometry relative="1" as="geometry">${pts}</mxGeometry>
         </mxCell>`;
 }
@@ -182,7 +182,9 @@ export function architectureModel(title: string, subtitle: string, services: rea
 
   // Edges first: draw.io paints in document order, so lines pass under the
   // containers' contents (icons and their names).
-  for (const c of connections) cells.push(edgeCell(c));
+  // An end may be a container (a line to "the 40 Lambdas of this subnet").
+  const groupIds = new Set(groups.map(g => g.id));
+  for (const c of connections) cells.push(edgeCell(c, id => (groupIds.has(id) ? id : `svc-${id}`)));
 
   // Containers, outermost first, nested in their parent with relative coordinates
   // so moving a container in draw.io moves what it holds.
@@ -203,6 +205,13 @@ export function architectureModel(title: string, subtitle: string, services: rea
   for (const s of services) {
     const at = nested(s.parentId, s.x, s.y);
     cells.push(serviceCell(s, at.parent, at.x, at.y));
+  }
+
+  // Legend of the connection types in use, right of everything.
+  const used = Object.keys(CONN_TYPES).filter(t => connections.some(c => c.type === t));
+  if (used.length) {
+    const right = Math.max(0, ...groups.map(g => g.x + g.w), ...services.map(s => s.x + ICON));
+    cells.push(typeLegend(used, right + 60, 130));
   }
 
   // Step badges on diagram
@@ -267,6 +276,25 @@ function stepBadge(number: number, x: number, y: number | undefined): string {
   return `        <mxCell id="step-${number}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#007CBD;strokeColor=default;fontColor=#FFFFFF;fontStyle=1;fontSize=16;fontFamily=Helvetica;shadow=1;glass=0;strokeWidth=2;align=center;verticalAlign=middle;" value="${number}" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="28" height="28" as="geometry" />
         </mxCell>`;
+}
+
+// Connection-type legend: a sample line and its meaning per type in use.
+function typeLegend(types: readonly string[], x: number, y: number): string {
+  const rows = types.map((t, i) => {
+    const st = CONN_TYPES[t];
+    const dash = st.dashPattern ? `dashed=1;dashPattern=${st.dashPattern};` : "";
+    const ry = y + 44 + i * 26;
+    return `        <mxCell id="type-legend-line-${t}" style="endArrow=classic;html=1;strokeWidth=1.5;strokeColor=${st.stroke};${dash}" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="${x + 16}" y="${ry}" as="sourcePoint" /><mxPoint x="${x + 66}" y="${ry}" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="type-legend-text-${t}" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontFamily=Helvetica;fontColor=#232F3E;" value="${htmlValue(st.legend)}" vertex="1" parent="1">
+          <mxGeometry x="${x + 76}" y="${ry - 10}" width="190" height="20" as="geometry" />
+        </mxCell>`;
+  });
+  return `        <mxCell id="type-legend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#BBBBBB;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fontFamily=Helvetica;fontColor=#232F3E;" value="Connections" vertex="1" parent="1">
+          <mxGeometry x="${x}" y="${y}" width="280" height="${36 + types.length * 26}" as="geometry" />
+        </mxCell>
+${rows.join("\n")}`;
 }
 
 // Legend panel (right sidebar). panelX/panelY are computed by the caller from the

@@ -1,0 +1,1 @@
+{"LoadBalancers":[{"LoadBalancerName":"front","LoadBalancerArn":"arn:aws:elasticloadbalancing:us-east-1:111:loadbalancer/app/front/0123456789abcdef","DNSName":"front-123456789.us-east-1.elb.amazonaws.com","VpcId":"vpc-0aaa","AvailabilityZones":[{"SubnetId":"subnet-0pub"}]}]}

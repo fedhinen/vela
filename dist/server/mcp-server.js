@@ -284,15 +284,15 @@ function bezierAt(p0, c1, c2, p1, t) {
 }
 __name(bezierAt, "bezierAt");
 function cubicMid(p0, c1, c2, p1) {
-  const N = 512, pts = [p0], len = [0];
-  for (let i2 = 1; i2 <= N; i2++) {
-    const q = bezierAt(p0, c1, c2, p1, i2 / N), r2 = pts[i2 - 1];
+  const N2 = 512, pts = [p0], len = [0];
+  for (let i2 = 1; i2 <= N2; i2++) {
+    const q = bezierAt(p0, c1, c2, p1, i2 / N2), r2 = pts[i2 - 1];
     pts.push(q);
     len.push(len[i2 - 1] + Math.hypot(q.x - r2.x, q.y - r2.y));
   }
-  const half = len[N] / 2;
+  const half = len[N2] / 2;
   let i = 1;
-  while (i < N && len[i] < half) i++;
+  while (i < N2 && len[i] < half) i++;
   const seg = len[i] - len[i - 1], f = seg ? (half - len[i - 1]) / seg : 0;
   return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f };
 }
@@ -2069,11 +2069,13 @@ var PAD_TOP = 56;
 var GAP = 30;
 var LANDSCAPE = 1.6;
 function serviceBlock(ids, out) {
+  const set = new Set(ids);
   const cols = Math.max(1, Math.ceil(Math.sqrt(ids.length * 1.3)));
   const rows = Math.ceil(ids.length / cols);
   return {
     w: cols * CELL_W,
     h: rows * CELL_H,
+    ids: set,
     place(x, y) {
       ids.forEach((id, i) => {
         const r2 = Math.floor(i / cols), c = i % cols;
@@ -2083,9 +2085,37 @@ function serviceBlock(ids, out) {
   };
 }
 __name(serviceBlock, "serviceBlock");
-function shelf(items) {
+function byConnectivity(items, edges) {
+  if (items.length < 3 || !edges.length) return [...items];
+  const w = items.map(() => items.map(() => 0));
+  const owner = /* @__PURE__ */ __name((id) => items.findIndex((it) => it.ids.has(id)), "owner");
+  for (const e2 of edges) {
+    const a = owner(e2.source), b2 = owner(e2.target);
+    if (a >= 0 && b2 >= 0 && a !== b2) {
+      w[a][b2]++;
+      w[b2][a]++;
+    }
+  }
+  const total = w.map((r2) => r2.reduce((x, y) => x + y, 0));
+  const left = items.map((_, i) => i);
+  const order = [];
+  const take = /* @__PURE__ */ __name((i) => {
+    order.push(i);
+    left.splice(left.indexOf(i), 1);
+  }, "take");
+  take(left.reduce((best, i) => total[i] > total[best] ? i : best, left[0]));
+  while (left.length) take(left.reduce((best, i) => {
+    const s2 = /* @__PURE__ */ __name((j) => order.reduce((acc, o) => acc + w[j][o], 0), "s");
+    return s2(i) > s2(best) ? i : best;
+  }, left[0]));
+  return order.map((i) => items[i]);
+}
+__name(byConnectivity, "byConnectivity");
+function shelf(unordered, edges = []) {
+  const items = byConnectivity(unordered, edges);
+  const ids = new Set(items.flatMap((it) => [...it.ids]));
   if (!items.length) return { w: 0, h: 0, place() {
-  } };
+  }, ids };
   const area = items.reduce((a, it) => a + (it.w + GAP) * (it.h + GAP), 0);
   const target = Math.max(...items.map((it) => it.w), Math.sqrt(area * LANDSCAPE));
   const pos = [];
@@ -2101,12 +2131,12 @@ function shelf(items) {
     rowH = Math.max(rowH, it.h);
     maxW = Math.max(maxW, x - GAP);
   }
-  return { w: maxW, h: y + rowH, place(ox, oy) {
+  return { w: maxW, h: y + rowH, ids, place(ox, oy) {
     for (const p of pos) p.it.place(ox + p.x, oy + p.y);
   } };
 }
 __name(shelf, "shelf");
-function gridLayout(serviceIds, groups, membership) {
+function gridLayout(serviceIds, groups, membership, edges = []) {
   const out = { services: /* @__PURE__ */ new Map(), groups: /* @__PURE__ */ new Map() };
   const known = new Set(groups.map((g) => g.id));
   const svcsOf = /* @__PURE__ */ new Map(), kidsOf = /* @__PURE__ */ new Map();
@@ -2123,20 +2153,27 @@ function gridLayout(serviceIds, groups, membership) {
   const seen = /* @__PURE__ */ new Set();
   const groupItem = /* @__PURE__ */ __name((g) => {
     seen.add(g.id);
-    const svcs = svcsOf.get(g.id) ?? [];
-    const inner = shelf([...svcs.length ? [serviceBlock(svcs, out)] : [], ...(kidsOf.get(g.id) ?? []).filter((k) => !seen.has(k.id)).map(groupItem)]);
+    const svcs = connectedFirst(svcsOf.get(g.id) ?? []);
+    const inner = shelf([...svcs.length ? [serviceBlock(svcs, out)] : [], ...(kidsOf.get(g.id) ?? []).filter((k) => !seen.has(k.id)).map(groupItem)], edges);
     const labelW = String(g.label ?? "").length * 7 + 60;
     const w = Math.max(inner.w + 2 * PAD, labelW, ICON + 2 * PAD), h = Math.max(inner.h, ICON) + PAD_TOP + PAD;
     return {
       w,
       h,
+      ids: /* @__PURE__ */ new Set([g.id, ...inner.ids]),
       place(x, y) {
         out.groups.set(g.id, { x, y, w, h });
         inner.place(x + PAD, y + PAD_TOP);
       }
     };
   }, "groupItem");
-  shelf([...rootSvcs.length ? [serviceBlock(rootSvcs, out)] : [], ...rootGroups.map(groupItem)]).place(0, 0);
+  const peer = /* @__PURE__ */ new Map();
+  for (const e2 of edges) {
+    if (!peer.has(e2.source)) peer.set(e2.source, membership[e2.target] ?? e2.target);
+    if (!peer.has(e2.target)) peer.set(e2.target, membership[e2.source] ?? e2.source);
+  }
+  const connectedFirst = /* @__PURE__ */ __name((ids) => ids.map((id, i) => ({ id, i, k: peer.get(id) })).sort((a, b2) => (a.k ? 0 : 1) - (b2.k ? 0 : 1) || (a.k ?? "").localeCompare(b2.k ?? "") || a.i - b2.i).map((x) => x.id), "connectedFirst");
+  shelf([...rootSvcs.length ? [serviceBlock(connectedFirst(rootSvcs), out)] : [], ...rootGroups.map(groupItem)], edges).place(0, 0);
   return out;
 }
 __name(gridLayout, "gridLayout");
@@ -2164,8 +2201,9 @@ async function computeLayout(spec10) {
   const groupBox = /* @__PURE__ */ new Map();
   const paths = {};
   const ids = new Set(services.map((s2) => s2.id));
+  const lines2 = layout3 === "grid" ? groupFanOuts(connections, services, membership) : connections;
   if (layout3 === "grid") {
-    const g = gridLayout(services.map((s2) => s2.id), groupsForLayout, membership);
+    const g = gridLayout(services.map((s2) => s2.id), groupsForLayout, membership, lines2);
     for (const [id, p] of g.services) svcPos.set(id, p);
     for (const [id, b2] of g.groups) groupBox.set(id, b2);
   } else {
@@ -2188,9 +2226,36 @@ async function computeLayout(spec10) {
     const p = svcPos.get(s2.id) || { x: 0, y: 0 };
     return { ...s2, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s2.id] && groupBox.has(membership[s2.id]) ? membership[s2.id] : void 0 };
   });
-  return { services: positioned, connections: connections.map((c) => paths[c.id]?.length ? { ...c, points: paths[c.id] } : c), groups };
+  return { services: positioned, connections: lines2.map((c) => paths[c.id]?.length ? { ...c, points: paths[c.id] } : c), groups };
 }
 __name(computeLayout, "computeLayout");
+var FAN_OUT = 8;
+function groupFanOuts(connections, services, membership) {
+  const shape = new Map(services.map((s2) => [s2.id, s2.shape]));
+  const pass = /* @__PURE__ */ __name((list2, end) => {
+    const other = end === "source" ? "target" : "source";
+    const buckets = /* @__PURE__ */ new Map();
+    for (const c of list2) {
+      const g = membership[c[other]];
+      if (!g || membership[c[end]] === g || c[end] === g) continue;
+      const k = `${c[end]}|${c.type ?? ""}|${g}`;
+      (buckets.get(k) ?? buckets.set(k, []).get(k)).push(c);
+    }
+    const drop = /* @__PURE__ */ new Set();
+    const added = [];
+    for (const [k, cs] of buckets) {
+      if (cs.length < FAN_OUT) continue;
+      cs.forEach((c) => drop.add(c));
+      const g = k.slice(k.lastIndexOf("|") + 1);
+      const shapes = new Set(cs.map((c) => shape.get(c[other])));
+      const what = shapes.size === 1 ? ` ${[...shapes][0] ?? ""}` : "";
+      added.push({ ...cs[0], id: `${cs[0].id}-x${cs.length}`, [other]: g, label: `${cs.length} ×${what}`.trim() });
+    }
+    return [...list2.filter((c) => !drop.has(c)), ...added];
+  }, "pass");
+  return pass(pass(connections, "source"), "target");
+}
+__name(groupFanOuts, "groupFanOuts");
 
 // server/domain/shared/xml.ts
 var XML_ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
@@ -2275,12 +2340,12 @@ var CATEGORIES = {
   management: { fill: "#E7157B", tint: "#FCE4EC", stroke: "#E7157B" },
   general: { fill: "#232F3E", tint: "#F2F3F3", stroke: "#232F3E" }
 };
-var EDGE_STYLE = `edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;`;
+var EDGE_STYLE = `edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;fontFamily=Helvetica;`;
 var CONN_TYPES = {
-  network: { stroke: "#4a90d9" },
-  iam: { stroke: "#DD344C", dashPattern: "6 4" },
-  event: { stroke: "#E7157B", dashPattern: "2 4" },
-  data: { stroke: "#3F8624" }
+  network: { stroke: "#4a90d9", legend: "Network / traffic / DNS" },
+  iam: { stroke: "#DD344C", dashPattern: "6 4", legend: "IAM / protection (WAF)" },
+  event: { stroke: "#E7157B", dashPattern: "2 4", legend: "Event / invocation" },
+  data: { stroke: "#3F8624", legend: "Data" }
 };
 var ICON2 = 48;
 function serviceCell(s2, parent, x, y) {
@@ -2292,7 +2357,7 @@ function serviceCell(s2, parent, x, y) {
         </mxCell>`;
 }
 __name(serviceCell, "serviceCell");
-function edgeCell(c) {
+function edgeCell(c, cellId = (id) => `svc-${id}`) {
   const t = c.type !== void 0 ? CONN_TYPES[c.type] : void 0;
   const stroke = t ? t.stroke : "#545B64";
   const dashStr = c.dashed ? `dashed=1;strokeColor=${stroke};` : t?.dashPattern ? `dashed=1;dashPattern=${t.dashPattern};strokeColor=${stroke};` : `strokeColor=${stroke};`;
@@ -2301,7 +2366,7 @@ function edgeCell(c) {
   const pts = c.points?.length ? `
             <Array as="points">${c.points.map((p) => `<mxPoint x="${p.x}" y="${p.y}" />`).join("")}</Array>
           ` : "";
-  return `        <mxCell id="${escapeXml(c.id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}${pinned}labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="${escapeXml(`svc-${c.source}`)}" target="${escapeXml(`svc-${c.target}`)}">
+  return `        <mxCell id="${escapeXml(c.id)}"${labelAttr} style="${EDGE_STYLE}${dashStr}${pinned}labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="${escapeXml(cellId(c.source))}" target="${escapeXml(cellId(c.target))}">
           <mxGeometry relative="1" as="geometry">${pts}</mxGeometry>
         </mxCell>`;
 }
@@ -2338,7 +2403,8 @@ function architectureModel(title, subtitle, services, connections, groups, optio
   if (externals && externals.length > 0) {
     cells.push(externalsCell(externals));
   }
-  for (const c of connections) cells.push(edgeCell(c));
+  const groupIds = new Set(groups.map((g) => g.id));
+  for (const c of connections) cells.push(edgeCell(c, (id) => groupIds.has(id) ? id : `svc-${id}`));
   const groupById = new Map(groups.map((g) => [g.id, g]));
   const depth = /* @__PURE__ */ __name((g) => {
     let d = 0;
@@ -2350,12 +2416,17 @@ function architectureModel(title, subtitle, services, connections, groups, optio
     return p ? { parent: p.id, x: x - p.x, y: y - p.y } : { parent: "1", x, y };
   }, "nested");
   for (const g of [...groups].sort((a, b2) => depth(a) - depth(b2))) {
-    const at = nested(g.parentId !== g.id ? g.parentId : void 0, g.x, g.y);
-    cells.push(groupCell(g.id, g.type, g.label, at.x, at.y, g.w, g.h, at.parent));
+    const at2 = nested(g.parentId !== g.id ? g.parentId : void 0, g.x, g.y);
+    cells.push(groupCell(g.id, g.type, g.label, at2.x, at2.y, g.w, g.h, at2.parent));
   }
   for (const s2 of services) {
-    const at = nested(s2.parentId, s2.x, s2.y);
-    cells.push(serviceCell(s2, at.parent, at.x, at.y));
+    const at2 = nested(s2.parentId, s2.x, s2.y);
+    cells.push(serviceCell(s2, at2.parent, at2.x, at2.y));
+  }
+  const used = Object.keys(CONN_TYPES).filter((t) => connections.some((c) => c.type === t));
+  if (used.length) {
+    const right = Math.max(0, ...groups.map((g) => g.x + g.w), ...services.map((s2) => s2.x + ICON2));
+    cells.push(typeLegend(used, right + 60, 130));
   }
   if (steps && steps.length > 0) {
     for (const s2 of steps) {
@@ -2421,6 +2492,24 @@ function stepBadge(number, x, y) {
         </mxCell>`;
 }
 __name(stepBadge, "stepBadge");
+function typeLegend(types, x, y) {
+  const rows = types.map((t, i) => {
+    const st = CONN_TYPES[t];
+    const dash = st.dashPattern ? `dashed=1;dashPattern=${st.dashPattern};` : "";
+    const ry = y + 44 + i * 26;
+    return `        <mxCell id="type-legend-line-${t}" style="endArrow=classic;html=1;strokeWidth=1.5;strokeColor=${st.stroke};${dash}" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="${x + 16}" y="${ry}" as="sourcePoint" /><mxPoint x="${x + 66}" y="${ry}" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="type-legend-text-${t}" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontFamily=Helvetica;fontColor=#232F3E;" value="${htmlValue(st.legend)}" vertex="1" parent="1">
+          <mxGeometry x="${x + 76}" y="${ry - 10}" width="190" height="20" as="geometry" />
+        </mxCell>`;
+  });
+  return `        <mxCell id="type-legend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#BBBBBB;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fontFamily=Helvetica;fontColor=#232F3E;" value="Connections" vertex="1" parent="1">
+          <mxGeometry x="${x}" y="${y}" width="280" height="${36 + types.length * 26}" as="geometry" />
+        </mxCell>
+${rows.join("\n")}`;
+}
+__name(typeLegend, "typeLegend");
 function legendPanel(steps, panelX = 1780, panelY = 130) {
   const panelH = steps.length * 60 + 40;
   let cells = `        <mxCell id="legend-bg" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.rect;fillColor2=none;strokeWidth=1;size=20;indent=5;fillColor=light-dark(#EDF3FF,#305363);strokeColor=#6c8ebf;rounded=1;" value="" vertex="1" parent="1">
@@ -2762,8 +2851,8 @@ function generateFlowDrawio(input) {
       const ext = /* @__PURE__ */ __name((n, sign) => (TB ? L.X[n.id] : L.Y[n.id]) + sign * (TB ? L.M[n.id].w : L.M[n.id].h) / 2, "ext");
       const off = 36 + 14 * lanes[side]++;
       const c = side === "right" ? Math.max(...span.map((n) => ext(n, 1))) + off : Math.min(...span.map((n) => ext(n, -1))) - off;
-      const at = /* @__PURE__ */ __name((id) => TB ? { x: c, y: L.Y[id] + TITLE_H } : { x: L.X[id], y: c + TITLE_H }, "at");
-      ends.points = [at(e2.from), at(e2.to)];
+      const at2 = /* @__PURE__ */ __name((id) => TB ? { x: c, y: L.Y[id] + TITLE_H } : { x: L.X[id], y: c + TITLE_H }, "at");
+      ends.points = [at2(e2.from), at2(e2.to)];
       const p = side === "right" ? TB ? "X=1;{}Y=0.5;" : "X=0.5;{}Y=1;" : TB ? "X=0;{}Y=0.5;" : "X=0.5;{}Y=0;";
       style += `exit${p.replace("{}", "exit")}entry${p.replace("{}", "entry")}`;
     }
@@ -2799,15 +2888,15 @@ function sequenceCells(seq, dy = 0) {
   });
   L.P.forEach((p, i) => {
     const w = p.actor ? 40 : sequenceHeadBoxW(p);
-    const top = L.headTopOf(i);
+    const top2 = L.headTopOf(i);
     const head = (p.stereotype && !p.actor ? `${htmlValue(`«${txt(p.stereotype)}»`)}&lt;br&gt;` : "") + label(txt(p.label), txt(p.sub));
     const style = `${FONT}shape=umlLifeline;perimeter=lifelinePerimeter;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=${L.HEAD_H};` + (p.actor ? "participant=umlActor;verticalLabelPosition=bottom;labelPosition=center;verticalAlign=top;" : "fillColor=#FFFFFF;strokeColor=#232F3E;");
-    cells.push(vertex(`p-${p.id}`, head, style, L.cx(i) - w / 2, y(top), w, L.lifeBotOf(i) - top));
+    cells.push(vertex(`p-${p.id}`, head, style, L.cx(i) - w / 2, y(top2), w, L.lifeBotOf(i) - top2));
     if (L.pEndStep[i] >= 0) cells.push(vertex(`p-${p.id}-destroy`, "", "shape=umlDestroy;strokeWidth=2;strokeColor=#232F3E;", L.cx(i) - 10, y(L.lifeBotOf(i)) - 10, 20, 20));
   });
   L.acts.forEach((a, ai) => {
-    const top = L.rowY(a.from) - 4, bot = L.rowY(a.to) + 10;
-    cells.push(vertex(`act-${ai}`, "", "html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#FFFFFF;strokeColor=#232F3E;", L.cx(a.p) - 5, y(top), 10, bot - top));
+    const top2 = L.rowY(a.from) - 4, bot = L.rowY(a.to) + 10;
+    cells.push(vertex(`act-${ai}`, "", "html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#FFFFFF;strokeColor=#232F3E;", L.cx(a.p) - 5, y(top2), 10, bot - top2));
   });
   L.evGeom.forEach((g, n) => {
     const e2 = L.EV[n];
@@ -2817,8 +2906,8 @@ function sequenceCells(seq, dy = 0) {
     if (g.shape === "note") cells.push(vertex(id, text2, `${FONT}shape=note;size=10;fillColor=#FFF8DC;strokeColor=#B7791F;`, g.x1, y(g.y - 18), g.x2 - g.x1, 36));
     else if (g.shape === "arrow") cells.push(edge(id, text2, style, { sourcePoint: { x: g.x1, y: y(g.y) }, targetPoint: { x: g.x2, y: y(g.y) } }));
     else if (g.shape === "self") {
-      const x = g.x + 5, top = y(g.y - 10), bot = y(g.y + 12);
-      cells.push(edge(id, text2, style + "align=left;spacingLeft=4;", { sourcePoint: { x, y: top }, targetPoint: { x, y: bot }, points: [{ x: x + 40, y: top }, { x: x + 40, y: bot }] }));
+      const x = g.x + 5, top2 = y(g.y - 10), bot = y(g.y + 12);
+      cells.push(edge(id, text2, style + "align=left;spacingLeft=4;", { sourcePoint: { x, y: top2 }, targetPoint: { x, y: bot }, points: [{ x: x + 40, y: top2 }, { x: x + 40, y: bot }] }));
     } else if (g.shape === "boundary") {
       cells.push(vertex(`${id}-dot`, "", "ellipse;fillColor=#232F3E;strokeColor=#232F3E;", g.dotx - 5, y(g.y) - 5, 10, 10));
       cells.push(edge(id, text2, style, { sourcePoint: { x: g.x1, y: y(g.y) }, targetPoint: { x: g.x2, y: y(g.y) } }));
@@ -4289,16 +4378,16 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
     });
   }
   rails.forEach((r2, k) => {
-    let a = 0, z13 = n - 1;
+    let a = 0, z14 = n - 1;
     const s0 = r2.span?.[0], s1 = r2.span?.[1];
     if (r2.span?.length === 2 && s0 != null && s1 != null && idx.has(s0) && idx.has(s1)) {
       a = Math.min(idx.get(s0), idx.get(s1));
-      z13 = Math.max(idx.get(s0), idx.get(s1));
+      z14 = Math.max(idx.get(s0), idx.get(s1));
     }
-    const top = bands[a]?.y ?? PAD2, bot = bands[z13] ? bands[z13].y + bands[z13].h : H - PAD2;
+    const top2 = bands[a]?.y ?? PAD2, bot = bands[z14] ? bands[z14].y + bands[z14].h : H - PAD2;
     const x = W0 - PAD2 + RAIL_GAP + k * (RAIL_W + RAIL_GAP);
     const c = diagramToneColor(r2.tone, diagramToneColor("neutral"));
-    cells.push(vertex(`rail-${k}`, label(r2.label), `${TEXT}rounded=1;arcSize=18;horizontal=0;fillColor=${c};fillOpacity=16;strokeColor=${c};strokeWidth=1.5;fontSize=14;fontStyle=1;`, x, top + dy, RAIL_W, bot - top));
+    cells.push(vertex(`rail-${k}`, label(r2.label), `${TEXT}rounded=1;arcSize=18;horizontal=0;fillColor=${c};fillOpacity=16;strokeColor=${c};strokeWidth=1.5;fontSize=14;fontStyle=1;`, x, top2 + dy, RAIL_W, bot - top2));
   });
   return cells;
 }, "layersCells");
@@ -4408,24 +4497,24 @@ var ganttCells = /* @__PURE__ */ __name((doc, dy) => {
   const L = layout(doc);
   const cells = [];
   const clampX = /* @__PURE__ */ __name((v) => Math.max(L.X0, Math.min(L.X0 + CHW, v)), "clampX");
-  const top = M2 + dy, chartTop = M2 + L.HDR + dy, chartBot = L.H - M2 + dy;
+  const top2 = M2 + dy, chartTop = M2 + L.HDR + dy, chartBot = L.H - M2 + dy;
   const colorOf = /* @__PURE__ */ __name((x) => x.t.tone ? diagramToneColor(x.t.tone) : x.sec >= 0 ? paletteColor(x.sec) : diagramToneColor("accent"), "colorOf");
   for (const r2 of L.rows) if (r2.type === "section")
     cells.push(vertex(`sec-${r2.s.id}`, label(r2.s.label), `${TEXT}${rule(PANEL)}align=left;verticalAlign=middle;spacingLeft=14;fontSize=13.5;fontStyle=1;`, M2, r2.y + dy, L.W - M2 * 2, r2.h));
   for (const d of L.weeks) cells.push(vertex(`grid-w-${d}`, "", rule(GRID), L.X(d), chartTop, 1, chartBot - chartTop));
-  for (const m of L.months) if (m.a > L.lo) cells.push(vertex(`grid-m-${m.a}`, "", rule(L.years.length && m.mm !== 0 ? GRID : LINE), L.X(m.a), top, 1, chartBot - top));
-  cells.push(vertex("axis-x", "", rule(LINE), L.X0, chartTop, CHW, 1), vertex("axis-y", "", rule(LINE), L.X0, top, 1, chartBot - top));
+  for (const m of L.months) if (m.a > L.lo) cells.push(vertex(`grid-m-${m.a}`, "", rule(L.years.length && m.mm !== 0 ? GRID : LINE), L.X(m.a), top2, 1, chartBot - top2));
+  cells.push(vertex("axis-x", "", rule(LINE), L.X0, chartTop, CHW, 1), vertex("axis-y", "", rule(LINE), L.X0, top2, 1, chartBot - top2));
   if (L.years.length) for (const yv of L.years) {
     const a = clampX(L.X(yv.a)), b2 = clampX(L.X(yv.b));
-    if (b2 - a > 40) cells.push(vertex(`hdr-y-${yv.yy}`, String(yv.yy), MUTED_TEXT, a, top, b2 - a, 28));
+    if (b2 - a > 40) cells.push(vertex(`hdr-y-${yv.yy}`, String(yv.yy), MUTED_TEXT, a, top2, b2 - a, 28));
   }
   else for (const m of L.months) {
     const a = clampX(L.X(m.a)), b2 = clampX(L.X(m.b)), w = b2 - a;
     const lab = w >= 62 ? `${MES[m.mm]} ${m.yy}` : w >= 30 ? MES[m.mm] : "";
-    if (lab) cells.push(vertex(`hdr-m-${m.a}`, lab, MUTED_TEXT, a, top, w, 28));
+    if (lab) cells.push(vertex(`hdr-m-${m.a}`, lab, MUTED_TEXT, a, top2, w, 28));
   }
   if (L.weekly) {
-    for (const d of L.weeks) if (L.X(d) + 30 < L.X0 + CHW) cells.push(vertex(`hdr-w-${d}`, dm(d), `${TEXT}text;fontColor=${MUTED};fontSize=11;align=left;verticalAlign=middle;`, L.X(d) + 2, top + 30, 40, 18));
+    for (const d of L.weeks) if (L.X(d) + 30 < L.X0 + CHW) cells.push(vertex(`hdr-w-${d}`, dm(d), `${TEXT}text;fontColor=${MUTED};fontSize=11;align=left;verticalAlign=middle;`, L.X(d) + 2, top2 + 30, 40, 18));
   }
   if (L.today != null && L.today >= L.lo && L.today <= L.hi) {
     const tx = L.X(L.today);
@@ -4566,15 +4655,15 @@ var kanbanCells = /* @__PURE__ */ __name((doc, dy) => {
   const over = cols.map((c) => c.limit != null && cards.filter((k) => k.column === c.id).length > c.limit);
   const HEAD2 = Math.max(...heads.map((h, i) => 22 + h.length * 19 + (over[i] ? 18 : 0)), 50) + 6;
   const colData = cols.map((c) => {
-    const list = cards.filter((k) => k.column === c.id);
+    const list2 = cards.filter((k) => k.column === c.id);
     let y = HEAD2 + CPAD;
-    const placed = list.map((k) => {
+    const placed = list2.map((k) => {
       const h = cardHeight(k, cw);
       const p = { k, h, y };
       y += h + CARD_GAP;
       return p;
     });
-    return { placed, h: Math.max(y + (list.length ? 0 : 60), HEAD2 + 80) };
+    return { placed, h: Math.max(y + (list2.length ? 0 : 60), HEAD2 + 80) };
   });
   const colH = Math.max(...colData.map((d) => d.h), 160);
   const cells = [];
@@ -4673,10 +4762,10 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
     const x0 = b2.x0 - (i ? GAP3 / 2 : 0), x1 = b2.x0 + b2.w + GAP3 / 2 - 2;
     cells.push(vertex(`stage-${b2.s.id}`, label(b2.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
   });
-  const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone8, prefix) => {
+  const chips = /* @__PURE__ */ __name((list2, hs, x, y0, tone8, prefix) => {
     const c = diagramToneColor(tone8);
     let yy = y0;
-    list.forEach((t, k) => {
+    list2.forEach((t, k) => {
       cells.push(vertex(`${prefix}-${k}`, label(t), `${TEXT}rounded=1;arcSize=10;fillColor=${c};fillOpacity=13;strokeColor=${c};align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontSize=${CHIP};`, x, yy + dy, cw, hs[k]));
       yy += hs[k] + 6;
     });
@@ -4848,14 +4937,14 @@ var swimlaneCells = /* @__PURE__ */ __name((doc, dy) => {
     if (e2.r.v2 != null && e2.r.v2 !== e2.r.v) push(vUse, e2.r.v2, e2);
     if (e2.r.h != null) push(hUse, e2.r.h, e2);
   }
-  const spread = /* @__PURE__ */ __name((list) => new Map(list.map((e2, i) => [e2, (i - (list.length - 1) / 2) * 8])), "spread");
-  for (const [c, list] of vUse) {
-    const off = spread(list), X = L.bx(c);
-    for (const e2 of list) e2.r.pts = e2.r.pts.map(([x, y]) => [Math.abs(x - X) < 0.01 ? x + (off.get(e2) ?? 0) : x, y]);
+  const spread = /* @__PURE__ */ __name((list2) => new Map(list2.map((e2, i) => [e2, (i - (list2.length - 1) / 2) * 8])), "spread");
+  for (const [c, list2] of vUse) {
+    const off = spread(list2), X = L.bx(c);
+    for (const e2 of list2) e2.r.pts = e2.r.pts.map(([x, y]) => [Math.abs(x - X) < 0.01 ? x + (off.get(e2) ?? 0) : x, y]);
   }
-  for (const [h, list] of hUse) {
-    const off = spread(list), Y = L.rowTop[h] ?? L.H - M5;
-    for (const e2 of list) {
+  for (const [h, list2] of hUse) {
+    const off = spread(list2), Y = L.rowTop[h] ?? L.H - M5;
+    for (const e2 of list2) {
       const pts = e2.r.pts;
       e2.r.pts = pts.map(([x, y], i) => [x, i > 0 && i < pts.length - 1 && Math.abs(y - Y) < 0.01 ? y + (off.get(e2) ?? 0) : y]);
     }
@@ -4936,11 +5025,11 @@ var PADX2 = 12;
 var monoW2 = /* @__PURE__ */ __name((s2, size) => String(s2 || "").length * size * 0.62, "monoW");
 var STEREO_TONE = { interface: "info", abstract: "purple", enum: "success", service: "teal" };
 function measure2(c) {
-  const at = c.attributes || [], me = c.methods || [];
+  const at2 = c.attributes || [], me = c.methods || [];
   const nameH = c.stereotype ? 50 : 36;
-  const atH = at.length ? at.length * MEM + 10 : 12;
+  const atH = at2.length ? at2.length * MEM + 10 : 12;
   const meH = me.length ? me.length * MEM + 10 : 12;
-  const w = Math.ceil(Math.max(170, monoW2(c.name, 15) + PADX2 * 2 + 6, c.stereotype ? textW(`«${c.stereotype}»`, 12) + PADX2 * 2 : 0, ...[...at, ...me].map((s2) => monoW2(s2, 12) + PADX2 * 2)));
+  const w = Math.ceil(Math.max(170, monoW2(c.name, 15) + PADX2 * 2 + 6, c.stereotype ? textW(`«${c.stereotype}»`, 12) + PADX2 * 2 : 0, ...[...at2, ...me].map((s2) => monoW2(s2, 12) + PADX2 * 2)));
   return { w, h: nameH + atH + meH, nameH, atH, meH };
 }
 __name(measure2, "measure");
@@ -4952,7 +5041,7 @@ var REL_STYLE = {
   aggregation: "startArrow=diamondThin;startFill=0;startSize=16;endArrow=none;",
   composition: "startArrow=diamondThin;startFill=1;startSize=16;endArrow=none;"
 };
-var lines = /* @__PURE__ */ __name((list) => list.map((s2) => htmlValue(s2)).join("&lt;br&gt;"), "lines");
+var lines = /* @__PURE__ */ __name((list2) => list2.map((s2) => htmlValue(s2)).join("&lt;br&gt;"), "lines");
 var classCells = /* @__PURE__ */ __name((doc, dy) => {
   const cls = doc.classes || [];
   const ids = new Set(cls.map((c) => c.id));
@@ -5215,6 +5304,1087 @@ function createCatalog() {
 }
 __name(createCatalog, "createCatalog");
 
+// server/domain/inventory/model.ts
+var snake = /* @__PURE__ */ __name((k) => k.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2").replace(/[-\s]+/g, "_").toLowerCase(), "snake");
+function snakeKeys(v) {
+  if (Array.isArray(v)) return v.map(snakeKeys);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [snake(k), snakeKeys(x)]));
+  return v;
+}
+__name(snakeKeys, "snakeKeys");
+function leafStrings(v, out = []) {
+  if (v == null) return out;
+  if (Array.isArray(v)) {
+    for (const x of v) leafStrings(x, out);
+    return out;
+  }
+  if (typeof v === "object") {
+    for (const x of Object.values(v)) leafStrings(x, out);
+    return out;
+  }
+  out.push(String(v));
+  return out;
+}
+__name(leafStrings, "leafStrings");
+function at(v, path) {
+  let cur = [v];
+  for (const part of path.split(".")) {
+    const next = [];
+    for (const c of cur.flatMap((x) => Array.isArray(x) ? x : [x])) {
+      if (c && typeof c === "object" && part in c) next.push(c[part]);
+    }
+    cur = next;
+    if (!cur.length) return [];
+  }
+  return cur.flatMap((x) => Array.isArray(x) ? x : [x]).filter((x) => x != null);
+}
+__name(at, "at");
+function lit(v) {
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (typeof v !== "string") return void 0;
+  const t = v.trim();
+  const m = /^"((?:[^"\\$]|\\.)*)"$/.exec(t);
+  if (m) return m[1].replace(/\\(.)/g, "$1");
+  return /^[^"{}[\]()=\s]+$/.test(t) && !/^(null|aws_|data\.|var\.|local\.)/.test(t) ? t : void 0;
+}
+__name(lit, "lit");
+function litAt(v, ...paths) {
+  for (const p of paths) for (const x of at(v, p)) {
+    const s2 = lit(x);
+    if (s2) return s2;
+  }
+  return void 0;
+}
+__name(litAt, "litAt");
+function nameTag(attrs) {
+  const t = attrs.tags;
+  if (Array.isArray(t)) {
+    for (const x of t) if (x && typeof x === "object" && /^name$/i.test(String(x.key))) return String(x.value);
+    return void 0;
+  }
+  if (t && typeof t === "object") return lit(t.name ?? t.Name);
+  if (typeof t === "string") return /"?Name"?\s*=\s*"([^"]*)"/.exec(t)?.[1];
+  return void 0;
+}
+__name(nameTag, "nameTag");
+
+// server/domain/inventory/parsers/hcl.ts
+var Reader = class {
+  static {
+    __name(this, "Reader");
+  }
+  i = 0;
+  s;
+  constructor(s2) {
+    this.s = s2;
+  }
+  get done() {
+    return this.i >= this.s.length;
+  }
+  peek(o = 0) {
+    return this.s[this.i + o];
+  }
+  /** Skip spaces, newlines and comments. */
+  skip(newlines = true) {
+    for (; ; ) {
+      const c = this.peek();
+      if (c === " " || c === "	" || c === "\r" || newlines && c === "\n") {
+        this.i++;
+        continue;
+      }
+      if (c === "#" || c === "/" && this.peek(1) === "/") {
+        while (!this.done && this.peek() !== "\n") this.i++;
+        continue;
+      }
+      if (c === "/" && this.peek(1) === "*") {
+        const e2 = this.s.indexOf("*/", this.i + 2);
+        this.i = e2 < 0 ? this.s.length : e2 + 2;
+        continue;
+      }
+      return;
+    }
+  }
+  ident() {
+    const m = /^[A-Za-z_][\w-]*/.exec(this.s.slice(this.i, this.i + 256));
+    if (!m) return "";
+    this.i += m[0].length;
+    return m[0];
+  }
+  /** A quoted string literal starting at `"`, returned without quotes (escapes kept raw). */
+  str() {
+    const start = ++this.i;
+    let depth = 0;
+    while (!this.done) {
+      const c = this.peek();
+      if (c === "\\") {
+        this.i += 2;
+        continue;
+      }
+      if ((c === "$" || c === "%") && this.peek(1) === "{") {
+        depth++;
+        this.i += 2;
+        continue;
+      }
+      if (c === "}" && depth > 0) {
+        depth--;
+        this.i++;
+        continue;
+      }
+      if (c === '"' && depth > 0) {
+        this.i++;
+        this.str();
+        continue;
+      }
+      if (c === '"') {
+        this.i++;
+        return this.s.slice(start, this.i - 1);
+      }
+      this.i++;
+    }
+    return this.s.slice(start);
+  }
+  /** Raw expression text up to the end of the attribute (newline at bracket depth 0). */
+  expr() {
+    const start = this.i;
+    let depth = 0;
+    while (!this.done) {
+      const c = this.peek();
+      if (c === '"') {
+        this.str();
+        continue;
+      }
+      if (c === "<" && this.peek(1) === "<") {
+        this.heredoc();
+        continue;
+      }
+      if (c === "#" || c === "/" && (this.peek(1) === "/" || this.peek(1) === "*")) {
+        if (depth === 0) break;
+        this.skip();
+        continue;
+      }
+      if (c === "(" || c === "[" || c === "{") depth++;
+      else if (c === ")" || c === "]" || c === "}") {
+        if (depth === 0) break;
+        depth--;
+      } else if (c === "\n" && depth === 0) break;
+      this.i++;
+    }
+    return this.s.slice(start, this.i).trim();
+  }
+  heredoc() {
+    const m = /^<<-?([A-Za-z_]\w*)[^\n]*\n/.exec(this.s.slice(this.i, this.i + 200));
+    if (!m) {
+      this.i += 2;
+      return;
+    }
+    this.i += m[0].length;
+    const end = new RegExp(`^[ \\t]*${m[1]}[ \\t]*$`, "m");
+    const rest = this.s.slice(this.i);
+    const e2 = end.exec(rest);
+    this.i += e2 ? e2.index + e2[0].length : rest.length;
+  }
+  /** Body until the matching `}` (or end of input at top level). */
+  body(top2 = false) {
+    const body = {};
+    const blocks = [];
+    const put = /* @__PURE__ */ __name((k, v) => {
+      if (!(k in body)) body[k] = v;
+      else body[k] = Array.isArray(body[k]) && !(typeof v === "string") ? [...body[k], v] : [body[k], v];
+    }, "put");
+    for (; ; ) {
+      this.skip();
+      if (this.done) return { body, blocks };
+      if (this.peek() === "}") {
+        this.i++;
+        if (!top2) return { body, blocks };
+        continue;
+      }
+      let key = this.peek() === '"' ? this.str() : this.ident();
+      if (!key) {
+        this.i++;
+        continue;
+      }
+      this.skip(false);
+      if (this.peek() === "=" && this.peek(1) !== "=") {
+        this.i++;
+        this.skip(false);
+        put(key, this.expr());
+        continue;
+      }
+      const labels = [];
+      for (; ; ) {
+        this.skip(false);
+        if (this.peek() === '"') labels.push(this.str());
+        else if (/[A-Za-z_]/.test(this.peek() ?? "")) labels.push(this.ident());
+        else break;
+      }
+      this.skip();
+      if (this.peek() !== "{") {
+        key = "";
+        continue;
+      }
+      this.i++;
+      const inner = this.body();
+      const block = { kind: key, labels, body: inner.body };
+      if (top2) blocks.push(block);
+      else put(key, inner.body);
+    }
+  }
+};
+function parseHclBlocks(text2) {
+  return new Reader(text2).body(true).blocks;
+}
+__name(parseHclBlocks, "parseHclBlocks");
+function parseTerraformHcl(text2, source) {
+  return parseHclBlocks(text2).filter((b2) => b2.kind === "resource" && b2.labels.length >= 2 && b2.labels[0].startsWith("aws_")).map((b2) => {
+    const id = litAt(b2.body, "id");
+    const arn = litAt(b2.body, "arn");
+    return { type: b2.labels[0], name: b2.labels[1], id, arn, attrs: b2.body, format: "terraform-hcl", source };
+  });
+}
+__name(parseTerraformHcl, "parseTerraformHcl");
+
+// server/domain/inventory/parsers/structured.ts
+import { parse as parseYaml, Scalar, YAMLMap, YAMLSeq } from "yaml";
+
+// server/domain/inventory/catalog.ts
+var N = /* @__PURE__ */ __name((shape, category, label2, extra = {}) => ({ role: "node", shape, category, label: label2, ...extra }), "N");
+var C = /* @__PURE__ */ __name((shape, category, label2) => ({ role: "count", shape, category, label: label2 }), "C");
+var KINDS = {
+  aws_vpc: { role: "container", shape: "vpc", category: "networking", label: "VPC", nameAttrs: ["cidr_block"] },
+  aws_subnet: { role: "container", shape: "vpc", category: "networking", label: "Subnet" },
+  aws_instance: N("ec2", "compute", "Amazon EC2", { detail: ["instance_type"] }),
+  aws_lambda_function: N("lambda", "compute", "AWS Lambda", { nameAttrs: ["function_name"], detail: ["runtime"] }),
+  aws_ecs_service: N("fargate", "compute", "Amazon ECS services", { nameAttrs: ["service_name"] }),
+  aws_ecs_cluster: N("ecs", "compute", "Amazon ECS clusters", { nameAttrs: ["cluster_name"] }),
+  aws_ecr_repository: N("ecr", "compute", "Amazon ECR", { nameAttrs: ["repository_name"] }),
+  aws_autoscaling_group: N("auto_scaling", "compute", "EC2 Auto Scaling", { nameAttrs: ["auto_scaling_group_name"] }),
+  aws_elastic_beanstalk_environment: N("elastic_beanstalk", "compute", "Elastic Beanstalk"),
+  aws_eks_cluster: N("eks", "compute", "Amazon EKS"),
+  aws_s3_bucket: N("s3", "storage", "Amazon S3", { nameAttrs: ["bucket", "bucket_name"] }),
+  aws_efs_file_system: N("elastic_file_system", "storage", "Amazon EFS"),
+  aws_dynamodb_table: N("dynamodb", "database", "Amazon DynamoDB", { nameAttrs: ["table_name"] }),
+  aws_db_instance: N("rds", "database", "Amazon RDS", { nameAttrs: ["identifier", "db_instance_identifier"], detail: ["instance_class", "db_instance_class", "engine"] }),
+  aws_rds_cluster: N("aurora", "database", "Amazon Aurora", { nameAttrs: ["cluster_identifier", "db_cluster_identifier"], detail: ["engine"] }),
+  aws_elasticache_cluster: N("elasticache", "database", "Amazon ElastiCache", { nameAttrs: ["cluster_id"] }),
+  aws_elasticache_replication_group: N("elasticache", "database", "Amazon ElastiCache", { nameAttrs: ["replication_group_id"] }),
+  aws_redshift_cluster: N("redshift", "database", "Amazon Redshift", { nameAttrs: ["cluster_identifier"] }),
+  aws_docdb_cluster: N("documentdb_with_mongodb_compatibility", "database", "Amazon DocumentDB"),
+  aws_lb: N("application_load_balancer", "networking", "Elastic Load Balancing", { nameAttrs: ["name", "load_balancer_name"], vpcLevel: true }),
+  aws_elb: N("classic_load_balancer", "networking", "Classic Load Balancer", { nameAttrs: ["name", "load_balancer_name"], vpcLevel: true }),
+  aws_nat_gateway: N("nat_gateway", "networking", "NAT Gateway"),
+  aws_internet_gateway: N("internet_gateway", "networking", "Internet Gateway", { vpcLevel: true }),
+  aws_vpn_gateway: N("vpn_gateway", "networking", "VPN Gateway", { vpcLevel: true }),
+  aws_vpc_endpoint: N("endpoints", "networking", "VPC Endpoints", { nameAttrs: ["service_name"], vpcLevel: true }),
+  aws_vpc_peering_connection: N("peering", "networking", "VPC Peering", { vpcLevel: true }),
+  aws_ec2_transit_gateway: N("transit_gateway", "networking", "Transit Gateway"),
+  aws_cloudfront_distribution: N("cloudfront", "networking", "Amazon CloudFront", { nameAttrs: ["aliases", "distribution_config.aliases", "aliases.items", "comment", "domain_name"] }),
+  aws_route53_zone: N("route_53", "networking", "Amazon Route 53", { nameAttrs: ["name"] }),
+  aws_api_gateway_rest_api: N("api_gateway", "networking", "Amazon API Gateway"),
+  aws_apigatewayv2_api: N("api_gateway", "networking", "Amazon API Gateway"),
+  aws_sqs_queue: N("sqs", "integration", "Amazon SQS", { nameAttrs: ["name", "queue_name"] }),
+  aws_sns_topic: N("sns", "integration", "Amazon SNS", { nameAttrs: ["name", "topic_name"] }),
+  aws_sfn_state_machine: N("step_functions", "integration", "AWS Step Functions", { nameAttrs: ["name", "state_machine_name"] }),
+  aws_cloudwatch_event_bus: N("eventbridge", "integration", "Amazon EventBridge"),
+  aws_mq_broker: N("mq", "integration", "Amazon MQ", { nameAttrs: ["broker_name"] }),
+  aws_appsync_graphql_api: N("appsync", "integration", "AWS AppSync"),
+  aws_transfer_server: N("transfer_family", "integration", "AWS Transfer Family"),
+  aws_kinesis_stream: N("kinesis_data_streams", "analytics", "Amazon Kinesis", { nameAttrs: ["name", "stream_name"] }),
+  aws_kinesis_firehose_delivery_stream: N("kinesis_data_firehose", "analytics", "Amazon Data Firehose", { nameAttrs: ["name", "delivery_stream_name"] }),
+  aws_cognito_user_pool: N("cognito", "security", "Amazon Cognito", { nameAttrs: ["name", "user_pool_name"] }),
+  aws_wafv2_web_acl: N("waf", "security", "AWS WAF", { nameAttrs: ["name"], detail: ["scope"] }),
+  aws_acm_certificate: N("certificate_manager", "security", "AWS Certificate Manager", { nameAttrs: ["domain_name"] }),
+  aws_secretsmanager_secret: N("secrets_manager", "security", "AWS Secrets Manager", { nameAttrs: ["name"] }),
+  aws_glue_job: N("glue", "analytics", "AWS Glue", { nameAttrs: ["name"] }),
+  aws_athena_workgroup: N("athena", "analytics", "Amazon Athena", { nameAttrs: ["name"] }),
+  aws_dms_replication_instance: N("database_migration_service", "analytics", "AWS DMS"),
+  aws_opensearch_domain: N("elasticsearch_service", "analytics", "Amazon OpenSearch", { nameAttrs: ["domain_name"] }),
+  aws_bedrockagent_agent: N("bedrock", "ai", "Amazon Bedrock", { nameAttrs: ["agent_name"] }),
+  aws_sagemaker_endpoint: N("sagemaker", "ai", "Amazon SageMaker"),
+  aws_cloudwatch_event_rule: C("eventbridge", "integration", "EventBridge rules"),
+  aws_iam_role: C("identity_and_access_management", "security", "IAM roles"),
+  aws_iam_policy: C("identity_and_access_management", "security", "IAM policies"),
+  aws_iam_user: C("identity_and_access_management", "security", "IAM users"),
+  aws_iam_group: C("identity_and_access_management", "security", "IAM groups"),
+  aws_security_group: C("vpc", "networking", "Security groups"),
+  aws_kms_key: C("key_management_service", "security", "KMS keys"),
+  aws_cloudwatch_log_group: C("cloudwatch", "management", "CloudWatch log groups"),
+  aws_cloudwatch_metric_alarm: C("cloudwatch", "management", "CloudWatch alarms"),
+  aws_config_config_rule: C("config", "management", "AWS Config rules"),
+  aws_ssm_parameter: C("systems_manager", "management", "SSM parameters"),
+  aws_key_pair: C("ec2", "compute", "EC2 key pairs"),
+  aws_cloudtrail: C("cloudtrail", "management", "CloudTrail trails")
+};
+var CFN_TO_TF = {
+  "AWS::EC2::VPC": "aws_vpc",
+  "AWS::EC2::Subnet": "aws_subnet",
+  "AWS::EC2::RouteTable": "aws_route_table",
+  "AWS::EC2::Route": "aws_route",
+  "AWS::EC2::SubnetRouteTableAssociation": "aws_route_table_association",
+  "AWS::EC2::InternetGateway": "aws_internet_gateway",
+  "AWS::EC2::VPCGatewayAttachment": "aws_internet_gateway_attachment",
+  "AWS::EC2::NatGateway": "aws_nat_gateway",
+  "AWS::EC2::VPNGateway": "aws_vpn_gateway",
+  "AWS::EC2::VPCEndpoint": "aws_vpc_endpoint",
+  "AWS::EC2::VPCPeeringConnection": "aws_vpc_peering_connection",
+  "AWS::EC2::TransitGateway": "aws_ec2_transit_gateway",
+  "AWS::EC2::Instance": "aws_instance",
+  "AWS::EC2::SecurityGroup": "aws_security_group",
+  "AWS::EC2::KeyPair": "aws_key_pair",
+  "AWS::Lambda::Function": "aws_lambda_function",
+  "AWS::Serverless::Function": "aws_lambda_function",
+  "AWS::Lambda::Permission": "aws_lambda_permission",
+  "AWS::Lambda::EventSourceMapping": "aws_lambda_event_source_mapping",
+  "AWS::ECS::Service": "aws_ecs_service",
+  "AWS::ECS::Cluster": "aws_ecs_cluster",
+  "AWS::ECR::Repository": "aws_ecr_repository",
+  "AWS::AutoScaling::AutoScalingGroup": "aws_autoscaling_group",
+  "AWS::ElasticBeanstalk::Environment": "aws_elastic_beanstalk_environment",
+  "AWS::EKS::Cluster": "aws_eks_cluster",
+  "AWS::S3::Bucket": "aws_s3_bucket",
+  "AWS::EFS::FileSystem": "aws_efs_file_system",
+  "AWS::DynamoDB::Table": "aws_dynamodb_table",
+  "AWS::Serverless::SimpleTable": "aws_dynamodb_table",
+  "AWS::RDS::DBInstance": "aws_db_instance",
+  "AWS::RDS::DBCluster": "aws_rds_cluster",
+  "AWS::RDS::DBSubnetGroup": "aws_db_subnet_group",
+  "AWS::ElastiCache::CacheCluster": "aws_elasticache_cluster",
+  "AWS::ElastiCache::ReplicationGroup": "aws_elasticache_replication_group",
+  "AWS::Redshift::Cluster": "aws_redshift_cluster",
+  "AWS::DocDB::DBCluster": "aws_docdb_cluster",
+  "AWS::ElasticLoadBalancingV2::LoadBalancer": "aws_lb",
+  "AWS::ElasticLoadBalancingV2::TargetGroup": "aws_lb_target_group",
+  "AWS::ElasticLoadBalancingV2::Listener": "aws_lb_listener",
+  "AWS::ElasticLoadBalancingV2::ListenerRule": "aws_lb_listener_rule",
+  "AWS::ElasticLoadBalancing::LoadBalancer": "aws_elb",
+  "AWS::CloudFront::Distribution": "aws_cloudfront_distribution",
+  "AWS::Route53::HostedZone": "aws_route53_zone",
+  "AWS::Route53::RecordSet": "aws_route53_record",
+  "AWS::ApiGateway::RestApi": "aws_api_gateway_rest_api",
+  "AWS::Serverless::Api": "aws_api_gateway_rest_api",
+  "AWS::ApiGateway::Method": "aws_api_gateway_method",
+  "AWS::ApiGatewayV2::Api": "aws_apigatewayv2_api",
+  "AWS::Serverless::HttpApi": "aws_apigatewayv2_api",
+  "AWS::ApiGatewayV2::Integration": "aws_apigatewayv2_integration",
+  "AWS::SQS::Queue": "aws_sqs_queue",
+  "AWS::SNS::Topic": "aws_sns_topic",
+  "AWS::SNS::Subscription": "aws_sns_topic_subscription",
+  "AWS::StepFunctions::StateMachine": "aws_sfn_state_machine",
+  "AWS::Serverless::StateMachine": "aws_sfn_state_machine",
+  "AWS::Events::EventBus": "aws_cloudwatch_event_bus",
+  "AWS::Events::Rule": "aws_cloudwatch_event_rule",
+  "AWS::AmazonMQ::Broker": "aws_mq_broker",
+  "AWS::AppSync::GraphQLApi": "aws_appsync_graphql_api",
+  "AWS::Transfer::Server": "aws_transfer_server",
+  "AWS::Kinesis::Stream": "aws_kinesis_stream",
+  "AWS::KinesisFirehose::DeliveryStream": "aws_kinesis_firehose_delivery_stream",
+  "AWS::Cognito::UserPool": "aws_cognito_user_pool",
+  "AWS::WAFv2::WebACL": "aws_wafv2_web_acl",
+  "AWS::WAFv2::WebACLAssociation": "aws_wafv2_web_acl_association",
+  "AWS::CertificateManager::Certificate": "aws_acm_certificate",
+  "AWS::SecretsManager::Secret": "aws_secretsmanager_secret",
+  "AWS::Glue::Job": "aws_glue_job",
+  "AWS::Athena::WorkGroup": "aws_athena_workgroup",
+  "AWS::DMS::ReplicationInstance": "aws_dms_replication_instance",
+  "AWS::OpenSearchService::Domain": "aws_opensearch_domain",
+  "AWS::Bedrock::Agent": "aws_bedrockagent_agent",
+  "AWS::SageMaker::Endpoint": "aws_sagemaker_endpoint",
+  "AWS::IAM::Role": "aws_iam_role",
+  "AWS::IAM::Policy": "aws_iam_policy",
+  "AWS::IAM::ManagedPolicy": "aws_iam_policy",
+  "AWS::IAM::User": "aws_iam_user",
+  "AWS::IAM::Group": "aws_iam_group",
+  "AWS::KMS::Key": "aws_kms_key",
+  "AWS::Logs::LogGroup": "aws_cloudwatch_log_group",
+  "AWS::CloudWatch::Alarm": "aws_cloudwatch_metric_alarm",
+  "AWS::Config::ConfigRule": "aws_config_config_rule",
+  "AWS::SSM::Parameter": "aws_ssm_parameter",
+  "AWS::CloudTrail::Trail": "aws_cloudtrail"
+};
+
+// server/domain/inventory/parsers/structured.ts
+var isObj2 = /* @__PURE__ */ __name((v) => !!v && typeof v === "object" && !Array.isArray(v), "isObj");
+var str2 = /* @__PURE__ */ __name((v) => typeof v === "string" ? v : v == null ? void 0 : typeof v === "number" ? String(v) : void 0, "str");
+function tfModule(m, source, out) {
+  if (!isObj2(m)) return;
+  for (const r2 of m.resources || []) {
+    if (!isObj2(r2) || r2.mode === "data" || !String(r2.type).startsWith("aws_")) continue;
+    const values = isObj2(r2.values) ? r2.values : {};
+    out.push({ type: String(r2.type), name: String(r2.name) + (r2.index != null ? `[${String(r2.index)}]` : ""), id: str2(values.id), arn: str2(values.arn), attrs: values, format: "terraform-json", source });
+  }
+  for (const c of m.child_modules || []) tfModule(c, source, out);
+}
+__name(tfModule, "tfModule");
+function parseTerraformJson(doc, source) {
+  const out = [];
+  if (isObj2(doc.values)) tfModule(doc.values.root_module, source, out);
+  else if (isObj2(doc.planned_values)) tfModule(doc.planned_values.root_module, source, out);
+  else if (Array.isArray(doc.resources)) {
+    for (const r2 of doc.resources) {
+      if (!isObj2(r2) || r2.mode === "data" || !String(r2.type).startsWith("aws_")) continue;
+      (r2.instances || []).forEach((inst, i, all) => {
+        const a = isObj2(inst) && isObj2(inst.attributes) ? inst.attributes : {};
+        out.push({ type: String(r2.type), name: String(r2.name) + (all.length > 1 ? `[${i}]` : ""), id: str2(a.id), arn: str2(a.arn), attrs: a, format: "terraform-json", source });
+      });
+    }
+  }
+  return out;
+}
+__name(parseTerraformJson, "parseTerraformJson");
+function intrinsics(v) {
+  if (Array.isArray(v)) return v.map(intrinsics);
+  if (!isObj2(v)) return v;
+  const keys = Object.keys(v);
+  if (keys.length === 1) {
+    const [k] = keys, x = v[k];
+    if (k === "Ref") return String(x);
+    if (k === "Fn::GetAtt") return Array.isArray(x) ? String(x[0]) : String(x).split(".")[0];
+    if (k === "Fn::Sub") return Array.isArray(x) ? String(x[0]) : String(x);
+    if (k === "Fn::Join" && Array.isArray(x)) return (Array.isArray(x[1]) ? x[1] : []).map((p) => {
+      const s2 = intrinsics(p);
+      return typeof s2 === "string" ? s2 : JSON.stringify(s2);
+    }).join(String(x[0]));
+    if (k === "Fn::ImportValue" || k === "Fn::Select" || k === "Fn::If") return intrinsics(x);
+  }
+  return Object.fromEntries(Object.entries(v).map(([a, b2]) => [a, intrinsics(b2)]));
+}
+__name(intrinsics, "intrinsics");
+function parseCloudFormation(doc, source) {
+  const out = [];
+  for (const [logical, r2] of Object.entries(isObj2(doc.Resources) ? doc.Resources : {})) {
+    if (!isObj2(r2)) continue;
+    const type = CFN_TO_TF[String(r2.Type)];
+    if (!type) continue;
+    const props = snakeKeys(intrinsics(r2.Properties ?? {}));
+    out.push({ type, name: logical, attrs: props, format: "cloudformation", source });
+  }
+  return out;
+}
+__name(parseCloudFormation, "parseCloudFormation");
+function parseCfnYaml(text2) {
+  const tag = /* @__PURE__ */ __name((name, fn, kind) => ({
+    tag: `!${name}`,
+    collection: kind === "seq" ? "seq" : void 0,
+    resolve: /* @__PURE__ */ __name((v) => {
+      const val = v instanceof YAMLSeq ? v.toJSON() : v instanceof Scalar ? v.value : v instanceof YAMLMap ? v.toJSON() : v;
+      return { [fn]: name === "GetAtt" && typeof val === "string" ? val.split(".") : val };
+    }, "resolve")
+  }), "tag");
+  const names = [["Ref", "Ref"], ["GetAtt", "Fn::GetAtt"], ["Sub", "Fn::Sub"], ["Join", "Fn::Join"], ["ImportValue", "Fn::ImportValue"], ["Select", "Fn::Select"], ["If", "Fn::If"], ["Split", "Fn::Split"], ["FindInMap", "Fn::FindInMap"], ["GetAZs", "Fn::GetAZs"], ["Base64", "Fn::Base64"], ["Equals", "Fn::Equals"], ["Not", "Fn::Not"], ["And", "Fn::And"], ["Or", "Fn::Or"], ["Condition", "Condition"], ["Cidr", "Fn::Cidr"]];
+  const customTags = names.flatMap(([n, f]) => [tag(n, f, "scalar"), tag(n, f, "seq"), { ...tag(n, f, "scalar"), collection: "map" }]);
+  return parseYaml(text2, { customTags, uniqueKeys: false, logLevel: "silent" });
+}
+__name(parseCfnYaml, "parseCfnYaml");
+function configItem(it, source) {
+  const type = CFN_TO_TF[String(it.resourceType)];
+  if (!type) return null;
+  let conf = it.configuration;
+  if (typeof conf === "string") {
+    try {
+      conf = JSON.parse(conf);
+    } catch {
+      conf = {};
+    }
+  }
+  const attrs = snakeKeys(isObj2(conf) ? conf : {});
+  if (it.tags) attrs.tags = it.tags;
+  for (const rel of it.relationships || []) {
+    if (!isObj2(rel)) continue;
+    const rt = CFN_TO_TF[String(rel.resourceType)], rid = str2(rel.resourceId);
+    if (!rid) continue;
+    if (rt === "aws_subnet" && /contained in/i.test(String(rel.relationshipName))) attrs.subnet_id ??= rid;
+    else if (rt === "aws_vpc" && /contained in/i.test(String(rel.relationshipName))) attrs.vpc_id ??= rid;
+  }
+  return { type, name: str2(it.resourceName) || str2(it.resourceId) || "?", id: str2(it.resourceId), arn: str2(it.arn) || str2(it.ARN), attrs, format: "aws-config", source };
+}
+__name(configItem, "configItem");
+function parseAwsConfig(doc, source) {
+  const items = Array.isArray(doc) ? doc : isObj2(doc) && Array.isArray(doc.configurationItems) ? doc.configurationItems : isObj2(doc) && Array.isArray(doc.Results) ? doc.Results.map((r2) => {
+    try {
+      return typeof r2 === "string" ? JSON.parse(r2) : r2;
+    } catch {
+      return null;
+    }
+  }) : isObj2(doc) && doc.resourceType ? [doc] : [];
+  return items.flatMap((it) => isObj2(it) ? [configItem(it, source)] : []).filter((r2) => !!r2);
+}
+__name(parseAwsConfig, "parseAwsConfig");
+var list = /* @__PURE__ */ __name((k) => (d) => Array.isArray(d[k]) ? d[k] : [], "list");
+var CLI = {
+  Reservations: { type: "aws_instance", items: /* @__PURE__ */ __name((d) => list("Reservations")(d).flatMap((r2) => isObj2(r2) && Array.isArray(r2.Instances) ? r2.Instances : []), "items"), name: [], id: ["InstanceId"] },
+  LoadBalancers: { type: "aws_lb", items: list("LoadBalancers"), name: ["LoadBalancerName"], arn: ["LoadBalancerArn"] },
+  TargetGroups: { type: "aws_lb_target_group", items: list("TargetGroups"), name: ["TargetGroupName"], arn: ["TargetGroupArn"] },
+  Functions: { type: "aws_lambda_function", items: list("Functions"), name: ["FunctionName"], arn: ["FunctionArn"] },
+  Buckets: { type: "aws_s3_bucket", items: list("Buckets"), name: ["Name"] },
+  HostedZones: { type: "aws_route53_zone", items: list("HostedZones"), name: ["Name"], id: ["Id"] },
+  Vpcs: { type: "aws_vpc", items: list("Vpcs"), name: [], id: ["VpcId"] },
+  Subnets: { type: "aws_subnet", items: list("Subnets"), name: [], id: ["SubnetId"], arn: ["SubnetArn"] },
+  RouteTables: { type: "aws_route_table", items: list("RouteTables"), name: [], id: ["RouteTableId"] },
+  InternetGateways: { type: "aws_internet_gateway", items: list("InternetGateways"), name: [], id: ["InternetGatewayId"] },
+  NatGateways: { type: "aws_nat_gateway", items: list("NatGateways"), name: [], id: ["NatGatewayId"] },
+  DBInstances: { type: "aws_db_instance", items: list("DBInstances"), name: ["DBInstanceIdentifier"], arn: ["DBInstanceArn"] },
+  DBClusters: { type: "aws_rds_cluster", items: list("DBClusters"), name: ["DBClusterIdentifier"], arn: ["DBClusterArn"] },
+  Topics: { type: "aws_sns_topic", items: list("Topics"), name: [], arn: ["TopicArn"] },
+  stateMachines: { type: "aws_sfn_state_machine", items: list("stateMachines"), name: ["name"], arn: ["stateMachineArn"] },
+  UserPools: { type: "aws_cognito_user_pool", items: list("UserPools"), name: ["Name"], id: ["Id"] },
+  WebACLs: { type: "aws_wafv2_web_acl", items: list("WebACLs"), name: ["Name"], id: ["Id"], arn: ["ARN"] },
+  TableNames: { type: "aws_dynamodb_table", items: /* @__PURE__ */ __name((d) => list("TableNames")(d).map((n) => ({ TableName: n })), "items"), name: ["TableName"] },
+  QueueUrls: { type: "aws_sqs_queue", items: /* @__PURE__ */ __name((d) => list("QueueUrls")(d).map((u) => ({ QueueUrl: u, QueueName: String(u).split("/").pop() })), "items"), name: ["QueueName"] },
+  DistributionList: { type: "aws_cloudfront_distribution", items: /* @__PURE__ */ __name((d) => isObj2(d.DistributionList) && Array.isArray(d.DistributionList.Items) ? d.DistributionList.Items : [], "items"), name: ["DomainName"], id: ["Id"], arn: ["ARN"] },
+  items: { type: "aws_api_gateway_rest_api", items: /* @__PURE__ */ __name((d) => list("items")(d).filter((x) => isObj2(x) && "rootResourceId" in x), "items"), name: ["name"], id: ["id"] },
+  Items: { type: "aws_apigatewayv2_api", items: /* @__PURE__ */ __name((d) => list("Items")(d).filter((x) => isObj2(x) && "ApiEndpoint" in x), "items"), name: ["Name"], id: ["ApiId"] }
+};
+var first = /* @__PURE__ */ __name((o, keys) => {
+  for (const k of keys || []) if (o[k] != null) return String(o[k]);
+  return void 0;
+}, "first");
+function cliSpecial(doc, source) {
+  const out = [];
+  if (Array.isArray(doc.ResourceRecordSets)) {
+    const zone = str2(doc.HostedZoneId) || /Z[0-9A-Z]{8,}/.exec(source)?.[0];
+    doc.ResourceRecordSets.forEach((r2, i) => {
+      if (!isObj2(r2)) return;
+      out.push({ type: "aws_route53_record", name: `${String(r2.Name)}#${i}`, attrs: { ...snakeKeys(r2), zone_id: zone }, format: "aws-cli", source });
+    });
+  }
+  if (Array.isArray(doc.TargetHealthDescriptions)) {
+    const tg = str2(doc.TargetGroupArn) || str2(doc.arn);
+    doc.TargetHealthDescriptions.forEach((t, i) => {
+      if (!isObj2(t) || !tg) return;
+      const target = isObj2(t.Target) ? t.Target : {};
+      out.push({ type: "aws_lb_target_group_attachment", name: `${tg}#${i}`, attrs: { target_group_arn: tg, target_id: str2(target.Id), port: target.Port, health: isObj2(t.TargetHealth) ? str2(t.TargetHealth.State) : void 0 }, format: "aws-cli", source });
+    });
+  }
+  return out;
+}
+__name(cliSpecial, "cliSpecial");
+function parseAwsCli(doc, source) {
+  const out = cliSpecial(doc, source);
+  for (const [key, sh] of Object.entries(CLI)) {
+    if (!(key in doc)) continue;
+    for (const it of sh.items(doc)) {
+      if (!isObj2(it)) continue;
+      const attrs = snakeKeys(it);
+      out.push({ type: sh.type, name: first(it, sh.name) || first(it, sh.id) || first(it, sh.arn) || "?", id: first(it, sh.id), arn: first(it, sh.arn), attrs, format: "aws-cli", source });
+    }
+  }
+  return out;
+}
+__name(parseAwsCli, "parseAwsCli");
+function detectStructured(doc) {
+  if (Array.isArray(doc)) return doc.some((x) => isObj2(x) && "resourceType" in x) ? "aws-config" : null;
+  if (!isObj2(doc)) return null;
+  if (isObj2(doc.Resources) || "AWSTemplateFormatVersion" in doc) return "cloudformation";
+  if ("format_version" in doc && (isObj2(doc.values) || isObj2(doc.planned_values))) return "terraform-json";
+  if ("terraform_version" in doc && Array.isArray(doc.resources)) return "terraform-json";
+  if ("resourceType" in doc || Array.isArray(doc.configurationItems) || Array.isArray(doc.Results) && doc.Results.some((r2) => typeof r2 === "string" && r2.includes("resourceType"))) return "aws-config";
+  if (Object.keys(CLI).some((k) => k in doc) || "ResourceRecordSets" in doc || "TargetHealthDescriptions" in doc) return "aws-cli";
+  return null;
+}
+__name(detectStructured, "detectStructured");
+function parseStructured(doc, format, source) {
+  switch (format) {
+    case "terraform-json":
+      return parseTerraformJson(doc, source);
+    case "cloudformation":
+      return parseCloudFormation(doc, source);
+    case "aws-config":
+      return parseAwsConfig(doc, source);
+    case "aws-cli":
+      return parseAwsCli(doc, source);
+    default:
+      return [];
+  }
+}
+__name(parseStructured, "parseStructured");
+
+// server/domain/inventory/parsers/index.ts
+var INVENTORY_EXTENSIONS = [".tf", ".json", ".tfstate", ".yaml", ".yml", ".template"];
+function parseInventoryFile(path, text2) {
+  const ext = path.slice(path.lastIndexOf(".")).toLowerCase();
+  if (ext === ".tf") {
+    const resources = parseTerraformHcl(text2, path);
+    return resources.length ? { format: "terraform-hcl", resources } : null;
+  }
+  let doc;
+  try {
+    doc = ext === ".yaml" || ext === ".yml" ? parseCfnYaml(text2) : JSON.parse(text2);
+  } catch {
+    if (ext !== ".template") return null;
+    try {
+      doc = parseCfnYaml(text2);
+    } catch {
+      return null;
+    }
+  }
+  const format = detectStructured(doc);
+  if (!format) return null;
+  return { format, resources: parseStructured(doc, format, path) };
+}
+__name(parseInventoryFile, "parseInventoryFile");
+
+// server/domain/inventory/resolve.ts
+var IDENTITY_ATTRS = [
+  "id",
+  "arn",
+  "name",
+  "function_name",
+  "bucket",
+  "bucket_name",
+  "table_name",
+  "queue_name",
+  "topic_name",
+  "dns_name",
+  "domain_name",
+  "private_ip",
+  "private_ip_address",
+  "load_balancer_name",
+  "target_group_name",
+  "identifier",
+  "db_instance_identifier",
+  "cluster_identifier",
+  "api_id",
+  "rest_api_id",
+  "user_pool_id",
+  "instance_id",
+  "vpc_id",
+  "subnet_id",
+  "nat_gateway_id",
+  "internet_gateway_id",
+  "route_table_id",
+  "queue_url",
+  "topic_arn",
+  "function_arn",
+  "load_balancer_arn",
+  "target_group_arn",
+  "web_acl_arn",
+  "state_machine_arn",
+  "aliases",
+  "aliases.items",
+  "distribution_config.aliases",
+  "service_name",
+  "cluster_name"
+];
+function tokensOf(v) {
+  const out = /* @__PURE__ */ new Set();
+  const add = /* @__PURE__ */ __name((s2) => {
+    const t = s2?.trim().replace(/^["']|["']$/g, "").toLowerCase();
+    if (t && t.length > 1 && t !== "*") out.add(t);
+  }, "add");
+  for (const raw of leafStrings(v)) {
+    add(raw);
+    for (const m of raw.matchAll(/"((?:[^"\\]|\\.)*)"/g)) add(m[1]);
+    for (const m of raw.matchAll(/\b(aws_[a-z0-9_]+)\.([A-Za-z0-9_-]+)/g)) add(`${m[1]}.${m[2]}`);
+    for (const m of raw.matchAll(/\b(aws_[a-z0-9_]+?)__([A-Za-z0-9_.-]+?)__[a-z_]+\b/g)) add(`${m[1]}.${m[2]}`);
+    for (const m of raw.matchAll(/\$\{([A-Za-z0-9_.:-]+)\}/g)) {
+      add(m[1]);
+      add(m[1].split(".")[0]);
+    }
+    for (const m of raw.matchAll(/(?:dualstack\.)?(?:internal-)?([a-z0-9-]+?)-\d{6,}\.[a-z0-9-]+\.elb\.amazonaws\.com/gi)) add(m[1]);
+    for (const m of raw.matchAll(/([a-z0-9.-]+?)\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com/gi)) add(m[1]);
+    for (const m of raw.matchAll(/(?:loadbalancer|listener|targetgroup)[/_](?:app[/_]|net[/_])?([A-Za-z0-9-]+?)[/_][0-9a-f]{16}/g)) add(m[1]);
+    for (const seg of raw.split(/[:/"'\s,()[\]{}=|]+/)) add(seg);
+  }
+  return [...out];
+}
+__name(tokensOf, "tokensOf");
+var ResourceIndex = class {
+  static {
+    __name(this, "ResourceIndex");
+  }
+  by = /* @__PURE__ */ new Map();
+  constructor(resources) {
+    for (const r2 of resources) for (const k of identities(r2)) {
+      const l = this.by.get(k);
+      if (!l) this.by.set(k, [r2]);
+      else if (!l.includes(r2)) l.push(r2);
+    }
+  }
+  /** Resources of the given types that the value points at (first-found order). */
+  find(v, types, self) {
+    const hits = [];
+    for (const t of tokensOf(v)) for (const r2 of this.by.get(t) ?? []) {
+      if (r2 !== self && (!types || types.includes(r2.type)) && !hits.includes(r2)) hits.push(r2);
+    }
+    return hits;
+  }
+  /** Same as find, over the values at several paths of a resource. */
+  findAt(r2, paths, types) {
+    const hits = [];
+    for (const p of paths) for (const x of p === "$self" ? [r2] : this.find(at(r2.attrs, p), types, r2)) if (!hits.includes(x)) hits.push(x);
+    return hits;
+  }
+};
+function identities(r2) {
+  const ids = /* @__PURE__ */ new Set();
+  const add = /* @__PURE__ */ __name((s2) => {
+    const t = s2?.trim().toLowerCase();
+    if (t && t.length > 1) ids.add(t);
+  }, "add");
+  add(`${r2.type}.${r2.name}`);
+  add(r2.name);
+  add(/^[a-z]{1,3}-(.+)$/.exec(r2.name)?.[1]);
+  add(/^_[a-z]+_(.+)$/.exec(r2.name)?.[1]);
+  add(r2.id);
+  add(r2.arn);
+  for (const s2 of [r2.id, r2.arn]) if (s2) {
+    add(s2.split(/[:/]/).pop());
+    add(s2.replace(/^\/hostedzone\//, ""));
+  }
+  for (const a of IDENTITY_ATTRS) for (const v of at(r2.attrs, a)) {
+    const s2 = lit(v) ?? (typeof v === "string" ? v : void 0);
+    if (s2) {
+      add(s2);
+      add(s2.split(/[:/]/).pop());
+    }
+    if (typeof v === "string" && v.trim().startsWith("[")) for (const m of v.matchAll(/"([^"$]+)"/g)) add(m[1]);
+  }
+  add(nameTag(r2.attrs));
+  add(litAt(r2.attrs, "name"));
+  return [...ids];
+}
+__name(identities, "identities");
+
+// server/domain/inventory/relations.ts
+var LAMBDA = ["aws_lambda_function"];
+var APIS = ["aws_api_gateway_rest_api", "aws_apigatewayv2_api"];
+var TARGETS = ["aws_lambda_function", "aws_sfn_state_machine", "aws_sqs_queue", "aws_sns_topic", "aws_ecs_cluster", "aws_kinesis_stream", "aws_kinesis_firehose_delivery_stream", "aws_cloudwatch_event_bus"];
+var RULES2 = [
+  { name: "lambda permission", on: ["aws_lambda_permission"], from: ["source_arn"], fromTypes: [...APIS, "aws_s3_bucket", "aws_sns_topic", "aws_cloudwatch_event_rule", "aws_cognito_user_pool"], to: ["function_name"], toTypes: LAMBDA, type: "event" },
+  { name: "event source mapping", on: ["aws_lambda_event_source_mapping"], from: ["event_source_arn"], fromTypes: ["aws_sqs_queue", "aws_dynamodb_table", "aws_kinesis_stream", "aws_mq_broker"], to: ["function_name"], toTypes: LAMBDA, type: "event" },
+  { name: "event target", on: ["aws_cloudwatch_event_target"], from: ["rule"], fromTypes: ["aws_cloudwatch_event_rule"], to: ["arn"], toTypes: TARGETS, type: "event" },
+  { name: "event rule targets", on: ["aws_cloudwatch_event_rule"], from: ["$self"], fromTypes: [], to: ["targets.arn"], toTypes: TARGETS, type: "event" },
+  { name: "s3 notification", on: ["aws_s3_bucket_notification"], from: ["bucket"], fromTypes: ["aws_s3_bucket"], to: ["lambda_function.lambda_function_arn", "topic.topic_arn", "queue.queue_arn"], toTypes: ["aws_lambda_function", "aws_sns_topic", "aws_sqs_queue"], type: "event" },
+  { name: "s3 notification (inline)", on: ["aws_s3_bucket"], from: ["$self"], fromTypes: [], to: ["notification_configuration.lambda_configurations.function", "notification_configuration.topic_configurations.topic", "notification_configuration.queue_configurations.queue"], toTypes: ["aws_lambda_function", "aws_sns_topic", "aws_sqs_queue"], type: "event" },
+  { name: "sns subscription", on: ["aws_sns_topic_subscription"], from: ["topic_arn"], fromTypes: ["aws_sns_topic"], to: ["endpoint"], toTypes: ["aws_sqs_queue", "aws_lambda_function"], type: "event" },
+  { name: "api integration", on: ["aws_api_gateway_integration", "aws_api_gateway_method"], from: ["rest_api_id"], fromTypes: APIS, to: ["uri", "integration.uri"], toTypes: LAMBDA, type: "event" },
+  { name: "http api integration", on: ["aws_apigatewayv2_integration"], from: ["api_id"], fromTypes: APIS, to: ["integration_uri"], toTypes: [...LAMBDA, "aws_lb"], type: "event" },
+  { name: "waf association", on: ["aws_wafv2_web_acl_association"], from: ["web_acl_arn"], fromTypes: ["aws_wafv2_web_acl"], to: ["resource_arn"], toTypes: ["aws_lb", ...APIS, "aws_cognito_user_pool", "aws_appsync_graphql_api"], type: "iam" },
+  { name: "cloudfront waf", on: ["aws_cloudfront_distribution"], from: ["web_acl_id", "distribution_config.web_acl_id"], fromTypes: ["aws_wafv2_web_acl"], to: ["$self"], toTypes: [], type: "iam" },
+  { name: "cloudfront origin", on: ["aws_cloudfront_distribution"], from: ["$self"], fromTypes: [], to: ["origin.domain_name", "distribution_config.origins.domain_name", "origins.items.domain_name"], toTypes: ["aws_s3_bucket", "aws_lb"], type: "network" },
+  { name: "dns record", on: ["aws_route53_record"], from: ["zone_id", "hosted_zone_id"], fromTypes: ["aws_route53_zone"], to: ["alias.name", "alias_target.dns_name", "records", "resource_records", "resource_records.value", "name"], toTypes: ["aws_lb", "aws_elb", "aws_cloudfront_distribution", "aws_instance", "aws_transfer_server", "aws_s3_bucket"], type: "network", unit: "records" }
+];
+var ELB_DNS = /(?:dualstack\.)?(?:internal-)?([a-z0-9-]+?)-\d{6,}\.[a-z0-9-]+\.elb\.amazonaws\.com/i;
+function deriveRelations(resources, idx) {
+  const edges = [];
+  const unresolved = {};
+  const missingLbs = /* @__PURE__ */ new Map();
+  const miss = /* @__PURE__ */ __name((k) => {
+    unresolved[k] = (unresolved[k] ?? 0) + 1;
+  }, "miss");
+  for (const r2 of resources) {
+    for (const rule2 of RULES2) {
+      if (!rule2.on.includes(r2.type)) continue;
+      const from = rule2.from.includes("$self") ? [r2] : idx.findAt(r2, rule2.from, rule2.fromTypes);
+      const to = rule2.to.includes("$self") ? [r2] : idx.findAt(r2, rule2.to, rule2.toTypes);
+      if (!from.length) continue;
+      if (!to.length) {
+        const hasValue = rule2.to.some((p) => at(r2.attrs, p).length);
+        if (!hasValue) continue;
+        miss(rule2.name);
+        if (rule2.name === "dns record") {
+          const dns = rule2.to.flatMap((p) => leafStrings(at(r2.attrs, p))).map((s2) => ELB_DNS.exec(s2)?.[1]).find(Boolean);
+          if (dns) {
+            const l = missingLbs.get(dns.toLowerCase()) ?? [];
+            l.push(...from);
+            missingLbs.set(dns.toLowerCase(), l);
+          }
+        }
+        continue;
+      }
+      for (const f of from) for (const t of to) if (f !== t) edges.push({ from: f, to: t, type: rule2.type, unit: rule2.unit });
+    }
+  }
+  const tgLbs = /* @__PURE__ */ new Map();
+  const link = /* @__PURE__ */ __name((tg, lb) => {
+    const s2 = tgLbs.get(tg) ?? /* @__PURE__ */ new Set();
+    s2.add(lb);
+    tgLbs.set(tg, s2);
+  }, "link");
+  const TG = ["aws_lb_target_group"];
+  for (const r2 of resources) {
+    if (r2.type === "aws_lb_listener") {
+      const lbs = idx.findAt(r2, ["load_balancer_arn"], ["aws_lb"]);
+      for (const tg of idx.findAt(r2, ["default_action.target_group_arn", "default_actions.target_group_arn", "default_action.forward.target_group.arn", "default_actions.forward_config.target_groups.target_group_arn"], TG)) for (const lb of lbs) link(tg, lb);
+    } else if (r2.type === "aws_lb_listener_rule") {
+      const lbs = idx.findAt(r2, ["listener_arn"], ["aws_lb_listener"]).flatMap((l) => idx.findAt(l, ["load_balancer_arn"], ["aws_lb"]));
+      const lbs2 = lbs.length ? lbs : idx.findAt(r2, ["listener_arn"], ["aws_lb"]);
+      for (const tg of idx.findAt(r2, ["action.target_group_arn", "actions.target_group_arn", "action.forward.target_group.arn", "actions.forward_config.target_groups.target_group_arn"], TG)) for (const lb of lbs2) link(tg, lb);
+    } else if (r2.type === "aws_lb_target_group") {
+      for (const lb of idx.findAt(r2, ["load_balancer_arns"], ["aws_lb"])) link(r2, lb);
+    }
+  }
+  const lbEdge = /* @__PURE__ */ __name((tg, target) => {
+    for (const lb of tgLbs.get(tg) ?? []) edges.push({ from: lb, to: target, type: "network" });
+  }, "lbEdge");
+  const TARGET_TYPES = ["aws_instance", "aws_lambda_function"];
+  for (const r2 of resources) {
+    if (r2.type === "aws_lb_target_group_attachment") {
+      const targets = idx.findAt(r2, ["target_id"], TARGET_TYPES);
+      if (!targets.length && at(r2.attrs, "target_id").length) miss("load balancer target");
+      for (const tg of idx.findAt(r2, ["target_group_arn"], TG)) for (const t of targets) lbEdge(tg, t);
+    } else if (r2.type === "aws_lb_target_group") {
+      for (const t of idx.findAt(r2, ["targets.id"], TARGET_TYPES)) lbEdge(r2, t);
+    } else if (r2.type === "aws_ecs_service" || r2.type === "aws_autoscaling_group") {
+      for (const tg of idx.findAt(r2, ["load_balancer.target_group_arn", "load_balancers.target_group_arn", "target_group_arns"], TG)) lbEdge(tg, r2);
+    }
+  }
+  const vpcOf = /* @__PURE__ */ __name((r2) => idx.findAt(r2, ["vpc_id"], ["aws_vpc"])[0] ?? idx.findAt(r2, ["subnet_id"], ["aws_subnet"]).flatMap((s2) => idx.findAt(s2, ["vpc_id"], ["aws_vpc"]))[0], "vpcOf");
+  const igwByVpc = /* @__PURE__ */ new Map();
+  for (const r2 of resources) if (r2.type === "aws_internet_gateway") {
+    const v = idx.findAt(r2, ["vpc_id", "attachments.vpc_id", "attachment.vpc_id"], ["aws_vpc"])[0];
+    if (v) igwByVpc.set(v, r2);
+  }
+  for (const r2 of resources) if (r2.type === "aws_nat_gateway") {
+    const v = vpcOf(r2), igw = v && igwByVpc.get(v);
+    if (igw) edges.push({ from: r2, to: igw, type: "network" });
+  }
+  return { edges, unresolved, missingLbs };
+}
+__name(deriveRelations, "deriveRelations");
+
+// server/domain/inventory/build.ts
+var SUBNET_PATHS = [
+  "subnet_id",
+  "subnet_ids",
+  "subnets",
+  "vpc_config.subnet_ids",
+  "network_configuration.subnets",
+  "network_configuration.awsvpc_configuration.subnets",
+  "vpc_zone_identifier",
+  "subnet_mapping.subnet_id",
+  "subnet_mappings.subnet_id",
+  "availability_zones.subnet_id",
+  "db_subnet_group.subnets.subnet_identifier"
+];
+var VPC_PATHS = ["vpc_id", "vpc_config.vpc_id", "attachment.vpc_id", "attachments.vpc_id", "vpc_options.vpc_id", "requester_vpc_info.vpc_id"];
+var LINK_TYPES = /* @__PURE__ */ new Set([
+  ...RULES2.flatMap((r2) => r2.on),
+  "aws_lb_listener",
+  "aws_lb_listener_rule",
+  "aws_lb_target_group",
+  "aws_lb_target_group_attachment",
+  "aws_route_table",
+  "aws_route_table_association",
+  "aws_route",
+  "aws_db_subnet_group",
+  "aws_internet_gateway_attachment"
+]);
+var short = /* @__PURE__ */ __name((s2, n = 28) => s2.length <= n ? s2 : s2.slice(0, n - 1) + "…", "short");
+function dedupe(resources) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const r2 of resources) {
+    const key = `${r2.type}|${(r2.arn || r2.id || r2.name).toLowerCase()}`;
+    const prev = seen.get(key);
+    if (!prev) {
+      seen.set(key, { ...r2, attrs: { ...r2.attrs } });
+      continue;
+    }
+    for (const [k, v] of Object.entries(r2.attrs)) if (!(k in prev.attrs)) prev.attrs[k] = v;
+    prev.id ??= r2.id;
+    prev.arn ??= r2.arn;
+  }
+  return [...seen.values()];
+}
+__name(dedupe, "dedupe");
+function displayName(r2, kind) {
+  for (const p of kind?.nameAttrs ?? []) {
+    for (const v of at(r2.attrs, p)) {
+      const s2 = lit(v) ?? (typeof v === "string" && v.trim().startsWith("[") ? /"([^"$]+)"/.exec(v)?.[1] : void 0);
+      if (s2) return s2;
+    }
+  }
+  return nameTag(r2.attrs) || litAt(r2.attrs, "name") || r2.name;
+}
+__name(displayName, "displayName");
+function buildInventory(input, opts = {}) {
+  const resources = dedupe(input);
+  const idx = new ResourceIndex(resources);
+  const formats = {};
+  for (const r2 of input) formats[r2.format] = (formats[r2.format] ?? 0) + 1;
+  const groups = [
+    { id: "cloud", label: "AWS Cloud", variant: "aws-cloud" },
+    { id: "region", label: opts.region || "Region", parent: "cloud", variant: "region" }
+  ];
+  const groupOf = /* @__PURE__ */ new Map();
+  const vpcs = resources.filter((r2) => r2.type === "aws_vpc");
+  vpcs.forEach((v, i) => {
+    const id = `vpc-${i + 1}`;
+    groupOf.set(v, id);
+    const label2 = ["VPC", nameTag(v.attrs), litAt(v.attrs, "cidr_block")].filter(Boolean).join(" · ");
+    groups.push({ id, label: label2, parent: "region", variant: "vpc" });
+  });
+  const publicSubnets = publicSubnetSet(resources, idx);
+  const subnets = resources.filter((r2) => r2.type === "aws_subnet");
+  const vpcOfSubnet = /* @__PURE__ */ new Map();
+  subnets.forEach((s2, i) => {
+    const vpc = idx.findAt(s2, ["vpc_id"], ["aws_vpc"])[0];
+    vpcOfSubnet.set(s2, vpc);
+    const id = `subnet-${i + 1}`;
+    groupOf.set(s2, id);
+    const az = litAt(s2.attrs, "availability_zone") ?? /"%s([a-z])"|\b[a-z]{2}-[a-z]+-\d([a-z])\b/.exec(String(at(s2.attrs, "availability_zone")[0] ?? ""))?.slice(1).find(Boolean);
+    const label2 = [nameTag(s2.attrs) || s2.id || s2.name, litAt(s2.attrs, "cidr_block"), az].filter(Boolean).join(" · ");
+    groups.push({ id, label: label2, parent: vpc && groupOf.get(vpc) || "region", variant: publicSubnets.has(s2) ? "public-subnet" : "private-subnet" });
+  });
+  const services = [];
+  const nodeOf = /* @__PURE__ */ new Map();
+  const typeGroup = /* @__PURE__ */ new Map();
+  const counts = /* @__PURE__ */ new Map();
+  const ignoredTypes = {};
+  const outsideCount = /* @__PURE__ */ new Map();
+  const subnetOf = /* @__PURE__ */ __name((r2) => {
+    const s2 = idx.findAt(r2, SUBNET_PATHS, ["aws_subnet"])[0];
+    if (s2) return s2;
+    const sg = idx.findAt(r2, ["db_subnet_group_name", "db_subnet_group.db_subnet_group_name"], ["aws_db_subnet_group"])[0];
+    return sg ? idx.findAt(sg, ["subnet_ids", "subnet_id_list"], ["aws_subnet"])[0] : void 0;
+  }, "subnetOf");
+  for (const r2 of resources) {
+    const kind = KINDS[r2.type];
+    if (!kind) {
+      if (!LINK_TYPES.has(r2.type)) ignoredTypes[r2.type] = (ignoredTypes[r2.type] ?? 0) + 1;
+      continue;
+    }
+    if (kind.role === "container") continue;
+    if (kind.role === "count") {
+      counts.set(r2.type, (counts.get(r2.type) ?? 0) + 1);
+      nodeOf.set(r2, `count-${r2.type}`);
+      continue;
+    }
+    const subnet = kind.vpcLevel ? void 0 : subnetOf(r2);
+    const vpc = subnet ? vpcOfSubnet.get(subnet) : idx.findAt(r2, VPC_PATHS, ["aws_vpc"])[0] ?? (kind.vpcLevel ? subnetOf(r2) && vpcOfSubnet.get(subnetOf(r2)) : void 0);
+    let parentId = subnet && groupOf.get(subnet) || vpc && groupOf.get(vpc);
+    if (!parentId) {
+      parentId = `type-${r2.type}`;
+      if (!typeGroup.has(r2.type)) {
+        const g = { id: parentId, label: kind.label, parent: "region", variant: "group" };
+        typeGroup.set(r2.type, g);
+        groups.push(g);
+      }
+      outsideCount.set(r2.type, (outsideCount.get(r2.type) ?? 0) + 1);
+    }
+    const id = `n${services.length + 1}`;
+    nodeOf.set(r2, id);
+    const detail = kind.detail?.map((p) => litAt(r2.attrs, p)).find(Boolean);
+    services.push({ id, service: short(displayName(r2, kind)), label: detail, shape: kind.shape, category: kind.category, parentId });
+  }
+  for (const [t, g] of typeGroup) g.label = `${KINDS[t].label} (${outsideCount.get(t)})`;
+  if (counts.size) {
+    groups.push({ id: "counts", label: "Governance and counts", parent: "region", variant: "group" });
+    for (const [t, n] of counts) services.push({ id: `count-${t}`, service: KINDS[t].label, label: String(n), shape: KINDS[t].shape, category: KINDS[t].category, parentId: "counts" });
+  }
+  const rel = deriveRelations(resources, idx);
+  if (rel.missingLbs.size) {
+    groups.push({ id: "missing", label: "Missing targets (DNS to a load balancer that does not exist)", parent: "region", variant: "group" });
+  }
+  const conn = /* @__PURE__ */ new Map();
+  const addConn = /* @__PURE__ */ __name((source, target, type, unit) => {
+    if (source === target) return;
+    const k = `${source}|${target}|${type}`;
+    const c = conn.get(k);
+    if (c) c.n++;
+    else conn.set(k, { id: `e${conn.size + 1}`, source, target, type, n: 1, unit });
+  }, "addConn");
+  for (const e2 of rel.edges) {
+    const s2 = nodeOf.get(e2.from), t = nodeOf.get(e2.to);
+    if (s2 && t) addConn(s2, t, e2.type, e2.unit);
+  }
+  for (const [name, zones] of rel.missingLbs) {
+    const id = `missing-${name}`;
+    services.push({ id, service: name, label: "does not exist", shape: "elastic_load_balancing", category: "security", parentId: "missing" });
+    for (const z14 of zones) {
+      const s2 = nodeOf.get(z14);
+      if (s2) addConn(s2, id, "network", "records");
+    }
+  }
+  const connections = [...conn.values()].map(({ n, unit, ...c }) => n > 1 ? { ...c, label: `${n} ${unit ?? "×"}` } : c);
+  return { services, groups, connections, formats, ignoredTypes, unresolved: rel.unresolved };
+}
+__name(buildInventory, "buildInventory");
+function publicSubnetSet(resources, idx) {
+  const IGW = ["aws_internet_gateway"];
+  const isIgwRoute = /* @__PURE__ */ __name((v) => idx.find(v, IGW).length > 0 || /\bigw-[0-9a-f]+/.test(JSON.stringify(v ?? "")), "isIgwRoute");
+  const publicRts = /* @__PURE__ */ new Set();
+  for (const r2 of resources) {
+    if (r2.type === "aws_route_table" && isIgwRoute([...at(r2.attrs, "route"), ...at(r2.attrs, "routes")])) publicRts.add(r2);
+    if (r2.type === "aws_route" && isIgwRoute(at(r2.attrs, "gateway_id"))) for (const rt of idx.findAt(r2, ["route_table_id"], ["aws_route_table"])) publicRts.add(rt);
+  }
+  const out = /* @__PURE__ */ new Set();
+  for (const r2 of resources) {
+    if (r2.type === "aws_route_table_association" && idx.findAt(r2, ["route_table_id"], ["aws_route_table"]).some((rt) => publicRts.has(rt))) for (const s2 of idx.findAt(r2, ["subnet_id"], ["aws_subnet"])) out.add(s2);
+    if (r2.type === "aws_route_table" && publicRts.has(r2)) for (const s2 of idx.findAt(r2, ["associations.subnet_id"], ["aws_subnet"])) out.add(s2);
+    if (r2.type === "aws_subnet" && lit(at(r2.attrs, "map_public_ip_on_launch")[0]) === "true") out.add(r2);
+  }
+  return out;
+}
+__name(publicSubnetSet, "publicSubnetSet");
+
+// server/application/use-cases/inventory.ts
+var SKIP_DIRS = /* @__PURE__ */ new Set([".terraform", "node_modules", ".git", ".terragrunt-cache"]);
+var MAX_FILE = 64 * 1024 * 1024;
+function createInventory(deps, architecture) {
+  const ws = deps.workspace;
+  const files = /* @__PURE__ */ __name((paths) => {
+    const out = [];
+    const walk = /* @__PURE__ */ __name((p) => {
+      if (ws.isFile(p)) {
+        out.push(p);
+        return;
+      }
+      for (const name of ws.list(p).sort()) {
+        const child = ws.join(p, name);
+        if (ws.isFile(child)) {
+          if (INVENTORY_EXTENSIONS.some((e2) => name.toLowerCase().endsWith(e2))) out.push(child);
+        } else if (!SKIP_DIRS.has(name)) walk(child);
+      }
+    }, "walk");
+    for (const p of paths) {
+      const abs = ws.resolve(p);
+      if (!ws.exists(abs)) throw new Error(`Path not found: ${p}`);
+      walk(abs);
+    }
+    return out;
+  }, "files");
+  return {
+    async importInventory(input) {
+      const resources = [];
+      let read = 0, skipped = 0;
+      for (const f of files(input.paths)) {
+        if (ws.size(f) > MAX_FILE) {
+          skipped++;
+          continue;
+        }
+        const parsed = parseInventoryFile(f, ws.readText(f));
+        if (parsed) {
+          read++;
+          resources.push(...parsed.resources);
+        } else skipped++;
+      }
+      if (!resources.length) throw new Error("No AWS resources found: expected Terraform (.tf, show -json, .tfstate), CloudFormation/CDK templates, AWS Config items or AWS CLI describe/list output.");
+      const inventory = buildInventory(resources, { region: input.region });
+      const written = [];
+      if (input.inventoryPath) {
+        const p = ws.resolve(input.inventoryPath);
+        ws.writeText(p, JSON.stringify({ services: inventory.services, groups: inventory.groups, connections: inventory.connections }, null, 2));
+        written.push({ path: p, mimeType: "application/json" });
+      }
+      const r2 = await architecture.autoGenerateDrawio({
+        title: input.title || "AWS inventory",
+        subtitle: input.subtitle ?? `${resources.length} resources read from ${read} file(s)`,
+        outputPath: input.outputPath,
+        region: input.region || "us-east-1",
+        includeUsers: false,
+        layout: "grid",
+        services: inventory.services,
+        connections: inventory.connections,
+        groups: inventory.groups
+      });
+      written.push(...r2.written);
+      return { inventory, filesRead: read, filesSkipped: skipped, written };
+    }
+  };
+}
+__name(createInventory, "createInventory");
+
 // server/application/index.ts
 function createApplication(deps) {
   const players = createPlayers(deps);
@@ -5225,7 +6395,8 @@ function createApplication(deps) {
     players,
     builders: createBuilders(deps, architecture, players),
     export: createExport(deps),
-    catalog: createCatalog()
+    catalog: createCatalog(),
+    inventory: createInventory(deps, architecture)
   };
 }
 __name(createApplication, "createApplication");
@@ -5262,7 +6433,7 @@ function readPackageJson(root) {
 __name(readPackageJson, "readPackageJson");
 
 // server/adapters/outbound/workspace.ts
-import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync as existsSync2, mkdirSync, readdirSync, readFileSync as readFileSync2, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname as dirname2, isAbsolute, join as join2, resolve } from "node:path";
 var FsWorkspace = class {
   static {
@@ -5283,6 +6454,9 @@ var FsWorkspace = class {
   }
   readBytes(path) {
     return readFileSync2(this.guard(path));
+  }
+  list(path) {
+    return readdirSync(this.guard(path));
   }
   writeText(path, text2) {
     const p = this.guard(path);
@@ -6011,11 +7185,49 @@ Open it in draw.io.`, r2.written);
 }
 __name(typedTools, "typedTools");
 
+// server/adapters/inbound/mcp/tools/inventory.ts
+import { z as z11 } from "zod";
+var top = /* @__PURE__ */ __name((o, n = 8) => Object.entries(o).sort((a, b2) => b2[1] - a[1]).slice(0, n).map(([k, v]) => `${k} ${v}`).join(", "), "top");
+function inventoryTools(app) {
+  return [
+    tool(
+      "import_inventory",
+      "Draw an AWS account inventory (.drawio, grid layout) straight from infrastructure files, with the relations between resources. Reads Terraform (.tf, `terraform show -json`, .tfstate), CloudFormation / SAM / CDK templates (JSON or YAML), AWS Config configuration items and AWS CLI describe/list output (EC2, ELBv2 + target health, Lambda, S3, Route 53 records, VPC/subnets/route tables…); directories are walked. Resources go into region → VPC → subnet (public when routed to an internet gateway) or a container per service; IAM, log groups, security groups and similar are counted. Relations: API Gateway/SQS/DynamoDB/S3/SNS/EventBridge → Lambda, WAF → protected resources, CloudFront → origins, Route 53 → targets, load balancer → targets (via target groups), NAT → IGW. Use auto_generate_diagram with layout 'grid' to re-render an edited inventoryPath JSON.",
+      {
+        paths: z11.array(z11.string()).min(1).describe("Files or directories to read (absolute, or relative to the server's working directory)."),
+        outputPath: z11.string().describe("Output .drawio file path"),
+        title: z11.string().optional(),
+        subtitle: z11.string().optional(),
+        region: z11.string().optional().describe("Region label of the region container (e.g. us-east-1)."),
+        inventoryPath: z11.string().optional().describe("Also write the intermediate inventory JSON (services, groups, connections) here, ready to edit and pass to auto_generate_diagram.")
+      },
+      async (args) => {
+        let r2;
+        try {
+          r2 = await app.inventory.importInventory(args);
+        } catch (e2) {
+          return toolError(e2);
+        }
+        const inv = r2.inventory;
+        const lines2 = [
+          `Inventory saved: ${args.outputPath}`,
+          `Files read: ${r2.filesRead} (skipped ${r2.filesSkipped}) · formats: ${top(inv.formats)}`,
+          `Drawn: ${inv.services.length} resources in ${inv.groups.length} containers · ${inv.connections.length} relations`
+        ];
+        if (Object.keys(inv.unresolved).length) lines2.push(`Relations whose other end was not found: ${top(inv.unresolved)}`);
+        if (Object.keys(inv.ignoredTypes).length) lines2.push(`Not drawn (top types): ${top(inv.ignoredTypes)}`);
+        return text(lines2.join("\n"), r2.written);
+      }
+    )
+  ];
+}
+__name(inventoryTools, "inventoryTools");
+
 // server/adapters/inbound/mcp/contracts.ts
-import { z as z12 } from "zod";
+import { z as z13 } from "zod";
 
 // server/application/use-cases/contracts.ts
-import { z as z11 } from "zod";
+import { z as z12 } from "zod";
 
 // server/domain/schemas/schema-ids.ts
 var SCHEMA_BASE = "https://raw.githubusercontent.com/fedhinen/vela/main/schema/";
@@ -6034,7 +7246,7 @@ var posix = {
 };
 var schemaUri = /* @__PURE__ */ __name((id) => `${SCHEMA_BASE}${id}.schema.json`, "schemaUri");
 function buildContracts() {
-  const reg = z11.registry();
+  const reg = z12.registry();
   const add = /* @__PURE__ */ __name((schema, id, meta = {}) => {
     reg.add(schema, { id, ...meta });
     return schema;
@@ -6053,9 +7265,9 @@ function buildContracts() {
   add(architectureSchema, "diagram", { title: "Architecture diagram", description: "An architecture as the staged builders assemble it (diagram_create → diagram_add_* → diagram_render) and validate_diagram checks it." });
   add(sequenceInputSchema, "sequence", { title: "Sequence diagram", description: "Input of generate_sequence_diagram (minus outputPath)." });
   for (const t of ["workflow", "dataflow", "lifecycle"]) {
-    add(flowInputSchema.extend({ type: z11.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
+    add(flowInputSchema.extend({ type: z12.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
   }
-  const { schemas } = z11.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
+  const { schemas } = z12.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
   const files = {};
   for (const [id, s2] of Object.entries(schemas)) files[id] = s2;
   const contracts = exportTypeContracts();
@@ -6110,7 +7322,7 @@ __name(documentContracts, "documentContracts");
 
 // server/adapters/inbound/mcp/contracts.ts
 function toolInputSchema(t) {
-  return z12.toJSONSchema(z12.object(t.shape), { target: "draft-7", io: "input" });
+  return z13.toJSONSchema(z13.object(t.shape), { target: "draft-7", io: "input" });
 }
 __name(toolInputSchema, "toolInputSchema");
 function yaml(v, ind = "") {
@@ -6204,7 +7416,7 @@ function getSchemaTool(contracts) {
   return tool(
     "get_schema",
     "Return one published contract of THIS running server, generated from its own definitions: a document schema (diagram, sequence, flow-workflow|dataflow|lifecycle, typed/<kind>, typed-diagram, layout, layout-ref, components, spec, and the parts under diagram/, sequence/, flow/, layout/, common/), a tool's input (tools/<tool name>), or the OpenAPI 3.1 document (openapi). The same content is served as MCP resources schema://<name>.",
-    { name: z12.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
+    { name: z13.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
     ({ name }) => {
       if (name === "list") return text(JSON.stringify(contracts.names(), null, 2));
       try {
@@ -6221,6 +7433,7 @@ __name(getSchemaTool, "getSchemaTool");
 function createToolRegistry(app) {
   const tools = [
     ...generateTools(app),
+    ...inventoryTools(app),
     ...checkTools(app),
     ...exportTools(app),
     ...catalogTools(app),

@@ -13,6 +13,18 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
 - **`diagram_create` → `diagram_add_*` → `diagram_render`** — the same diagram
   built in stages; `diagram_add_sequence` adds a UML sequence as an extra page.
   `shape` may be omitted in a draft (deduced from the service name).
+- **`import_inventory`** — an existing account drawn from its infrastructure
+  files: pass `paths` (files or folders) of Terraform (`.tf`, `terraform show
+  -json`, `.tfstate`), CloudFormation / SAM / CDK templates (JSON or YAML), AWS
+  Config items or AWS CLI `describe-*`/`list-*` output. It places resources in
+  region → VPC → subnet (or a container per service), counts IAM / log groups /
+  security groups, and derives the relations (API Gateway, SQS, DynamoDB, S3,
+  SNS, EventBridge → Lambda; WAF → protected resource; CloudFront → origin;
+  Route 53 → target; load balancer → targets via target groups; NAT → IGW).
+  Its report lists relations whose other end was not found: add the missing
+  source (e.g. a CLI dump of target health or Route 53 records) and run again.
+  `inventoryPath` writes the intermediate JSON to edit and re-render with
+  `auto_generate_diagram` (`layout: 'grid'`).
 - **`generate_diagram`** — only when you need manual x/y control.
 - **`generate_sequence_diagram`** (or `sequence_*` drafts) — a UML sequence alone.
 - **`generate_workflow_diagram` / `generate_dataflow_diagram` /
@@ -89,6 +101,11 @@ standalone `generate_sequence_diagram`.
     connections): each container packs its resources in a near-square grid
     and containers are packed in rows, so the canvas grows as a rectangle.
     Group resources by service with `variant: 'group'` containers.
+    Eight or more same-type lines from one resource into one container are
+    drawn as a single line to the container ("N × lambda"); a connection may
+    name a group id as its end. Containers that talk to each other are packed
+    next to each other.
+  - Typed connections get a legend of the types in use, right of the canvas.
 - Rendering: bare AWS icons (no cards), names on a white band, connections
   drawn under the icons, not numbered (`label` sits on the arrow).
   Containers are real draw.io parents: moving one moves what it holds.

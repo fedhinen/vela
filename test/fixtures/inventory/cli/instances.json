@@ -1,0 +1,1 @@
+{"Reservations":[{"Instances":[{"InstanceId":"i-0web","InstanceType":"t3.small","SubnetId":"subnet-0app","VpcId":"vpc-0aaa","PrivateIpAddress":"10.0.1.10","Tags":[{"Key":"Name","Value":"web-1"}]}]}]}

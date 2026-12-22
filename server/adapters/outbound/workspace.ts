@@ -4,7 +4,7 @@
 // The Workspace port over the local disk.
 //   * LocalWorkspace — any path; relative paths resolve from the working
 //     directory (the stdio server and the CLI: the caller IS the local user).
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { Workspace } from "#application/ports/index.ts";
 
@@ -18,6 +18,7 @@ abstract class FsWorkspace implements Workspace {
   size(path: string): number { return statSync(this.guard(path)).size; }
   readText(path: string): string { return readFileSync(this.guard(path), "utf-8"); }
   readBytes(path: string): Uint8Array { return readFileSync(this.guard(path)); }
+  list(path: string): string[] { return readdirSync(this.guard(path)); }
   writeText(path: string, text: string): void {
     const p = this.guard(path);
     mkdirSync(dirname(p), { recursive: true });

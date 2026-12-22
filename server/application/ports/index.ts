@@ -26,6 +26,8 @@ export interface Workspace {
   size(path: string): number;
   readText(path: string): string;
   readBytes(path: string): Uint8Array;
+  /** Entry names of a directory (not recursive). */
+  list(path: string): string[];
   /** Write a text file, creating parent directories. */
   writeText(path: string, text: string): void;
   writeBytes(path: string, bytes: Uint8Array): void;

@@ -65,6 +65,7 @@ Then run `npm ci --omit=dev` once in the installed plugin directory.
 | Tool | Purpose |
 |------|---------|
 | `auto_generate_diagram` | Architecture `.drawio`, auto-laid-out (ELK) — the main one |
+| `import_inventory` | Account inventory `.drawio` (grid) with relations, read from Terraform, CloudFormation/CDK, AWS Config or AWS CLI files |
 | `generate_diagram` | Architecture `.drawio` with manual x/y positions |
 | `diagram_create` | Start an architecture draft; returns a `draftId` |
 | `diagram_add_services` · `diagram_add_connections` · `diagram_add_groups` | Append to a draft (`shape` may be omitted: it is deduced from the service name) |

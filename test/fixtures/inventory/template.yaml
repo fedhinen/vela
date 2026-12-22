@@ -1,0 +1,63 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      Tags: [{ Key: Name, Value: shop-vpc }]
+  PublicA:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref Vpc, CidrBlock: 10.0.0.0/24, Tags: [{ Key: Name, Value: public-a }] }
+  AppA:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref Vpc, CidrBlock: 10.0.1.0/24, Tags: [{ Key: Name, Value: app-a }] }
+  Igw:
+    Type: AWS::EC2::InternetGateway
+  PublicRt:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    Properties: { RouteTableId: !Ref PublicRt, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw }
+  PublicAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicA, RouteTableId: !Ref PublicRt }
+  Web:
+    Type: AWS::EC2::Instance
+    Properties: { InstanceType: t3.small, SubnetId: !Ref AppA, Tags: [{ Key: Name, Value: web-1 }] }
+  Orders:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: orders
+      VpcConfig: { SubnetIds: [!Ref AppA] }
+  Jobs:
+    Type: AWS::SQS::Queue
+    Properties: { QueueName: jobs }
+  JobsMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties: { EventSourceArn: !GetAtt Jobs.Arn, FunctionName: !Ref Orders }
+  ShopApi:
+    Type: AWS::ApiGateway::RestApi
+    Properties: { Name: shop-api }
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt Orders.Arn
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ShopApi}/*/POST/orders"
+  Edge:
+    Type: AWS::WAFv2::WebACL
+    Properties: { Name: edge-acl, Scope: REGIONAL }
+  Front:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties: { Name: front, Subnets: [!Ref PublicA] }
+  WebTg:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties: { Name: web-tg, Targets: [{ Id: !Ref Web }] }
+  Https:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Front
+      DefaultActions: [{ Type: forward, TargetGroupArn: !Ref WebTg }]
+  FrontWaf:
+    Type: AWS::WAFv2::WebACLAssociation
+    Properties: { WebACLArn: !GetAtt Edge.Arn, ResourceArn: !Ref Front }

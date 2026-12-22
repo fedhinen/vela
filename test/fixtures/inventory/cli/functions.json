@@ -1,0 +1,1 @@
+{"Functions":[{"FunctionName":"orders","FunctionArn":"arn:aws:lambda:us-east-1:111:function:orders","Runtime":"nodejs20.x","VpcConfig":{"SubnetIds":["subnet-0app"],"VpcId":"vpc-0aaa"}}]}

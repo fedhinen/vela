@@ -50,6 +50,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ToolResult"
+  /tools/import_inventory:
+    post:
+      operationId: "import_inventory"
+      summary: "Draw an AWS account inventory (.drawio, grid layout) straight from infrastructure files, with the relations between resources."
+      description: "Draw an AWS account inventory (.drawio, grid layout) straight from infrastructure files, with the relations between resources. Reads Terraform (.tf, `terraform show -json`, .tfstate), CloudFormation / SAM / CDK templates (JSON or YAML), AWS Config configuration items and AWS CLI describe/list output (EC2, ELBv2 + target health, Lambda, S3, Route 53 records, VPC/subnets/route tables…); directories are walked. Resources go into region → VPC → subnet (public when routed to an internet gateway) or a container per service; IAM, log groups, security groups and similar are counted. Relations: API Gateway/SQS/DynamoDB/S3/SNS/EventBridge → Lambda, WAF → protected resources, CloudFront → origins, Route 53 → targets, load balancer → targets (via target groups), NAT → IGW. Use auto_generate_diagram with layout 'grid' to re-render an edited inventoryPath JSON."
+      x-transport:
+        - "mcp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportInventoryInput"
+      responses:
+        "200":
+          description: "MCP tool result: text content (and isError on failure)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToolResult"
   /tools/validate_diagram:
     post:
       operationId: "validate_diagram"
@@ -788,6 +808,8 @@ components:
       $ref: "./tools/auto_generate_diagram.input.schema.json"
     GenerateDiagramInput:
       $ref: "./tools/generate_diagram.input.schema.json"
+    ImportInventoryInput:
+      $ref: "./tools/import_inventory.input.schema.json"
     ValidateDiagramInput:
       $ref: "./tools/validate_diagram.input.schema.json"
     ExportDiagramInput:

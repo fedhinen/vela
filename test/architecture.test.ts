@@ -27,7 +27,8 @@ const IMPORT = /(?:^|\n)\s*(?:import|export)\s(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)
 const imports = (src: string) => [...src.matchAll(IMPORT)].map((m) => m[1] ?? m[2]);
 
 const LAYERS = ['core', 'domain', 'application', 'adapters', 'main'];
-const PURE_PACKAGES = new Set(['zod']);
+// Pure libraries (no I/O): zod for schemas, yaml to read CloudFormation templates.
+const PURE_PACKAGES = new Set(['zod', 'yaml']);
 const CORE_ENTRIES = ['#core/index.ts', '#core/layout-engine.ts', '#core/typed/index.ts'];
 const ALLOWED: Record<string, string[]> = {
   core: ['core'],

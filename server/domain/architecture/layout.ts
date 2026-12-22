@@ -101,8 +101,10 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
   const paths: Record<string, DrawioPoint[]> = {};
   const ids = new Set(services.map(s => s.id));
 
+  // Grid: a fan-out to many resources of one container becomes one line to the container.
+  const lines = layout === "grid" ? groupFanOuts(connections, services, membership) : connections;
   if (layout === "grid") {
-    const g = gridLayout(services.map(s => s.id), groupsForLayout, membership);
+    const g = gridLayout(services.map(s => s.id), groupsForLayout, membership, lines);
     for (const [id, p] of g.services) svcPos.set(id, p);
     for (const [id, b] of g.groups) groupBox.set(id, b);
   } else {
@@ -129,5 +131,39 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     const p = svcPos.get(s.id) || { x: 0, y: 0 };
     return { ...s, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s.id] && groupBox.has(membership[s.id]!) ? membership[s.id] : undefined };
   });
-  return { services: positioned, connections: connections.map(c => (paths[c.id]?.length ? { ...c, points: paths[c.id] } : c)), groups };
+  return { services: positioned, connections: lines.map(c => (paths[c.id]?.length ? { ...c, points: paths[c.id] } : c)), groups };
+}
+
+/** At or above this many lines from one end to resources of a single container, draw one line to the container. */
+export const FAN_OUT = 8;
+
+/**
+ * Replace each fan-out (one source, same type, ≥ FAN_OUT targets in one
+ * container) by a single line to that container labelled with the count; then
+ * the same for fan-ins. A container is never linked to something inside it.
+ */
+export function groupFanOuts<C extends LayoutConnectionInput>(connections: readonly C[], services: readonly LayoutServiceInput[], membership: Readonly<Record<string, string | undefined>>): C[] {
+  const shape = new Map(services.map(s => [s.id, s.shape]));
+  const pass = (list: readonly C[], end: "source" | "target"): C[] => {
+    const other = end === "source" ? "target" : "source";
+    const buckets = new Map<string, C[]>();
+    for (const c of list) {
+      const g = membership[c[other]];
+      if (!g || membership[c[end]] === g || c[end] === g) continue;
+      const k = `${c[end]}|${c.type ?? ""}|${g}`;
+      (buckets.get(k) ?? buckets.set(k, []).get(k)!).push(c);
+    }
+    const drop = new Set<C>();
+    const added: C[] = [];
+    for (const [k, cs] of buckets) {
+      if (cs.length < FAN_OUT) continue;
+      cs.forEach(c => drop.add(c));
+      const g = k.slice(k.lastIndexOf("|") + 1);
+      const shapes = new Set(cs.map(c => shape.get(c[other])));
+      const what = shapes.size === 1 ? ` ${[...shapes][0] ?? ""}` : "";
+      added.push({ ...cs[0], id: `${cs[0].id}-x${cs.length}`, [other]: g, label: `${cs.length} ×${what}`.trim() });
+    }
+    return [...list.filter(c => !drop.has(c)), ...added];
+  };
+  return pass(pass(connections, "source"), "target");
 }
