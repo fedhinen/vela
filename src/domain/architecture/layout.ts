@@ -58,14 +58,23 @@ export interface DrawioLayout {
 }
 
 // Shapes exchanged with the shared core (typed here at the boundary).
-interface ElkNodeIn { id: string; type: string; position: { x: number; y: number }; data: Record<string, never> }
+interface ElkNodeIn { id: string; type: string; position: { x: number; y: number }; data: Record<string, never>; label?: { width: number; height: number } }
 interface ElkEdgeIn { id: string; source: string; target: string }
 interface ElkNodeOut { id: string; type?: string; position?: { x?: number; y?: number }; style?: { width?: number; height?: number } }
 const resolveGroupsAndMembership: (services: readonly LayoutServiceInput[], declared: readonly LayoutGroupInput[] | undefined) => { groups: ResolvedGroup[]; membership: Membership } = coreResolveGroupsAndMembership;
 const elkLayout: (nodes: ElkNodeIn[], edges: ElkEdgeIn[], membership: Membership, opts: { direction: string; geometry: typeof DEFAULT_GEOMETRY; groups: ResolvedGroup[] }) => Promise<{ nodes: ElkNodeOut[]; edgePaths: Record<string, DrawioPoint[]> }> = coreElkLayout;
 
-// ELK nodes are the bare 48×48 icons; the gaps leave room for the name drawn below each one.
-const ICON_GEOMETRY = { ...DEFAULT_GEOMETRY, nodeW: ICON, nodeH: ICON, elkNodeNode: 90, elkBetweenLayers: 150 };
+// ELK nodes are the bare 48×48 icons with their name as an outside label (ELK
+// keeps room for it), so the gaps only separate the boxes. Measured with
+// scripts/score-layouts.ts: tighter than this and labels start to touch.
+const ICON_GEOMETRY = { ...DEFAULT_GEOMETRY, nodeW: ICON, nodeH: ICON, elkNodeNode: 30, elkBetweenLayers: 60, elkGroupPad: 24, elkGroupPadTop: 48 };
+// The name drawn below an icon (service, then the italic label): 11px Helvetica.
+const NAME_CHAR_W = 6.2, NAME_LINE_H = 14;
+function nameBox(s: LayoutServiceInput): { width: number; height: number } {
+  const lines = [s.service, s.label].filter((l): l is string => !!l);
+  return { width: Math.ceil(Math.max(ICON, ...lines.map(l => l.length * NAME_CHAR_W))), height: lines.length * NAME_LINE_H + 4 };
+}
+
 // Room for the title block above the content.
 const OFFSET_X = 50, OFFSET_Y = 140;
 
@@ -112,7 +121,7 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
       if (pts) paths[c.id] = pts.map(p => ({ x: p.x + OFFSET_X, y: p.y + OFFSET_Y }));
     }
   } else {
-    const serviceNodes: ElkNodeIn[] = services.map(s => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
+    const serviceNodes: ElkNodeIn[] = services.map(s => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {}, label: nameBox(s) }));
     const edges = connections
       .filter(c => ids.has(c.source) && ids.has(c.target))
       .map(c => ({ id: c.id, source: c.source, target: c.target }));

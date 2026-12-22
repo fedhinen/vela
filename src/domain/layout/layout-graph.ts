@@ -24,6 +24,8 @@ export interface LayoutGraphNode {
   y?: number;
   /** Engine options (ELK keys), e.g. { "elk.padding": "[top=72,…]" }. */
   layoutOptions?: Record<string, string>;
+  /** Labels the engine keeps room for (placement from layoutOptions). */
+  labels?: { text: string; width: number; height: number }[];
   children?: LayoutGraphNode[];
 }
 /** One routed piece of an edge, as the engine returns it. */

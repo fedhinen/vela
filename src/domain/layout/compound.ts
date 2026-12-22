@@ -145,7 +145,11 @@ export function planCompoundLayout<N extends LayoutNode>(serviceNodes: readonly 
   }
 
   const spacingBase = { betweenLayers: geom.elkBetweenLayers, nodeNode: geom.elkNodeNode };
-  const svcElk = (n: N): LayoutGraphNode => ({ id: n.id, width: nodeW, height: nodeH });
+  // A name drawn below the node is an outside label: ELK keeps room for it
+  // (node margins) while edges still end on the node itself.
+  const svcElk = (n: N): LayoutGraphNode => n.label
+    ? { id: n.id, width: nodeW, height: nodeH, labels: [{ text: n.id, ...n.label }], layoutOptions: { "elk.nodeLabels.placement": "OUTSIDE V_BOTTOM H_CENTER" } }
+    : { id: n.id, width: nodeW, height: nodeH };
   // A collapsed group is a fixed-size leaf (no children); an expanded group
   // nests its still-visible services + subgroups.
   // Collapsed box sized to fit the compact header (icon + label + fold button)

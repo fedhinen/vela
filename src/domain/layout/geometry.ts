@@ -33,8 +33,8 @@ export type ElkOptions = Record<string, string>;
 export interface LayoutGroup { id: string; parent?: string }
 /** A positioned node. */
 export interface XY { x: number; y: number }
-/** The node fields the layouts read. */
-export interface LayoutNode { id: string }
+/** The node fields the layouts read; `label` is the box of a name drawn below the node. */
+export interface LayoutNode { id: string; label?: { width: number; height: number } }
 /** The edge fields the layouts read. */
 export interface LayoutEdge { id: string; source: string; target: string }
 
@@ -64,6 +64,9 @@ export function elkSpacing(scale = 1, base: ElkSpacingBase = {}): ElkOptions {
     "elk.spacing.nodeNode": s(nodeNode),
     "elk.spacing.edgeNode": s(40),
     "elk.layered.spacing.edgeNodeBetweenLayers": s(40),
+    // Read per container under INCLUDE_CHILDREN, so it sits with the spacing:
+    // more crossing-minimisation passes (fewer crossings, shorter edges).
+    "elk.layered.thoroughness": "30",
   };
 }
 
