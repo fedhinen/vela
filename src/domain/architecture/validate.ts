@@ -12,6 +12,7 @@
 // pass auto-repairs the IR and logs a receipt of exactly what it changed; the
 // repaired IR is what the render tools then hand to the generator.
 import { shapeForService } from "#domain/providers/aws/shapes.ts";
+import { stencilOf } from "#domain/providers/aws/stencils.ts";
 import type { LangText } from "#domain/schemas/architecture.ts";
 
 export type Severity = "error" | "warning" | "info";
@@ -179,8 +180,8 @@ export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConn
 
   // ── No AWS4 shape: draw.io would draw an empty icon ──────────────────────
   for (const s of repairedServices) {
-    if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || s.shape || shapeForService(s.service)) continue;
-    add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}) resolves to NO AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
+    if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || stencilOf(s.shape || shapeForService(s.service))) continue;
+    add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}${s.shape ? `, shape: ${JSON.stringify(s.shape)}` : ""}) resolves to NO drawable AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
   }
 
 

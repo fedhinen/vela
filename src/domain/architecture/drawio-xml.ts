@@ -6,6 +6,7 @@
 type LangText = string | Partial<Record<string, string>>;
 import { escapeXml, htmlValue } from "#domain/shared/xml.ts";
 import { drawioFile, drawioModel, plainText } from "#domain/shared/drawio.ts";
+import { stencilOf } from "#domain/providers/aws/stencils.ts";
 import { GROUP_VARIANTS as CORE_GROUP_VARIANTS, resolveVariant as coreResolveVariant, variantKey as coreVariantKey } from "#domain/providers/aws/groups.ts";
 
 /** One container type of the shared GROUP_VARIANTS table. */
@@ -112,7 +113,7 @@ function serviceCell(s: DrawioService, parent: string, x: number, y: number): st
   const val = s.label ? `${htmlValue(s.service)}&lt;div&gt;&lt;i&gt;${htmlValue(s.label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(s.service);
   const shape = s.external
     ? `fillColor=${s.isApi ? "#8C4FFF" : "#E7157B"};strokeColor=none;shape=${s.isApi ? "mxgraph.aws4.internet" : "mxgraph.aws4.generic_application"};`
-    : `fillColor=${cat.fill};strokeColor=#ffffff;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(s.shape)};`;
+    : `fillColor=${cat.fill};strokeColor=#ffffff;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(stencilOf(s.shape) ?? s.shape)};`;
   return `        <mxCell id="${escapeXml(`svc-${s.id}`)}" style="sketch=0;outlineConnect=0;fontColor=#232F3E;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;${shape}" value="${val}" vertex="1" parent="${escapeXml(parent)}">
           <mxGeometry x="${x}" y="${y}" width="${ICON}" height="${ICON}" as="geometry" />
         </mxCell>`;
