@@ -293,8 +293,8 @@ paths:
   /tools/generate_sequence_diagram:
     post:
       operationId: "generate_sequence_diagram"
-      summary: "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://)."
-      description: "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg)."
+      summary: "Generate an editable draw.io (.drawio) UML sequence diagram in ONE call."
+      description: "Generate an editable draw.io (.drawio) UML sequence diagram in ONE call. Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). For staged assembly use sequence_create + sequence_add_* + sequence_render. Narration fields (title/flow/desc/proof/code), tone, badge, icons and autoplay/stepMs are accepted but not drawn."
       x-transport:
         - "mcp"
       requestBody:
@@ -314,7 +314,7 @@ paths:
     post:
       operationId: "sequence_create"
       summary: "Start an incremental sequence-diagram draft."
-      description: "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the animated HTML."
+      description: "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the .drawio file."
       x-transport:
         - "mcp"
       requestBody:
@@ -433,8 +433,8 @@ paths:
   /tools/sequence_render:
     post:
       operationId: "sequence_render"
-      summary: "Render an incremental sequence draft to a self-contained animated HTML file, then discard the draft."
-      description: "Render an incremental sequence draft to a self-contained animated HTML file, then discard the draft. Pass keep:true to keep it for further edits."
+      summary: "Render an incremental sequence draft to a .drawio file, then discard the draft."
+      description: "Render an incremental sequence draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits."
       x-transport:
         - "mcp"
       requestBody:

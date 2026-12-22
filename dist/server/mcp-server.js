@@ -23,13 +23,15 @@ import {
   exportTypeContracts,
   extName,
   layoutFlow,
+  layoutSequence,
   messageOf,
   nodeDomainPorts,
   remoteLoads,
   resolveGroupsAndMembership,
   resolveVariant,
+  sequenceHeadBoxW,
   variantKey
-} from "./chunks/chunk-KKYJXPSK.js";
+} from "./chunks/chunk-LV7NNWHH.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -2436,14 +2438,74 @@ function generateFlowDrawio(input) {
 }
 __name(generateFlowDrawio, "generateFlowDrawio");
 
+// server/domain/sequence/drawio-sequence.ts
+var txt = /* @__PURE__ */ __name((t) => t == null ? "" : typeof t === "string" ? t : String(Object.values(t).find((v) => v) ?? ""), "txt");
+var FONT = "html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;";
+var MSG = "html=1;verticalAlign=bottom;fontFamily=Helvetica;fontSize=11;endSize=8;strokeColor=#232F3E;";
+var ARROW = { ah: "endArrow=block;endFill=1;", ao: "endArrow=open;endFill=0;", aor: "dashed=1;endArrow=open;endFill=0;" };
+function sequenceCells(seq, dy = 0) {
+  const L = layoutSequence(seq);
+  const y = /* @__PURE__ */ __name((v) => v + dy, "y");
+  const cells = [];
+  (seq.groups || []).forEach((_, gi) => {
+    const g = L.groupBoxes[gi];
+    if (!g) return;
+    cells.push(vertex(`grp-${gi}`, label(g.label), `${FONT}rounded=1;arcSize=4;dashed=1;fillColor=none;strokeColor=${g.color};verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;`, g.x, y(4), g.w, L.H - 8));
+  });
+  L.frames.forEach((f, fi) => {
+    const fr = f.fr;
+    const w = f.xmax - f.xmin;
+    cells.push(vertex(`frag-${fi}`, label(fr.kind), `${FONT}shape=umlFrame;pointerEvents=0;width=60;height=20;fillColor=none;strokeColor=${f.color};fontStyle=1;`, f.xmin, y(f.y1), w, f.y2 - f.y1));
+    if (fr.label) cells.push(vertex(`frag-${fi}-guard`, label(`[${txt(fr.label)}]`), `${FONT}text;align=left;verticalAlign=middle;fontStyle=2;`, f.xmin + 66, y(f.y1), Math.max(60, w - 70), 20));
+    f.dividers.forEach((d, di) => {
+      const dyv = y(L.rowY(d.at) - L.ROW / 2);
+      cells.push(vertex(`frag-${fi}-div-${di}`, label(d.label ? `[${d.label}]` : ""), `${FONT}line;dashed=1;strokeColor=${f.color};align=left;verticalAlign=top;spacingLeft=6;fontStyle=2;labelPosition=center;verticalLabelPosition=bottom;`, f.xmin, dyv, w, 10));
+    });
+  });
+  L.P.forEach((p, i) => {
+    const w = p.actor ? 40 : sequenceHeadBoxW(p);
+    const top = L.headTopOf(i);
+    const head = (p.stereotype && !p.actor ? `${htmlValue(`«${txt(p.stereotype)}»`)}&lt;br&gt;` : "") + label(txt(p.label), txt(p.sub));
+    const style = `${FONT}shape=umlLifeline;perimeter=lifelinePerimeter;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=${L.HEAD_H};` + (p.actor ? "participant=umlActor;verticalLabelPosition=bottom;labelPosition=center;verticalAlign=top;" : "fillColor=#FFFFFF;strokeColor=#232F3E;");
+    cells.push(vertex(`p-${p.id}`, head, style, L.cx(i) - w / 2, y(top), w, L.lifeBotOf(i) - top));
+    if (L.pEndStep[i] >= 0) cells.push(vertex(`p-${p.id}-destroy`, "", "shape=umlDestroy;strokeWidth=2;strokeColor=#232F3E;", L.cx(i) - 10, y(L.lifeBotOf(i)) - 10, 20, 20));
+  });
+  L.acts.forEach((a, ai) => {
+    const top = L.rowY(a.from) - 4, bot = L.rowY(a.to) + 10;
+    cells.push(vertex(`act-${ai}`, "", "html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#FFFFFF;strokeColor=#232F3E;", L.cx(a.p) - 5, y(top), 10, bot - top));
+  });
+  L.evGeom.forEach((g, n) => {
+    const e = L.EV[n];
+    const id = `ev-${e.id ?? n}`;
+    const text2 = label(e.label ?? "");
+    const style = MSG + ARROW[g.marker];
+    if (g.shape === "note") cells.push(vertex(id, text2, `${FONT}shape=note;size=10;fillColor=#FFF8DC;strokeColor=#B7791F;`, g.x1, y(g.y - 18), g.x2 - g.x1, 36));
+    else if (g.shape === "arrow") cells.push(edge(id, text2, style, { sourcePoint: { x: g.x1, y: y(g.y) }, targetPoint: { x: g.x2, y: y(g.y) } }));
+    else if (g.shape === "self") {
+      const x = g.x + 5, top = y(g.y - 10), bot = y(g.y + 12);
+      cells.push(edge(id, text2, style + "align=left;spacingLeft=4;", { sourcePoint: { x, y: top }, targetPoint: { x, y: bot }, points: [{ x: x + 40, y: top }, { x: x + 40, y: bot }] }));
+    } else if (g.shape === "boundary") {
+      cells.push(vertex(`${id}-dot`, "", "ellipse;fillColor=#232F3E;strokeColor=#232F3E;", g.dotx - 5, y(g.y) - 5, 10, 10));
+      cells.push(edge(id, text2, style, { sourcePoint: { x: g.x1, y: y(g.y) }, targetPoint: { x: g.x2, y: y(g.y) } }));
+    }
+  });
+  return cells;
+}
+__name(sequenceCells, "sequenceCells");
+function generateSequenceDrawio(seq) {
+  const cells = [titleCell(txt(seq.title), txt(seq.subtitle)), ...sequenceCells(seq, TITLE_H)];
+  return drawioFile([{ name: txt(seq.title) || "Sequence", model: drawioModel(cells) }]);
+}
+__name(generateSequenceDrawio, "generateSequenceDrawio");
+
 // server/application/use-cases/players.ts
 function createPlayers(deps) {
-  const { domain, workspace: ws } = deps;
+  const { workspace: ws } = deps;
   return {
     writeSequence(outputPath, input) {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(outputPath);
-      files.text(out, domain.sequence.generateSequenceHtml(input));
+      files.text(out, generateSequenceDrawio(input));
       return { written: files.list };
     },
     writeFlow(outputPath, input) {
@@ -2451,10 +2513,6 @@ function createPlayers(deps) {
       const out = ws.resolve(outputPath);
       files.text(out, generateFlowDrawio(input));
       return { written: files.list };
-    },
-    /** Participants that asked for an icon but resolved none. */
-    unresolvedParticipants(participants) {
-      return domain.sequence.seqIconResolutionReport(participants);
     }
   };
 }
@@ -2986,27 +3044,16 @@ __name(builderTools, "builderTools");
 
 // server/adapters/inbound/mcp/tools/sequence.ts
 import { z as z11 } from "zod";
-function seqIconWarning(app, participants) {
-  const unresolved = app.players.unresolvedParticipants(participants);
-  if (!unresolved.length) return "";
-  const lines = unresolved.map((u) => `  • "${u.id}" (service: ${JSON.stringify(u.service)})`).join("\n");
-  return `
-
-⚠️ ${unresolved.length} participant(s) asked for an icon but none resolved (header shows a plain label):
-${lines}
-Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
-}
-__name(seqIconWarning, "seqIconWarning");
 var seqSummary = /* @__PURE__ */ __name((id, d) => `sequence ${id}: ${d.participants.length} participant(s), ${d.events.length} step(s), ${d.fragments.length} fragment(s), ${d.groups.length} group(s)`, "seqSummary");
 function sequenceTools(app) {
   return [
     tool(
       "generate_sequence_diagram",
-      "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg).",
+      "Generate an editable draw.io (.drawio) UML sequence diagram in ONE call. Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). For staged assembly use sequence_create + sequence_add_* + sequence_render. Narration fields (title/flow/desc/proof/code), tone, badge, icons and autoplay/stepMs are accepted but not drawn.",
       {
         title: z11.string(),
         subtitle: z11.string().optional(),
-        outputPath: z11.string().describe("Output .html file path"),
+        outputPath: z11.string().describe("Output .drawio file path"),
         participants: z11.array(participantSchema).describe("Lifeline columns (actors + systems), left→right in the order given."),
         events: z11.array(eventSchema).describe("Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, badge?, title?, flow?, desc?, proof?, code? } or note: { kind:'note', id, over:[ids], label, ... }. Reveal order = array order."),
         fragments: z11.array(fragmentSchema).optional().describe("Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt)."),
@@ -3015,18 +3062,18 @@ function sequenceTools(app) {
         autoplay: z11.boolean().optional().describe("Start playing on load (default false — opens on step 1)."),
         stepMs: z11.number().int().optional().describe("Default ms per step when playing (default 1300).")
       },
-      ({ title, subtitle, outputPath, participants, events, fragments, groups, autoActivate, autoplay, stepMs }) => {
-        const { written } = app.players.writeSequence(outputPath, { title, subtitle, participants, events, fragments, groups, autoActivate, autoplay, stepMs });
+      ({ title, subtitle, outputPath, participants, events, fragments, groups, autoActivate }) => {
+        const { written } = app.players.writeSequence(outputPath, { title, subtitle, participants, events, fragments, groups, autoActivate });
         const frag = fragments?.length ? `, ${fragments.length} fragment(s)` : "";
         const grp = groups?.length ? `, ${groups.length} group(s)` : "";
-        return text(`Animated sequence diagram saved: ${outputPath}
+        return text(`Sequence diagram saved: ${outputPath}
 ${participants.length} participant(s), ${events.length} step(s)${frag}${grp}
-Open in a browser and press Play (or ← → / space).${seqIconWarning(app, participants)}`, written);
+Open it in draw.io.`, written);
       }
     ),
     tool(
       "sequence_create",
-      "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the animated HTML.",
+      "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the .drawio file.",
       { title: z11.string(), subtitle: z11.string().optional(), autoActivate: z11.boolean().optional().describe("Auto-derive activation bars (default true)."), autoplay: z11.boolean().optional(), stepMs: z11.number().int().optional() },
       ({ title, subtitle, autoActivate, autoplay, stepMs }) => {
         const { id } = app.builders.createSequence({ title, subtitle, autoActivate, autoplay, stepMs });
@@ -3080,11 +3127,11 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     ),
     tool(
       "sequence_render",
-      "Render an incremental sequence draft to a self-contained animated HTML file, then discard the draft. Pass keep:true to keep it for further edits.",
+      "Render an incremental sequence draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.",
       { sequenceId: z11.string(), outputPath: z11.string(), keep: z11.boolean().optional() },
       ({ sequenceId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderSequence(sequenceId, outputPath, keep);
-        return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${seqIconWarning(app, d.participants)}`, written);
+        return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}`, written);
       }
     )
   ];

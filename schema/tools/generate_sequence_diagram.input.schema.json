@@ -12,7 +12,7 @@
     },
     "outputPath": {
       "type": "string",
-      "description": "Output .html file path"
+      "description": "Output .drawio file path"
     },
     "participants": {
       "type": "array",

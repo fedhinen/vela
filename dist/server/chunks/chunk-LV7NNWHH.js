@@ -1214,15 +1214,15 @@ function layoutFlow(flow, opts) {
   const M = flowDict();
   NODES.forEach((n) => {
     const k = n.kind, label = n.label || "", sub = n.sub || "";
-    const textLen = Math.max(label.length, sub.length);
+    const textLen2 = Math.max(label.length, sub.length);
     const hasIcon = !!hasIconOf(n);
     let m;
     if (k === "initial") m = { w: 30, h: 30, shape: "dot" };
     else if (k === "final") m = { w: 34, h: 34, shape: "ring" };
-    else if (k === "decision" || k === "choice") m = { w: Math.max(118, textLen * 7 + 56), h: 72, shape: "diamond" };
-    else if (k === "datastore") m = { w: Math.max(112, textLen * 7 + 40), h: 70, shape: "cylinder" };
+    else if (k === "decision" || k === "choice") m = { w: Math.max(118, textLen2 * 7 + 56), h: 72, shape: "diamond" };
+    else if (k === "datastore") m = { w: Math.max(112, textLen2 * 7 + 40), h: 70, shape: "cylinder" };
     else {
-      const w = Math.min(250, Math.max(96, textLen * 7.4 + (hasIcon ? 48 : 28)));
+      const w = Math.min(250, Math.max(96, textLen2 * 7.4 + (hasIcon ? 48 : 28)));
       const h = sub ? 62 : 48;
       let shape = "round";
       if (k === "external") shape = "rect";
@@ -1362,6 +1362,241 @@ function layoutFlow(flow, opts) {
   return { dir: DIR, nodes: NODES, nodeById, edges, M, X, Y, W, H, layer, backSet, bboxOf };
 }
 __name(layoutFlow, "layoutFlow");
+
+// packages/diagram-core/src/domain/sequenceLayout.ts
+var seqDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "seqDict");
+var seqOwn = /* @__PURE__ */ __name((table, key) => Object.prototype.hasOwnProperty.call(table, key) ? table[key] : void 0, "seqOwn");
+function textLen(v) {
+  if (v == null) return 0;
+  if (typeof v === "object") return Math.max(0, ...Object.values(v).map((s) => String(s ?? "").length));
+  return String(v).length;
+}
+__name(textLen, "textLen");
+function sequenceHeadBoxW(p) {
+  return Math.max(96, textLen(p?.label) * 6.4 + 18, textLen(p?.sub) * 5.6 + 18, textLen(p?.stereotype) * 5.6 + 22);
+}
+__name(sequenceHeadBoxW, "sequenceHeadBoxW");
+function layoutSequence(seq, opts) {
+  const TONE = opts && opts.tones || {};
+  const toneOf = /* @__PURE__ */ __name((t) => seqOwn(TONE, String(t)), "toneOf");
+  const P = seq?.participants || [];
+  const EV = seq?.events || [];
+  const FRAGS = seq?.fragments || [];
+  const GROUPS = seq?.groups || [];
+  const idx = seqDict();
+  const ix = /* @__PURE__ */ __name((id) => idx[String(id)], "ix");
+  P.forEach((p, i) => {
+    if (p?.id != null) idx[p.id] = i;
+  });
+  const evIndexById = seqDict();
+  const evAt = /* @__PURE__ */ __name((id) => evIndexById[String(id)], "evAt");
+  EV.forEach((e, i) => {
+    if (e?.id != null) evIndexById[e.id] = i;
+  });
+  const HAS_GROUPS = GROUPS.length > 0;
+  const HAS_STEREO = P.some((p) => p.stereotype && !p.actor);
+  const HEAD_W = Math.max(0, ...P.filter((p) => !p?.actor).map(sequenceHeadBoxW));
+  const COL = Math.max(150, Math.min(190, 1300 / Math.max(P.length, 1)), HEAD_W + 16);
+  const X0 = 95, TOPPAD = HAS_GROUPS ? 26 : 0, HEAD_Y = 16 + TOPPAD;
+  const HEAD_H = P.some((p) => p.icon) ? HAS_STEREO ? 64 : 58 : HAS_STEREO ? 52 : 46;
+  const LIFE_TOP = HEAD_Y + HEAD_H, ROW0 = LIFE_TOP + 52, ROW = 62;
+  const GUT = 34;
+  const groupOf = P.map((p) => {
+    const gi = GROUPS.findIndex((gr) => (gr?.participants || []).includes(p?.id));
+    return gi < 0 ? null : gi;
+  });
+  const XS = [];
+  let shift = 0;
+  P.forEach((_, i) => {
+    if (i > 0 && groupOf[i] !== groupOf[i - 1]) shift += GUT;
+    XS.push(X0 + i * COL + shift);
+  });
+  const cx = /* @__PURE__ */ __name((i) => XS[i] != null ? XS[i] : X0 + i * COL, "cx");
+  const W = (XS.length ? XS[XS.length - 1] : X0) + 95;
+  const H = ROW0 + EV.length * ROW + 40;
+  const rowY = /* @__PURE__ */ __name((n) => ROW0 + n * ROW, "rowY");
+  const createRow = seqDict(), destroyRow = seqDict();
+  EV.forEach((e, n) => {
+    if (e?.kind !== "message") return;
+    if (e.create && e.to != null) createRow[e.to] = n;
+    if (e.destroy && e.to != null) destroyRow[e.to] = n;
+  });
+  const pStartStep = P.map((p) => createRow[p.id] != null ? createRow[p.id] : -1);
+  const pEndStep = P.map((p) => destroyRow[p.id] != null ? destroyRow[p.id] : -1);
+  const headTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) - HEAD_H / 2 : HEAD_Y, "headTopOf");
+  const lifeTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) + HEAD_H / 2 : LIFE_TOP, "lifeTopOf");
+  const lifeBotOf = /* @__PURE__ */ __name((i) => pEndStep[i] >= 0 ? rowY(pEndStep[i]) : H - 24, "lifeBotOf");
+  const eventParticipants = /* @__PURE__ */ __name((e) => {
+    if (!e) return [];
+    const s = /* @__PURE__ */ new Set();
+    const add = /* @__PURE__ */ __name((i) => {
+      if (i != null) s.add(i);
+    }, "add");
+    if (e.kind === "note") (e.over || []).forEach((o) => add(ix(o)));
+    else {
+      if (!e.found) add(ix(e.from));
+      if (!e.lost) add(ix(e.to));
+    }
+    return [...s];
+  }, "eventParticipants");
+  const acts = (() => {
+    const explicit = EV.some((e) => e?.kind === "message" && (e.activate || e.deactivate));
+    if (explicit) {
+      const stacks = {}, out = [];
+      EV.forEach((e, n) => {
+        if (e?.kind !== "message") return;
+        const pTo = ix(e.to), pFrom = ix(e.from);
+        if (e.activate && pTo != null) {
+          const p = pTo;
+          (stacks[p] = stacks[p] || []).push({ p, from: n, to: n });
+        }
+        if (e.deactivate && pFrom != null) {
+          const st = stacks[pFrom];
+          const a = st && st.pop();
+          if (a) {
+            a.to = n;
+            out.push(a);
+          }
+        }
+      });
+      Object.values(stacks).forEach((st) => st.forEach((a) => {
+        a.to = EV.length - 1;
+        out.push(a);
+      }));
+      return out;
+    }
+    if (seq?.autoActivate === false) return [];
+    const raw = [];
+    EV.forEach((e, n) => {
+      if (e?.kind !== "message" || e.found || e.from === e.to) return;
+      const p = ix(e.to);
+      if (p == null) return;
+      let end = n;
+      for (let m = n + 1; m < EV.length; m++) {
+        const e2 = EV[m];
+        if (e2?.kind === "message" && ix(e2.from) === p) {
+          end = m;
+          break;
+        }
+      }
+      raw.push({ p, from: n, to: end });
+    });
+    const byP = {};
+    raw.forEach((a) => {
+      (byP[a.p] = byP[a.p] || []).push(a);
+    });
+    const merged = [];
+    Object.keys(byP).forEach((k) => {
+      let run = null;
+      byP[+k].sort((a, b) => a.from - b.from).forEach((a) => {
+        if (run && a.from <= run.to) run.to = Math.max(run.to, a.to);
+        else {
+          run = { p: +k, from: a.from, to: a.to };
+          merged.push(run);
+        }
+      });
+    });
+    return merged;
+  })();
+  const frames = FRAGS.map((fr) => {
+    const start = evAt(fr.startId), end = evAt(fr.endId);
+    if (start == null || end == null) return null;
+    const parts = /* @__PURE__ */ new Set();
+    for (let i = start; i <= end; i++) eventParticipants(EV[i]).forEach((p) => parts.add(p));
+    if (!parts.size) return null;
+    const cols = [...parts];
+    return {
+      fr,
+      start,
+      color: toneOf(fr.tone) || "#5f6b7a",
+      xmin: cx(Math.min(...cols)) - 48,
+      xmax: cx(Math.max(...cols)) + 48,
+      y1: rowY(start) - 32,
+      y2: rowY(end) + 22,
+      dividers: (fr.dividers || []).map((d) => ({ at: evAt(d.beforeId), label: d.label })).filter((d) => d.at != null)
+    };
+  }).filter((x) => x != null);
+  const groupBoxes = GROUPS.map((gr) => {
+    const cols = (gr.participants || []).map((id) => ix(id)).filter((v) => v != null);
+    if (!cols.length) return null;
+    const a = Math.min(...cols), b = Math.max(...cols);
+    const label = String(gr.label || "");
+    return {
+      label,
+      color: toneOf(gr.tone) || "#8593a3",
+      x: cx(a) - COL * 0.44,
+      w: cx(b) - cx(a) + COL * 0.88,
+      tw: Math.max(60, label.length * 6.6 + 16)
+    };
+  }).filter((x) => x != null);
+  const evGeom = EV.map((e, n) => {
+    const y = rowY(n);
+    const kind = e?.kind === "message" ? e.arrow || (e.style === "dashed" ? "reply" : "sync") : null;
+    const isReply = kind === "reply";
+    const isCreate = e?.kind === "message" && !!e.create;
+    const cls = e?.kind === "note" ? "note" : isReply || isCreate ? "ret" : "msg";
+    const marker = isReply || isCreate ? "aor" : kind === "async" ? "ao" : "ah";
+    const base = { y, cls, marker, drawOn: cls === "msg" };
+    if (e?.kind === "note") {
+      const cols = (e.over || []).map((id) => ix(id)).filter((v) => v != null);
+      if (!cols.length) return { ...base, shape: "none" };
+      return { ...base, shape: "note", x1: cx(Math.min(...cols)) - 56, x2: cx(Math.max(...cols)) + 56 };
+    }
+    if (e?.found || e?.lost) {
+      const ai = ix(e.found ? e.to : e.from);
+      if (ai == null) return { ...base, shape: "none" };
+      const side = ai === 0 ? 1 : -1;
+      const dotx = cx(ai) + side * 64;
+      const xa2 = e.found ? dotx : cx(ai), xb2 = e.found ? cx(ai) : dotx;
+      const dir2 = xb2 > xa2 ? 1 : -1;
+      return { ...base, shape: "boundary", dotx, x1: xa2, x2: xb2 - dir2 * 6, mid: (xa2 + xb2) / 2 };
+    }
+    if (e?.from === e?.to) {
+      const i = ix(e.from);
+      if (i == null) return { ...base, shape: "none" };
+      return { ...base, shape: "self", x: cx(i) };
+    }
+    const ia = ix(e.from), ib = ix(e.to);
+    if (ia == null || ib == null) return { ...base, shape: "none" };
+    const xa = cx(ia), xb = cx(ib), dir = xb > xa ? 1 : -1;
+    return {
+      ...base,
+      shape: "arrow",
+      isCreate,
+      x1: xa + dir * 4,
+      x2: xb - dir * (e.create ? 46 : 5),
+      // stop at the activation / created box
+      mid: (xa + xb) / 2
+    };
+  });
+  return {
+    P,
+    EV,
+    idx,
+    COL,
+    X0,
+    HEAD_Y,
+    HEAD_H,
+    LIFE_TOP,
+    ROW0,
+    ROW,
+    W,
+    H,
+    cx,
+    rowY,
+    pStartStep,
+    pEndStep,
+    headTopOf,
+    lifeTopOf,
+    lifeBotOf,
+    eventParticipants,
+    acts,
+    frames,
+    groupBoxes,
+    evGeom
+  };
+}
+__name(layoutSequence, "layoutSequence");
 
 // packages/diagram-core/src/domain/costs.ts
 var ENV_COST = "@env";
@@ -5827,6 +6062,8 @@ export {
   SERVICE_ICONS,
   SHAPE_ICONS,
   layoutFlow,
+  sequenceHeadBoxW,
+  layoutSequence,
   costProblems,
   APP_GLYPH_NAMES,
   OPS,
