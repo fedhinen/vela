@@ -13,8 +13,8 @@ const tmp = mkdtempSync(join(tmpdir(), 'auto-sequence-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 const base = {
-  title: 'Orders', region: 'us-east-1', includeUsers: false,
-  connections: [{ id: 'c1', source: 'api', target: 'fn', label: 'invoke' }],
+  title: 'Orders', region: 'us-east-1', includeUsers: true,
+  connections: [{ id: 'u', source: 'users', target: 'api' }, { id: 'c1', source: 'api', target: 'fn', label: 'invoke' }],
 };
 
 describe('auto_generate_diagram', () => {

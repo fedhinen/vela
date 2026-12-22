@@ -17,7 +17,8 @@ const baseline: Record<string, Record<string, number>> = JSON.parse(readFileSync
 describe('layout quality', () => {
   for (const name of scenarioNames()) {
     it(`${name} is no worse than its baseline`, async () => {
-      const { score } = await runScenario(name, tmp);
+      const { score, xml } = await runScenario(name, tmp);
+      expect(xml, 'an AWS icon without a shape').not.toContain('resIcon=mxgraph.aws4.;');
       const base = baseline[name];
       expect(base, `no baseline for ${name}`).toBeTruthy();
       const worse = Object.entries(score).filter(([k, v]) => v > (base[k] ?? Infinity)).map(([k, v]) => `${k} ${base[k]} → ${v}`);

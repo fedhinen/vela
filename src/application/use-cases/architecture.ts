@@ -54,7 +54,7 @@ export function createArchitecture(deps: AppDeps) {
       const out = ws.resolve(input.outputPath);
       // A Users icon nobody connects to would float apart from the diagram.
       const usersLinked = input.connections.some(c => c.source === "users" || c.target === "users");
-      const allServices: LayoutServiceInput[] = input.includeUsers && usersLinked ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : services;
+      const allServices: LayoutServiceInput[] = input.includeUsers && usersLinked ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...services] : services;
       const layout = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups, direction: input.direction, layout: input.layout });
       const model = architectureModel(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups);
       files.text(out, drawioFile([{ name: "Architecture", model }, ...(input.sequence ? [{ name: "Sequence", model: sequenceModel({ ...input.sequence, title: input.sequence.title || input.title }) }] : [])]));
