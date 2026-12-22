@@ -18,7 +18,7 @@
     "url": "git+https://github.com/fedhinen/vela.git"
   },
   "bin": {
-    "vela-diagram-mcp": "dist/mcp-server.js"
+    "vela-diagram-mcp": "bin/vela-mcp.js"
   },
   "exports": {
     "./package.json": "./package.json"
@@ -30,7 +30,7 @@
     "#main/*": "./src/main/*"
   },
   "files": [
-    "dist/",
+    "bin/",
     "skills/",
     "AGENTS.md",
     "THIRD-PARTY-LICENSES"
@@ -44,7 +44,7 @@
     "pretest": "node scripts/build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start": "node dist/mcp-server.js",
+    "start": "node bin/vela-mcp.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

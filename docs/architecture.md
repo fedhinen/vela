@@ -122,8 +122,8 @@ The schema keeps to the subset `validate.ts` checks: `type`, `properties`,
 ## Build
 
 * `npm run build` (`scripts/build.mjs`) bundles `src/main/mcp-server.ts` with
-  esbuild into `dist/mcp-server.js`. Runtime npm dependencies stay external.
-  `dist/` is not committed: `npm install` builds it (`prepare`), and so does
+  esbuild into `bin/vela-mcp.js`. Runtime npm dependencies stay external.
+  `bin/` is not committed: `npm install` builds it (`prepare`), and so does
   `npm test` (`pretest`) — the contract and golden tests start the bundle.
 * `npm run typecheck` type-checks `src/` in strict mode (vitest type-strips the tests).
 * `node scripts/smoke-bundle.mjs` starts the bundle with runtime dependencies
@@ -131,6 +131,6 @@ The schema keeps to the subset `validate.ts` checks: `type`, `properties`,
 
 ## Public surface kept stable
 
-* `bin`: `vela-diagram-mcp` → `dist/mcp-server.js` (stdio MCP server).
+* `bin`: `vela-diagram-mcp` → `bin/vela-mcp.js` (stdio MCP server).
 * The 37 MCP tools, their input schemas, their result text and the published
   contracts served by `get_schema` and `schema://`.

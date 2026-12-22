@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Bundle the TypeScript MCP server (src/main/mcp-server.ts) into
-// dist/mcp-server.js with esbuild. Runtime npm dependencies stay external
+// bin/vela-mcp.js with esbuild. Runtime npm dependencies stay external
 // (installed with the package); everything else is bundled. Runs on
 // `npm install` (prepare) and before `npm test` (pretest).
 import { build } from "esbuild";
@@ -14,11 +14,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME_DEPS = Object.keys(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf-8")).dependencies ?? {});
 
-rmSync(join(ROOT, "dist"), { recursive: true, force: true });
+rmSync(join(ROOT, "bin"), { recursive: true, force: true });
 await build({
   absWorkingDir: ROOT,
   entryPoints: ["src/main/mcp-server.ts"],
-  outfile: "dist/mcp-server.js",
+  outfile: "bin/vela-mcp.js",
   bundle: true,
   format: "esm",
   platform: "node",

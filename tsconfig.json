@@ -1,6 +1,6 @@
 {
   // The MCP server (src/**). Type-checked here in strict mode; bundled by
-  // scripts/build.mjs (esbuild) into dist/mcp-server.js.
+  // scripts/build.mjs (esbuild) into bin/vela-mcp.js.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
@@ -23,5 +23,5 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["node_modules", "bin"]
 }

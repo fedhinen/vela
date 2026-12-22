@@ -40,7 +40,7 @@ export interface Workspace {
 export interface PackageInfo {
   readonly name: string;
   readonly version: string;
-  /** Absolute install root (where package.json, dist/ and scripts/ live). */
+  /** Absolute install root (where package.json, bin/ and scripts/ live). */
   readonly root: string;
 }
 

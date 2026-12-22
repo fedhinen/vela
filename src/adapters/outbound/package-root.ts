@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 // Where this package is installed: the first folder, walking up from a module,
 // whose package.json is named "vela-diagram-mcp". Works
-// from the sources (src/…), the bundle (dist/…) and an npm install.
+// from the sources (src/…), the bundle (bin/…) and an npm install.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

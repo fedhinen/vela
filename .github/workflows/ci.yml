@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-      # npm ci builds dist/ (prepare); npm test rebuilds it (pretest).
+      # npm ci builds bin/ (prepare); npm test rebuilds it (pretest).
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

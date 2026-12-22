@@ -23,21 +23,21 @@ PNG, SVG or PDF. No HTML, no icons to download, no build step.
 ## Install
 
 Requires Node.js 18+. `npm ci` installs the dependencies and builds the
-bundle `dist/mcp-server.js` (the `prepare` script):
+bundle `bin/vela-mcp.js` (the `prepare` script):
 
 ```bash
 git clone https://github.com/fedhinen/vela.git && cd vela
 npm ci
 ```
 
-Point your MCP client at `dist/mcp-server.js` with an absolute path:
+Point your MCP client at `bin/vela-mcp.js` with an absolute path:
 
 ```json
 {
   "mcpServers": {
     "vela-diagram": {
       "command": "node",
-      "args": ["/absolute/path/to/vela/dist/mcp-server.js"]
+      "args": ["/absolute/path/to/vela/bin/vela-mcp.js"]
     }
   }
 }
@@ -59,7 +59,7 @@ request.
 ```
 
 Then run `npm ci` once in the installed plugin directory: it installs the
-dependencies and builds `dist/mcp-server.js`, which `.mcp.json` starts.
+dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 
 ## Tools
 
@@ -400,7 +400,7 @@ One call per type; each writes the file named in `outputPath`.
 ```bash
 npm ci                     # dependencies + build (dev: esbuild, typescript, vitest, ajv)
 npm run typecheck          # strict tsc over src/
-npm run build              # bundle src/ into dist/mcp-server.js (not committed)
+npm run build              # bundle src/ into bin/vela-mcp.js (not committed)
 npm test                   # build, then vitest
 npm start                  # run the server over stdio
 ```

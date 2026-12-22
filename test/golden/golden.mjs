@@ -16,7 +16,7 @@ export async function toolSchemas(root) {
   const { Client } = await import(pathToFileURL(join(root, 'node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js')).href);
   const { StdioClientTransport } = await import(pathToFileURL(join(root, 'node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js')).href);
   const client = new Client({ name: 'golden', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(root, 'dist', 'mcp-server.js')], cwd: root, stderr: 'ignore' }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(root, 'bin', 'vela-mcp.js')], cwd: root, stderr: 'ignore' }));
   try {
     const { tools } = await client.listTools();
     return Object.fromEntries(tools.map(t => [t.name, t.inputSchema]));

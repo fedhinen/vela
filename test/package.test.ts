@@ -23,23 +23,23 @@ describe('the drawio generators take layout from the domain', () => {
   });
 });
 
-// The published MCP is one esbuild bundle (dist/mcp-server.js, built by
+// The published MCP is one esbuild bundle (bin/vela-mcp.js, built by
 // `npm install` / pretest). It must be shipped by package.json `files` and
 // import only node built-ins or runtime dependencies.
 describe('the published MCP is self-contained', () => {
   const root = join(__dirname, '..');
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'));
-  const bundle = ['dist/mcp-server.js'];
+  const bundle = ['bin/vela-mcp.js'];
   // import … from 'x' · export … from 'x' · import 'x' · import('x') — statements only (the bundle's strings hold code samples).
   const SPEC = /(?:^|\n)\s*(?:import|export)\s(?:[^'";]*?\sfrom\s*)?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g;
   const BUILTINS = ['fs', 'path', 'url', 'os', 'child_process', 'crypto', 'zlib', 'util', 'module', 'http'];
 
   it('bin and the plugin point at the bundle, which is shipped and starts with a shebang', () => {
-    expect(pkg.bin['vela-diagram-mcp']).toBe('dist/mcp-server.js');
-    expect(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf-8')).mcpServers['vela-diagram'].args).toEqual(['${CLAUDE_PLUGIN_ROOT}/dist/mcp-server.js']);
-    expect(pkg.files).toContain('dist/');
+    expect(pkg.bin['vela-diagram-mcp']).toBe('bin/vela-mcp.js');
+    expect(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf-8')).mcpServers['vela-diagram'].args).toEqual(['${CLAUDE_PLUGIN_ROOT}/bin/vela-mcp.js']);
+    expect(pkg.files).toContain('bin/');
     expect(pkg.files.some((f: string) => f.startsWith('src'))).toBe(false);
-    expect(readFileSync(join(root, 'dist/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
+    expect(readFileSync(join(root, 'bin/vela-mcp.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
   });
   it('the bundle never imports a source file by alias or path', () => {
     for (const f of bundle) for (const m of readFileSync(join(root, f), 'utf-8').matchAll(SPEC)) {

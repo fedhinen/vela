@@ -2,7 +2,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// Smoke test of the built bundle (dist/) with runtime dependencies only — what
+// Smoke test of the built bundle (bin/) with runtime dependencies only — what
 // a user gets from `npx github:fedhinen/vela` on any supported Node (package.json engines). Starts the stdio server, lists
 // the tools and renders one architecture and one sequence diagram (.drawio). Exits non-zero on any failure.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -18,7 +18,7 @@ const out = mkdtempSync(join(tmpdir(), "diagram-smoke-"));
 const fail = (msg) => { console.error(`smoke: ${msg}`); process.exitCode = 1; };
 
 const client = new Client({ name: "smoke", version: "1" });
-await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, "dist", "mcp-server.js")], stderr: "inherit" }));
+await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, "bin", "vela-mcp.js")], stderr: "inherit" }));
 try {
   const { tools } = await client.listTools();
   if (tools.length !== EXPECTED_TOOLS) fail(`expected ${EXPECTED_TOOLS} tools, got ${tools.length}`);

@@ -4,10 +4,10 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
-- **Breaking — install:** `dist/` is no longer committed. `npm ci` / `npm
-  install` builds `dist/mcp-server.js` (`prepare`); `bin` and the plugin's
+- **Breaking — install:** `bin/` is no longer committed. `npm ci` / `npm
+  install` builds `bin/vela-mcp.js` (`prepare`); `bin` and the plugin's
   `.mcp.json` point at it, and the root `mcp-server.js` shim is gone. Point MCP
-  client configs at `dist/mcp-server.js`.
+  client configs at `bin/vela-mcp.js`.
 - **Removed:** the generated `schema/` folder and `npm run build:schema`; the
   contracts are served by `get_schema` and the `schema://<name>` resources, as
   before.

@@ -3,7 +3,7 @@
     "vela-diagram": {
       "command": "node",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/dist/mcp-server.js"
+        "${CLAUDE_PLUGIN_ROOT}/bin/vela-mcp.js"
       ]
     }
   }
