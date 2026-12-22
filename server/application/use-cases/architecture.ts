@@ -8,6 +8,7 @@ import type { DrawioLayout, LayoutConnectionInput, LayoutGroupInput, LayoutServi
 import { architectureModel, drawioFile, generateDrawio } from "#domain/architecture/drawio-xml.ts";
 import type { DrawioConnection, DrawioGroup, DrawioOptions, DrawioPage, DrawioService } from "#domain/architecture/drawio-xml.ts";
 import type { Connection, Group, Service } from "#domain/schemas/architecture.ts";
+import { validateDiagram } from "#domain/architecture/validate.ts";
 import type { WrittenFile } from "#application/ports/index.ts";
 import type { AppDeps } from "./deps.ts";
 import { WrittenFiles } from "./files.ts";
@@ -36,7 +37,7 @@ export interface ManualDrawioInput {
 }
 
 export function createArchitecture(deps: AppDeps) {
-  const { domain, workspace: ws } = deps;
+  const { workspace: ws } = deps;
 
   return {
     /** auto_generate_diagram: ELK compound layout → .drawio. */
@@ -64,7 +65,7 @@ export function createArchitecture(deps: AppDeps) {
 
     /** validate_diagram: the render tools' well-formedness pass, without writing. */
     validateDiagram(input: { services: Service[]; connections: Connection[]; groups?: Group[] }, repair: boolean) {
-      return domain.validator.validateDiagram(input, { repair });
+      return validateDiagram(input, { repair });
     },
   };
 }

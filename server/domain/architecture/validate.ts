@@ -4,15 +4,14 @@
 // Post-generation validation pass over the diagram IR (services + connections +
 // groups + steps). Zod (schemas.js) only checks the SHAPE of the tool input;
 // this pass checks that the model is well-formed and renderable: dangling
-// connection endpoints, duplicate ids, orphan nodes, missing icons, broken
+// connection endpoints, duplicate ids, orphan nodes, services with no AWS4 shape, broken
 // parent references, group cycles, and unreachable/dangling walkthrough steps.
 //
 // Every finding carries a STABLE rule code (see RULES) so downstream tooling can
 // match on it. Where a fix is unambiguous and non-destructive to intent, the
 // pass auto-repairs the IR and logs a receipt of exactly what it changed; the
 // repaired IR is what the render tools then hand to the generator.
-import { createIconResolver } from "#domain/render/icons.ts";
-import type { IconSource } from "#domain/ports/index.ts";
+import { shapeForService } from "#domain/catalog/shapes.ts";
 import type { LangText } from "#domain/schemas/architecture.ts";
 
 export type Severity = "error" | "warning" | "info";
@@ -47,19 +46,16 @@ export interface RepairedIR<S, C, G, St> {
   steps: readonly St[];
 }
 export interface ValidateResult<S, C, G, St> { report: ValidationReport; repaired: RepairedIR<S, C, G, St> }
-export interface Validator {
-  validateDiagram<S extends Maybe<VService>, C extends Maybe<VConnection>, G extends Maybe<VGroup>, St extends Maybe<VStep>>(input: ValidateInput<S, C, G, St>, options?: { repair?: boolean }): ValidateResult<S, C, G, St>;
-}
 
 
 // Stable rule codes. Keep these strings frozen — they are a public contract.
-export const RULES: Record<"DANGLING_ENDPOINT" | "DUP_SERVICE_ID" | "DUP_CONNECTION_ID" | "DUP_GROUP_ID" | "ORPHAN_NODE" | "MISSING_ICON" | "BAD_PARENT" | "GROUP_CYCLE" | "SELF_LOOP" | "STEP_BAD_REF" | "UNREACHABLE_STEP", { severity: Severity; repairable: boolean }> = {
+export const RULES: Record<"DANGLING_ENDPOINT" | "DUP_SERVICE_ID" | "DUP_CONNECTION_ID" | "DUP_GROUP_ID" | "ORPHAN_NODE" | "MISSING_SHAPE" | "BAD_PARENT" | "GROUP_CYCLE" | "SELF_LOOP" | "STEP_BAD_REF" | "UNREACHABLE_STEP", { severity: Severity; repairable: boolean }> = {
   DANGLING_ENDPOINT: { severity: "error", repairable: true },
   DUP_SERVICE_ID:    { severity: "error", repairable: false },
   DUP_CONNECTION_ID: { severity: "warning", repairable: true },
   DUP_GROUP_ID:      { severity: "error", repairable: false },
   ORPHAN_NODE:       { severity: "warning", repairable: false },
-  MISSING_ICON:      { severity: "warning", repairable: false },
+  MISSING_SHAPE:     { severity: "warning", repairable: false },
   BAD_PARENT:        { severity: "warning", repairable: true },
   GROUP_CYCLE:       { severity: "error", repairable: true },
   SELF_LOOP:         { severity: "info", repairable: false },
@@ -75,16 +71,7 @@ const IMPLICIT_NODE_IDS = new Set<string>(["users"]);
 // returns  : { report, repaired }
 //   report  : { ok, summary, findings:[{code,severity,message,ids}], receipts:[{code,action,detail}] }
 //   repaired: the (possibly rewritten) IR — identical arrays when nothing changed.
-export function createValidator(deps: { icons: IconSource }): Validator {
-  const { iconResolutionReport } = createIconResolver(deps.icons);
-  return {
-    validateDiagram(input, options) { return validateIR(input, options ?? {}, iconResolutionReport); },
-  };
-}
-
-type Report = ReturnType<typeof createIconResolver>["iconResolutionReport"];
-
-function validateIR<S extends Maybe<VService>, C extends Maybe<VConnection>, G extends Maybe<VGroup>, St extends Maybe<VStep>>(input: ValidateInput<S, C, G, St>, options: { repair?: boolean }, iconResolutionReport: Report): ValidateResult<S, C, G, St> {
+export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConnection>, G extends Maybe<VGroup>, St extends Maybe<VStep>>(input: ValidateInput<S, C, G, St>, options: { repair?: boolean } = {}): ValidateResult<S, C, G, St> {
   const repair = options.repair !== false;
   const services: readonly S[] = Array.isArray(input.services) ? input.services : [];
   const connections: readonly C[] = Array.isArray(input.connections) ? input.connections : [];
@@ -196,9 +183,10 @@ function validateIR<S extends Maybe<VService>, C extends Maybe<VConnection>, G e
     if (!touched.has(s.id)) add("ORPHAN_NODE", `Service "${s.id}" is not referenced by any connection (isolated node).`, [s.id]);
   }
 
-  // ── Missing icons (reuse the generator's resolver) ────────────────────────
-  for (const u of iconResolutionReport(repairedServices)) {
-    add("MISSING_ICON", `Service "${u.id}" (service: ${JSON.stringify(u.service)}) resolves to NO icon and renders as a plain initial. Give it a canonical AWS service name or an explicit \`icon\`.`, [u.id]);
+  // ── No AWS4 shape: draw.io would draw an empty icon ──────────────────────
+  for (const s of repairedServices) {
+    if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || s.shape || shapeForService(s.service)) continue;
+    add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}) resolves to NO AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
   }
 
   // ── Walkthrough steps: bad refs + unreachable beats ───────────────────────

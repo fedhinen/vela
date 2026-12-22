@@ -5,8 +5,7 @@
 // Smoke test of the COMMITTED bundle with runtime dependencies only — what a
 // user gets from `npx github:aws-samples/sample-architecture-diagram-mcp-server`
 // on any supported Node (package.json engines). Starts the stdio server, lists
-// the tools, renders one architecture and one sequence diagram (.drawio), and imports the
-// ./render library entry. Exits non-zero on any failure.
+// the tools and renders one architecture and one sequence diagram (.drawio). Exits non-zero on any failure.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -33,9 +32,7 @@ try {
     const r = await client.callTool({ name, arguments: { ...args, outputPath } });
     if (r.isError || !existsSync(outputPath)) fail(`${name} did not write ${file}: ${JSON.stringify(r.content).slice(0, 300)}`);
   }
-  const render = await import(join(ROOT, "dist/server/render.js"));
-  if (typeof render.generateHtml !== "function" || typeof render.diagramParts !== "function") fail("./render entry lacks generateHtml/diagramParts");
-  if (!process.exitCode) console.log(`smoke: ok on Node ${process.version} (${tools.length} tools, 2 renders, ./render)`);
+  if (!process.exitCode) console.log(`smoke: ok on Node ${process.version} (${tools.length} tools, 2 renders)`);
 } finally {
   await client.close();
   rmSync(out, { recursive: true, force: true });

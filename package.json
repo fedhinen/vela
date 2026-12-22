@@ -17,10 +17,7 @@
   "bin": {
     "sample-architecture-diagram-mcp-server": "mcp-server.js"
   },
-  "main": "./dist/server/render.js",
   "exports": {
-    ".": "./dist/server/render.js",
-    "./render": "./dist/server/render.js",
     "./package.json": "./package.json"
   },
   "imports": {
@@ -28,7 +25,6 @@
     "#application/*": "./server/application/*",
     "#adapters/*": "./server/adapters/*",
     "#main/*": "./server/main/*",
-    "#assets/*": "./server/assets/*",
     "#core-src/*": "./packages/diagram-core/src/*"
   },
   "files": [

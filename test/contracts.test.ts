@@ -55,9 +55,9 @@ describe('the running server serves the same contracts', () => {
     const { resources } = await client.listResources();
     const uris = resources.map(r => r.uri).sort();
     expect(uris).toEqual(schemaNames().map((n: string) => `schema://${n}`).sort());
-    for (const name of ['diagram', 'typed/er', 'layout', 'components', 'openapi', 'tools/auto_generate_diagram']) {
+    for (const name of ['diagram', 'typed/er', 'layout', 'openapi', 'tools/auto_generate_diagram']) {
       const r = await client.readResource({ uri: `schema://${name}` });
-      const key = name === 'openapi' ? 'openapi.yaml' : name === 'components' ? 'component-catalog.schema.json' : name.startsWith('tools/') ? `${name}.input.schema.json` : `${name}.schema.json`;
+      const key = name === 'openapi' ? 'openapi.yaml' : name.startsWith('tools/') ? `${name}.input.schema.json` : `${name}.schema.json`;
       expect((r.contents[0] as { text: string }).text, name).toBe(files[key]);
     }
   });
@@ -91,17 +91,6 @@ describe('specs validate against the generated schemas', () => {
       expect(r.ok, `${f}: ${JSON.stringify(r.errors)}`).toBe(f !== 'event-bus-radial.json');
     }
   });
-  it('the rich golden document and a spec.json written by the render CLI validate (spec schema)', () => {
-    const rich = spec(join(__dirname, 'golden', 'specs', 'rich-document.json'));
-    expect(validate('diagram', rich).ok).toBe(true);
-    writeFileSync(join(tmp, 'r.json'), JSON.stringify(rich));
-    execFileSync(process.execPath, [join(ROOT, 'mcp-server.js'), 'render', join(tmp, 'r.json'), '--out', join(tmp, 'r.html')], { encoding: 'utf-8' });
-    const written = JSON.parse(readFileSync(join(tmp, 'r.spec.json'), 'utf-8'));
-    // No unresolvable URL by default (the $ids are identifiers, not a published location).
-    expect(written.$schema).toBeUndefined();
-    const r = validate('spec', written);
-    expect(r.ok, JSON.stringify(r.errors)).toBe(true);
-  });
   it('a typed tab is checked by its kind, and the layout/component schemas reject what the server rejects', () => {
     const base = { title: 't', services: [], connections: [] };
     const venn = { kind: 'venn', sets: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] };
@@ -109,8 +98,6 @@ describe('specs validate against the generated schemas', () => {
     expect(validate('diagram', { ...base, tabs: [{ id: 'v', kind: 'typed', diagram: { kind: 'venn', sets: [] } }] }).ok).toBe(false);
     expect(validate('layout', { extends: 'cost', patch: [{ op: 'remove', slot: 'dock', component: 'dock.png' }] }).ok).toBe(true);
     expect(validate('layout', { theme: { light: { bg: 'red;}' } } }).ok).toBe(false);
-    expect(validate('component-catalog', { dock: ['dock.cost', { component: 'dock.title', props: { width: 200 } }] }).ok).toBe(true);
-    expect(validate('component-catalog', { dock: [{ component: 'dock.title', props: { width: 5 } }] }).ok).toBe(false);
     for (const t of ['workflow', 'dataflow', 'lifecycle']) {
       expect(validate(`flow-${t}`, { type: t, title: 'x', nodes: [{ id: 'a', label: 'A' }], edges: [] }).ok, t).toBe(true);
     }

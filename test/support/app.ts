@@ -14,5 +14,3 @@ const local = appFor();
 export const { app, registry } = local;
 export const contracts = registry.contracts;
 
-/** render_from_spec / the `render` CLI (local workspace). */
-export const renderSpecFile: Composition['app']['rendering']['renderSpecFile'] = (specPath, options) => local.app.rendering.renderSpecFile(specPath, options);

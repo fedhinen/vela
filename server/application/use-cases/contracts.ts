@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT-0
 //
 // The document contracts, generated from the sources they describe: diagram,
-// sequence, flow-<type>, typed/<kind>, typed-diagram, layout, layout-ref,
-// component-catalog, spec, and their shared parts (diagram/*, sequence/*,
-// flow/*, layout/*, app/*, common/*) — from the Zod schemas and the core's
+// sequence, flow-<type>, typed/<kind>, typed-diagram, and their shared parts
+// (diagram/*, sequence/*, flow/*, common/*) — from the Zod schemas and the core's
 // typed-diagram specs (JSON Schema 2020-12). The tool inputs and the OpenAPI
 // document are added by the MCP adapter, from the same tool registry it serves.
 import { z } from "zod";
@@ -15,7 +14,6 @@ import * as F from "#domain/schemas/flow.ts";
 import * as LS from "#domain/schemas/layout.ts";
 import * as A from "#domain/schemas/app.ts";
 import { SCHEMA_BASE } from "#domain/schemas/schema-ids.ts";
-import { BUILTIN_COMPONENT_DEFS } from "#domain/layouts/catalog.ts";
 
 export { SCHEMA_BASE };
 
@@ -111,38 +109,6 @@ function buildContracts(): Record<string, JsonSchema> {
     oneOf: Object.keys(contracts).map(k => ({ $ref: schemaUri(`typed/${k}`) })),
   };
 
-  // Component catalog: one slot entry per built-in component with its props.
-  const defs: Record<string, JsonSchema> = {};
-  for (const c of BUILTIN_COMPONENT_DEFS) {
-    const props = z.toJSONSchema(c.props, { target: "draft-2020-12", io: "input" }) as JsonSchema;
-    delete props.$schema;
-    defs[c.id] = {
-      title: c.id, description: c.description, "x-slot": c.slot,
-      oneOf: [
-        { const: c.id },
-        { type: "object", required: ["component"], additionalProperties: false, properties: { component: { const: c.id }, props } },
-      ],
-    };
-  }
-  files["component-catalog"] = {
-    $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: schemaUri("component-catalog"),
-    title: "Built-in component catalog",
-    description: "Every built-in component a layout slot can hold, with the schema of its props. Custom components (DIAGRAM_COMPONENTS_DIR) declare their own props schema; list_components shows the installed catalog.",
-    $defs: defs,
-    type: "object",
-    properties: Object.fromEntries(LS.SLOTS.map(s => [s, {
-      type: "array",
-      items: { anyOf: BUILTIN_COMPONENT_DEFS.filter(c => c.slot === s).map(c => ({ $ref: `#/$defs/${c.id}` })) },
-    }])),
-  };
-  files.spec = {
-    $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: schemaUri("spec"),
-    title: "<name>.spec.json",
-    description: "The file written next to every generated architecture HTML: the validated diagram spec, re-renderable with the `render` CLI.",
-    $ref: schemaUri("diagram"),
-  };
   return relativize(files);
 }
 

@@ -9,8 +9,6 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
 import * as core from '@aws-sample-live-diagram/core';
-import { generateFlowHtml } from './support/deps';
-import { generateSequenceHtml } from './support/deps';
 
 const DIST = join(__dirname, '../packages/diagram-core/dist');
 
@@ -46,20 +44,8 @@ describe('core entries share one copy of the pure vocabulary', () => {
   });
 });
 
-describe('HTML players take layout + palette from the core', () => {
+describe('the drawio generators take layout from the core', () => {
   const flow = { type: 'workflow', title: 'T', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'e', from: 'a', to: 'b', label: '[ok]' }] };
-  it('flow HTML has no placeholder left and carries the shared palette', () => {
-    const html = generateFlowHtml(flow as any);
-    expect(html).not.toMatch(/__FLOW_LAYOUT__|__TONES__|__THEME_CSS__/);
-    expect(html).toContain('function layoutFlow(');
-    expect(html).toContain(`--info:${core.PLAYER_TONES.info}`);
-  });
-  it('sequence HTML has no placeholder left and carries the shared palette', () => {
-    const html = generateSequenceHtml({ title: 'S', participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] } as any);
-    expect(html).not.toMatch(/__TONES__|__THEME_CSS__|__SEQ_LAYOUT__/);
-    expect(html).toContain('function layoutSequence(');
-    expect(html).toContain(`--danger:${core.PLAYER_TONES.danger}`);
-  });
   it('the sequence layout is the core one (same geometry in both renderers)', () => {
     const L = core.layoutSequence({ participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] }, { tones: core.PLAYER_TONES });
     expect(L.evGeom[0]).toMatchObject({ shape: 'arrow', cls: 'msg', marker: 'ah' });
@@ -93,8 +79,7 @@ describe('the published MCP is self-contained', () => {
   it('the entry points are the shim and the bundle, and package.json points at them', () => {
     expect(readFileSync(join(root, 'mcp-server.js'), 'utf-8')).toBe('#!/usr/bin/env node\nimport "./dist/server/mcp-server.js";\n');
     expect(pkg.bin['sample-architecture-diagram-mcp-server']).toBe('mcp-server.js');
-    expect(pkg.exports['./render']).toBe('./dist/server/render.js');
-    expect(bundle).toEqual(expect.arrayContaining(['dist/server/mcp-server.js', 'dist/server/render.js']));
+    expect(bundle).toEqual(expect.arrayContaining(['dist/server/mcp-server.js']));
     expect(readFileSync(join(root, 'dist/server/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
   });
   it('every runtime file is shipped (and the old lib/ is gone)', () => {

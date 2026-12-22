@@ -9,7 +9,7 @@ import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 export function catalogTools(app: Application): ToolDef[] {
   return [
     tool("list_shapes",
-      "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). For the interactive HTML path use service display names instead.",
+      "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). Omitted, the shape is deduced from the service name.",
       { category: z.string().optional() },
       ({ category }) => text(JSON.stringify(app.catalog.shapes(category), null, 2))),
   ];

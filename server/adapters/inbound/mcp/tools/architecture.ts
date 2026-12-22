@@ -35,7 +35,7 @@ export function generateTools(app: Application): ToolDef[] {
       source: z.string(),
       target: z.string(),
       label: z.string().optional().describe("Step description for legend"),
-      type: z.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly (matches the HTML): network (blue), iam (red dashed), event (pink dotted), data (green)."),
+      type: z.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly: network (blue), iam (red dashed), event (pink dotted), data (green)."),
       dashed: z.boolean().optional(),
     })),
     groups: z.array(z.object({

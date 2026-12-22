@@ -8,7 +8,6 @@ import type { WrittenFile, WrittenMimeType, Workspace } from "#application/ports
 /** The MIME type of an output file, from its extension. */
 export function mimeTypeOf(path: string): WrittenMimeType {
   const p = path.toLowerCase();
-  if (p.endsWith(".html") || p.endsWith(".htm")) return "text/html";
   if (p.endsWith(".drawio") || p.endsWith(".xml")) return "application/xml";
   if (p.endsWith(".png")) return "image/png";
   if (p.endsWith(".svg")) return "image/svg+xml";

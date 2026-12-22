@@ -101,7 +101,7 @@
             "type": "string"
           },
           "type": {
-            "description": "Connection semantics, styled distinctly (matches the HTML): network (blue), iam (red dashed), event (pink dotted), data (green).",
+            "description": "Connection semantics, styled distinctly: network (blue), iam (red dashed), event (pink dotted), data (green).",
             "type": "string",
             "enum": [
               "network",

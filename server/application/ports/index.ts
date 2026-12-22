@@ -5,7 +5,7 @@
 // only; server/adapters/outbound implements them and server/main wires them.
 // Nothing here may import Node APIs.
 
-export type WrittenMimeType = "text/html" | "application/json" | "application/xml" | "image/png" | "image/svg+xml" | "image/gif" | "application/pdf";
+export type WrittenMimeType = "application/json" | "application/xml" | "image/png" | "image/svg+xml" | "image/gif" | "application/pdf";
 
 /** A file a use case wrote on the caller's behalf (reported back to inbound adapters). */
 export interface WrittenFile {
@@ -64,17 +64,4 @@ export interface DrawioExporter {
   available(): boolean;
   /** Convert (throws on failure). Absolute paths. */
   export(request: { inputPath: string; outputPath: string; format: "png" | "svg" | "pdf"; scale: number }): void;
-}
-
-/** Builds the standalone page with custom layout components into the bundle cache. */
-export interface BundleBuilder {
-  /** The default page (no custom components). */
-  defaultPagePath(): string;
-  /** Build `outPath` from a registration module, unless it is cached (and not forced). */
-  build(request: { outPath: string; registrationModule: string; force: boolean }): Promise<BundleBuild>;
-}
-export interface BundleBuild {
-  built: boolean;
-  cached: boolean;
-  path: string;
 }

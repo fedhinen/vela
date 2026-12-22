@@ -1,17 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// Wiring shared by the composition roots: the Node adapters → the domain → the
-// use cases, over an unrestricted local workspace (stdio server, CLI).
-import { createDomain } from "#domain/index.ts";
+// Wiring of the composition root: the Node adapters → the use cases, over an
+// unrestricted local workspace (stdio server).
 import { createApplication } from "#application/index.ts";
 import type { Application } from "#application/index.ts";
 import type { Workspace } from "#application/ports/index.ts";
-import {
-  DrawioCliExporter, LocalWorkspace, MemorySessionStore,
-  NodePackageInfo, ViteBundleBuilder, nodeDomainPorts,
-} from "#adapters/outbound/index.ts";
-import type { NodeDomainPorts } from "#adapters/outbound/index.ts";
+import { DrawioCliExporter, LocalWorkspace, MemorySessionStore, NodePackageInfo } from "#adapters/outbound/index.ts";
 import { createToolRegistry } from "#adapters/inbound/mcp/registry.ts";
 import type { ToolRegistry } from "#adapters/inbound/mcp/registry.ts";
 
@@ -21,22 +16,17 @@ export interface Composition {
   app: Application;
   registry: ToolRegistry;
   workspace: Workspace;
-  ports: NodeDomainPorts;
   pkg: NodePackageInfo;
 }
 
 export function compose({ env }: { env: Env }): Composition {
   const pkg = new NodePackageInfo();
-  const ports: NodeDomainPorts = nodeDomainPorts({ env, packageRoot: pkg.root });
   const workspace: Workspace = new LocalWorkspace();
   const app = createApplication({
-    domain: createDomain(ports),
     workspace,
     pkg,
-    bundles: new ViteBundleBuilder(pkg.root),
     drawio: new DrawioCliExporter({ env, platform: process.platform }),
     sessions: { diagrams: new MemorySessionStore("d"), sequences: new MemorySessionStore("s"), flows: new MemorySessionStore("f") },
-    schemaUrl: env.DIAGRAM_SCHEMA_URL,
   });
-  return { app, registry: createToolRegistry(app), workspace, ports, pkg };
+  return { app, registry: createToolRegistry(app), workspace, pkg };
 }

@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { ROOT, serverBuildOptions } from "./server-esbuild.mjs";
 
 const OUT = join(ROOT, "dist/server");
-const ENTRIES = { "mcp-server": "server/main/mcp-server.ts", render: "server/main/render.ts" };
+const ENTRIES = { "mcp-server": "server/main/mcp-server.ts" };
 const check = process.argv.includes("--check");
 
 const result = await build({

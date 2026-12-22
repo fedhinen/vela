@@ -3,7 +3,7 @@
 // The hexagonal dependency rule and the import convention (docs/architecture.md):
 //   * dependencies point inwards only; domain and application do no I/O;
 //   * cross-directory imports use the package.json "imports" aliases
-//     (#domain/*, #application/*, #adapters/*, #main/*, #assets/*) with real
+//     (#domain/*, #application/*, #adapters/*, #main/*) with real
 //     .ts extensions; same-directory imports are ./x.ts; never ../;
 //   * the core is reached only through its public package entries.
 import { describe, it, expect } from 'vitest';
@@ -24,14 +24,13 @@ const layerOf = (file: string) => relative(SERVER, file).split('/')[0];
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 const imports = (src: string) => [...src.matchAll(IMPORT)].map((m) => m[1] ?? m[2]);
 
-const LAYERS = ['domain', 'application', 'adapters', 'main', 'assets'];
+const LAYERS = ['domain', 'application', 'adapters', 'main'];
 const PURE_PACKAGES = new Set(['zod', '@aws-sample-live-diagram/core']);
 const ALLOWED: Record<string, string[]> = {
-  domain: ['domain', 'assets'],
-  application: ['application', 'domain', 'assets'],
-  adapters: ['adapters', 'application', 'domain', 'assets'],
-  main: ['main', 'adapters', 'application', 'domain', 'assets'],
-  assets: ['assets'],
+  domain: ['domain'],
+  application: ['application', 'domain'],
+  adapters: ['adapters', 'application', 'domain'],
+  main: ['main', 'adapters', 'application', 'domain'],
 };
 // The runtime platform named in the inner layers would leak it into the core
 // (AWS service names are domain vocabulary here: the diagrams draw them).
