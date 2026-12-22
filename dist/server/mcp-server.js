@@ -275,6 +275,494 @@ function radialLayout(serviceNodes, edges, geom = DEFAULT_GEOMETRY) {
 }
 __name(radialLayout, "radialLayout");
 
+// packages/diagram-core/src/domain/flowLayout.ts
+var flowDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "flowDict");
+var flowDictOf = /* @__PURE__ */ __name((entries) => Object.assign(flowDict(), Object.fromEntries(entries)), "flowDictOf");
+function bezierAt(p0, c1, c2, p1, t) {
+  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return { x: a * p0.x + b * c1.x + c * c2.x + d * p1.x, y: a * p0.y + b * c1.y + c * c2.y + d * p1.y };
+}
+__name(bezierAt, "bezierAt");
+function cubicMid(p0, c1, c2, p1) {
+  const N = 512, pts = [p0], len = [0];
+  for (let i2 = 1; i2 <= N; i2++) {
+    const q = bezierAt(p0, c1, c2, p1, i2 / N), r2 = pts[i2 - 1];
+    pts.push(q);
+    len.push(len[i2 - 1] + Math.hypot(q.x - r2.x, q.y - r2.y));
+  }
+  const half = len[N] / 2;
+  let i = 1;
+  while (i < N && len[i] < half) i++;
+  const seg = len[i] - len[i - 1], f = seg ? (half - len[i - 1]) / seg : 0;
+  return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f };
+}
+__name(cubicMid, "cubicMid");
+function layoutFlow(flow, opts) {
+  const hasIconOf = opts && opts.hasIcon || (() => false);
+  const NODES = flow && flow.nodes || [];
+  const nodeById = flowDictOf(NODES.map((n) => [n.id, n]));
+  const EDGES = (flow && flow.edges || []).filter((e) => !!e && e.from != null && e.to != null);
+  const DIR = flow && flow.direction === "LR" ? "LR" : "TB";
+  const succEdges = flowDictOf(NODES.map((n) => [n.id, []]));
+  EDGES.forEach((e) => {
+    if (succEdges[e.from]) succEdges[e.from].push(e);
+  });
+  const color = flowDict();
+  const backSet = /* @__PURE__ */ new Set();
+  (/* @__PURE__ */ __name((function detectBackEdges() {
+    function visit(u) {
+      color[u] = 1;
+      for (const e of succEdges[u]) {
+        if (e.to === u) continue;
+        if (color[e.to] === 1) backSet.add(e);
+        else if (!color[e.to] && succEdges[e.to]) visit(e.to);
+      }
+      color[u] = 2;
+    }
+    __name(visit, "visit");
+    NODES.forEach((n) => {
+      if (!color[n.id]) visit(n.id);
+    });
+  }), "detectBackEdges"))();
+  const fpred = flowDictOf(NODES.map((n) => [n.id, []]));
+  const fsucc = flowDictOf(NODES.map((n) => [n.id, []]));
+  EDGES.forEach((e) => {
+    if (e.from === e.to || backSet.has(e) || !fsucc[e.from] || !fpred[e.to]) return;
+    fsucc[e.from].push(e.to);
+    fpred[e.to].push(e.from);
+  });
+  const layer = flowDict();
+  (/* @__PURE__ */ __name((function assignLayers() {
+    const seen = flowDict();
+    function lp(u) {
+      if (layer[u] != null) return layer[u];
+      if (seen[u]) return 0;
+      seen[u] = 1;
+      let L = 0;
+      for (const p of fpred[u]) L = Math.max(L, lp(p) + 1);
+      return layer[u] = L;
+    }
+    __name(lp, "lp");
+    NODES.forEach((n) => lp(n.id));
+  }), "assignLayers"))();
+  const layers = [];
+  NODES.forEach((n) => {
+    const L = layer[n.id] || 0;
+    (layers[L] = layers[L] || []).push(n.id);
+  });
+  for (let i = 0; i < layers.length; i++) layers[i] = layers[i] || [];
+  const pos = flowDict();
+  layers.forEach((arr) => arr.forEach((id, i) => pos[id] = i));
+  (/* @__PURE__ */ __name((function reduceCrossings() {
+    const bary = /* @__PURE__ */ __name((id, usePred) => {
+      const neigh = usePred ? fpred[id] : fsucc[id];
+      if (!neigh.length) return pos[id];
+      let s = 0, c = 0;
+      neigh.forEach((v) => {
+        if (pos[v] != null) {
+          s += pos[v];
+          c++;
+        }
+      });
+      return c ? s / c : pos[id];
+    }, "bary");
+    for (let sweep = 0; sweep < 6; sweep++) {
+      const down = sweep % 2 === 0;
+      const order = down ? layers.map((_, i) => i) : layers.map((_, i) => i).reverse();
+      for (const li of order) {
+        if (down && li === 0 || !down && li === layers.length - 1) continue;
+        layers[li].sort((a, b) => bary(a, down) - bary(b, down));
+        layers[li].forEach((id, i) => pos[id] = i);
+      }
+    }
+  }), "reduceCrossings"))();
+  const M6 = flowDict();
+  NODES.forEach((n) => {
+    const k = n.kind, label2 = n.label || "", sub = n.sub || "";
+    const textLen2 = Math.max(label2.length, sub.length);
+    const hasIcon = !!hasIconOf(n);
+    let m;
+    if (k === "initial") m = { w: 30, h: 30, shape: "dot" };
+    else if (k === "final") m = { w: 34, h: 34, shape: "ring" };
+    else if (k === "decision" || k === "choice") m = { w: Math.max(118, textLen2 * 7 + 56), h: 72, shape: "diamond" };
+    else if (k === "datastore") m = { w: Math.max(112, textLen2 * 7 + 40), h: 70, shape: "cylinder" };
+    else {
+      const w = Math.min(250, Math.max(96, textLen2 * 7.4 + (hasIcon ? 48 : 28)));
+      const h = sub ? 62 : 48;
+      let shape = "round";
+      if (k === "external") shape = "rect";
+      else if (k === "start" || k === "end") shape = "stadium";
+      else if (k === "subprocess") shape = "subroutine";
+      m = { w, h, shape };
+    }
+    m.hasIcon = hasIcon;
+    M6[n.id] = m;
+  });
+  const flowExt = /* @__PURE__ */ __name((id) => DIR === "TB" ? M6[id].h : M6[id].w, "flowExt");
+  const crossExt = /* @__PURE__ */ __name((id) => DIR === "TB" ? M6[id].w : M6[id].h, "crossExt");
+  const LAYER_GAP = DIR === "TB" ? 78 : 150;
+  const CROSS_GAP = 44;
+  const X = flowDict(), Y = flowDict();
+  let acc = 0;
+  const layerCenter = [];
+  layers.forEach((arr) => {
+    const maxF = Math.max(1, ...arr.map(flowExt));
+    layerCenter.push(acc + maxF / 2);
+    acc += maxF + LAYER_GAP;
+  });
+  layers.forEach((arr, li) => {
+    const ordered = [...arr].sort((a, b) => pos[a] - pos[b]);
+    const total = ordered.reduce((s, id) => s + crossExt(id), 0) + CROSS_GAP * Math.max(0, ordered.length - 1);
+    let c = -total / 2;
+    ordered.forEach((id) => {
+      const ce = crossExt(id), cc = c + ce / 2;
+      if (DIR === "TB") {
+        X[id] = cc;
+        Y[id] = layerCenter[li];
+      } else {
+        Y[id] = cc;
+        X[id] = layerCenter[li];
+      }
+      c += ce + CROSS_GAP;
+    });
+  });
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  NODES.forEach((n) => {
+    const m = M6[n.id];
+    minX = Math.min(minX, X[n.id] - m.w / 2);
+    maxX = Math.max(maxX, X[n.id] + m.w / 2);
+    minY = Math.min(minY, Y[n.id] - m.h / 2);
+    maxY = Math.max(maxY, Y[n.id] + m.h / 2);
+  });
+  if (!NODES.length) {
+    minX = minY = 0;
+    maxX = maxY = 100;
+  }
+  const PAD4 = 60, SIDE = 90;
+  const offX = PAD4 - minX, offY = PAD4 - minY;
+  NODES.forEach((n) => {
+    X[n.id] += offX;
+    Y[n.id] += offY;
+  });
+  const W = maxX - minX + PAD4 * 2 + SIDE, H = maxY - minY + PAD4 * 2 + SIDE;
+  function border(id, tx, ty) {
+    const m = M6[id], cx = X[id], cy = Y[id], dx = tx - cx, dy = ty - cy;
+    if (dx === 0 && dy === 0) return { x: cx, y: cy };
+    const hw = m.w / 2, hh = m.h / 2;
+    if (m.shape === "dot" || m.shape === "ring") {
+      const r2 = m.w / 2, len = Math.hypot(dx, dy);
+      return { x: cx + dx / len * r2, y: cy + dy / len * r2 };
+    }
+    if (m.shape === "diamond") {
+      const s2 = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+      return { x: cx + dx * s2, y: cy + dy * s2 };
+    }
+    const s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
+    return { x: cx + dx * s, y: cy + dy * s };
+  }
+  __name(border, "border");
+  const edges = [];
+  EDGES.forEach((e) => {
+    if (!nodeById[e.from] || !nodeById[e.to]) return;
+    const isBack = e.kind === "back" || backSet.has(e) || layer[e.to] < layer[e.from];
+    let p0, c1, c2, p1;
+    if (e.from === e.to) {
+      const m = M6[e.from], cx = X[e.from], cy = Y[e.from], hw = m.w / 2, hh = m.h / 2;
+      if (DIR === "TB") {
+        const rx = cx + hw;
+        p0 = { x: rx, y: cy - 8 };
+        c1 = { x: rx + 50, y: cy - 34 };
+        c2 = { x: rx + 50, y: cy + 34 };
+        p1 = { x: rx, y: cy + 8 };
+      } else {
+        const by = cy + hh;
+        p0 = { x: cx - 8, y: by };
+        c1 = { x: cx - 34, y: by + 50 };
+        c2 = { x: cx + 34, y: by + 50 };
+        p1 = { x: cx + 8, y: by };
+      }
+    } else {
+      p0 = border(e.from, X[e.to], Y[e.to]);
+      p1 = border(e.to, X[e.from], Y[e.from]);
+      if (isBack) {
+        if (DIR === "TB") {
+          const K = 54 + Math.abs(p1.y - p0.y) * 0.16;
+          c1 = { x: p0.x + K, y: p0.y };
+          c2 = { x: p1.x + K, y: p1.y };
+        } else {
+          const K = 54 + Math.abs(p1.x - p0.x) * 0.16;
+          c1 = { x: p0.x, y: p0.y + K };
+          c2 = { x: p1.x, y: p1.y + K };
+        }
+      } else if (DIR === "TB") {
+        const my = (p0.y + p1.y) / 2;
+        c1 = { x: p0.x, y: my };
+        c2 = { x: p1.x, y: my };
+      } else {
+        const mx = (p0.x + p1.x) / 2;
+        c1 = { x: mx, y: p0.y };
+        c2 = { x: mx, y: p1.y };
+      }
+    }
+    const d = "M " + p0.x + "," + p0.y + " C " + c1.x + "," + c1.y + " " + c2.x + "," + c2.y + " " + p1.x + "," + p1.y;
+    const mid = cubicMid(p0, c1, c2, p1);
+    const label2 = e.label ? { x: mid.x, y: mid.y, w: String(e.label).length * 6.2 + 10 } : null;
+    edges.push({ edge: e, id: e.id, isBack, d, label: label2 });
+  });
+  function bboxOf(ids) {
+    if (!ids || !ids.size) return { x0: 0, y0: 0, x1: W, y1: H };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    ids.forEach((id) => {
+      const m = M6[id];
+      if (!m) return;
+      x0 = Math.min(x0, X[id] - m.w / 2);
+      y0 = Math.min(y0, Y[id] - m.h / 2);
+      x1 = Math.max(x1, X[id] + m.w / 2);
+      y1 = Math.max(y1, Y[id] + m.h / 2);
+    });
+    if (x0 === Infinity) return { x0: 0, y0: 0, x1: W, y1: H };
+    return { x0, y0, x1, y1 };
+  }
+  __name(bboxOf, "bboxOf");
+  return { dir: DIR, nodes: NODES, nodeById, edges, M: M6, X, Y, W, H, layer, backSet, bboxOf };
+}
+__name(layoutFlow, "layoutFlow");
+
+// packages/diagram-core/src/domain/sequenceLayout.ts
+var seqDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "seqDict");
+var seqOwn = /* @__PURE__ */ __name((table, key) => Object.prototype.hasOwnProperty.call(table, key) ? table[key] : void 0, "seqOwn");
+function textLen(v) {
+  if (v == null) return 0;
+  if (typeof v === "object") return Math.max(0, ...Object.values(v).map((s) => String(s ?? "").length));
+  return String(v).length;
+}
+__name(textLen, "textLen");
+function sequenceHeadBoxW(p) {
+  return Math.max(96, textLen(p?.label) * 6.4 + 18, textLen(p?.sub) * 5.6 + 18, textLen(p?.stereotype) * 5.6 + 22);
+}
+__name(sequenceHeadBoxW, "sequenceHeadBoxW");
+function layoutSequence(seq, opts) {
+  const TONE = opts && opts.tones || {};
+  const toneOf = /* @__PURE__ */ __name((t) => seqOwn(TONE, String(t)), "toneOf");
+  const P = seq?.participants || [];
+  const EV = seq?.events || [];
+  const FRAGS = seq?.fragments || [];
+  const GROUPS = seq?.groups || [];
+  const idx = seqDict();
+  const ix = /* @__PURE__ */ __name((id) => idx[String(id)], "ix");
+  P.forEach((p, i) => {
+    if (p?.id != null) idx[p.id] = i;
+  });
+  const evIndexById = seqDict();
+  const evAt = /* @__PURE__ */ __name((id) => evIndexById[String(id)], "evAt");
+  EV.forEach((e, i) => {
+    if (e?.id != null) evIndexById[e.id] = i;
+  });
+  const HAS_GROUPS = GROUPS.length > 0;
+  const HAS_STEREO = P.some((p) => p.stereotype && !p.actor);
+  const HEAD_W = Math.max(0, ...P.filter((p) => !p?.actor).map(sequenceHeadBoxW));
+  const COL2 = Math.max(150, Math.min(190, 1300 / Math.max(P.length, 1)), HEAD_W + 16);
+  const X0 = 95, TOPPAD = HAS_GROUPS ? 26 : 0, HEAD_Y = 16 + TOPPAD;
+  const HEAD_H = P.some((p) => p.icon) ? HAS_STEREO ? 64 : 58 : HAS_STEREO ? 52 : 46;
+  const LIFE_TOP = HEAD_Y + HEAD_H, ROW0 = LIFE_TOP + 52, ROW2 = 62;
+  const GUT = 34;
+  const groupOf = P.map((p) => {
+    const gi = GROUPS.findIndex((gr) => (gr?.participants || []).includes(p?.id));
+    return gi < 0 ? null : gi;
+  });
+  const XS = [];
+  let shift = 0;
+  P.forEach((_, i) => {
+    if (i > 0 && groupOf[i] !== groupOf[i - 1]) shift += GUT;
+    XS.push(X0 + i * COL2 + shift);
+  });
+  const cx = /* @__PURE__ */ __name((i) => XS[i] != null ? XS[i] : X0 + i * COL2, "cx");
+  const W = (XS.length ? XS[XS.length - 1] : X0) + 95;
+  const H = ROW0 + EV.length * ROW2 + 40;
+  const rowY = /* @__PURE__ */ __name((n) => ROW0 + n * ROW2, "rowY");
+  const createRow = seqDict(), destroyRow = seqDict();
+  EV.forEach((e, n) => {
+    if (e?.kind !== "message") return;
+    if (e.create && e.to != null) createRow[e.to] = n;
+    if (e.destroy && e.to != null) destroyRow[e.to] = n;
+  });
+  const pStartStep = P.map((p) => createRow[p.id] != null ? createRow[p.id] : -1);
+  const pEndStep = P.map((p) => destroyRow[p.id] != null ? destroyRow[p.id] : -1);
+  const headTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) - HEAD_H / 2 : HEAD_Y, "headTopOf");
+  const lifeTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) + HEAD_H / 2 : LIFE_TOP, "lifeTopOf");
+  const lifeBotOf = /* @__PURE__ */ __name((i) => pEndStep[i] >= 0 ? rowY(pEndStep[i]) : H - 24, "lifeBotOf");
+  const eventParticipants = /* @__PURE__ */ __name((e) => {
+    if (!e) return [];
+    const s = /* @__PURE__ */ new Set();
+    const add = /* @__PURE__ */ __name((i) => {
+      if (i != null) s.add(i);
+    }, "add");
+    if (e.kind === "note") (e.over || []).forEach((o) => add(ix(o)));
+    else {
+      if (!e.found) add(ix(e.from));
+      if (!e.lost) add(ix(e.to));
+    }
+    return [...s];
+  }, "eventParticipants");
+  const acts = (() => {
+    const explicit = EV.some((e) => e?.kind === "message" && (e.activate || e.deactivate));
+    if (explicit) {
+      const stacks = {}, out = [];
+      EV.forEach((e, n) => {
+        if (e?.kind !== "message") return;
+        const pTo = ix(e.to), pFrom = ix(e.from);
+        if (e.activate && pTo != null) {
+          const p = pTo;
+          (stacks[p] = stacks[p] || []).push({ p, from: n, to: n });
+        }
+        if (e.deactivate && pFrom != null) {
+          const st = stacks[pFrom];
+          const a = st && st.pop();
+          if (a) {
+            a.to = n;
+            out.push(a);
+          }
+        }
+      });
+      Object.values(stacks).forEach((st) => st.forEach((a) => {
+        a.to = EV.length - 1;
+        out.push(a);
+      }));
+      return out;
+    }
+    if (seq?.autoActivate === false) return [];
+    const raw = [];
+    EV.forEach((e, n) => {
+      if (e?.kind !== "message" || e.found || e.from === e.to) return;
+      const p = ix(e.to);
+      if (p == null) return;
+      let end = n;
+      for (let m = n + 1; m < EV.length; m++) {
+        const e2 = EV[m];
+        if (e2?.kind === "message" && ix(e2.from) === p) {
+          end = m;
+          break;
+        }
+      }
+      raw.push({ p, from: n, to: end });
+    });
+    const byP = {};
+    raw.forEach((a) => {
+      (byP[a.p] = byP[a.p] || []).push(a);
+    });
+    const merged = [];
+    Object.keys(byP).forEach((k) => {
+      let run = null;
+      byP[+k].sort((a, b) => a.from - b.from).forEach((a) => {
+        if (run && a.from <= run.to) run.to = Math.max(run.to, a.to);
+        else {
+          run = { p: +k, from: a.from, to: a.to };
+          merged.push(run);
+        }
+      });
+    });
+    return merged;
+  })();
+  const frames = FRAGS.map((fr) => {
+    const start = evAt(fr.startId), end = evAt(fr.endId);
+    if (start == null || end == null) return null;
+    const parts = /* @__PURE__ */ new Set();
+    for (let i = start; i <= end; i++) eventParticipants(EV[i]).forEach((p) => parts.add(p));
+    if (!parts.size) return null;
+    const cols = [...parts];
+    return {
+      fr,
+      start,
+      color: toneOf(fr.tone) || "#5f6b7a",
+      xmin: cx(Math.min(...cols)) - 48,
+      xmax: cx(Math.max(...cols)) + 48,
+      y1: rowY(start) - 32,
+      y2: rowY(end) + 22,
+      dividers: (fr.dividers || []).map((d) => ({ at: evAt(d.beforeId), label: d.label })).filter((d) => d.at != null)
+    };
+  }).filter((x) => x != null);
+  const groupBoxes = GROUPS.map((gr) => {
+    const cols = (gr.participants || []).map((id) => ix(id)).filter((v) => v != null);
+    if (!cols.length) return null;
+    const a = Math.min(...cols), b = Math.max(...cols);
+    const label2 = String(gr.label || "");
+    return {
+      label: label2,
+      color: toneOf(gr.tone) || "#8593a3",
+      x: cx(a) - COL2 * 0.44,
+      w: cx(b) - cx(a) + COL2 * 0.88,
+      tw: Math.max(60, label2.length * 6.6 + 16)
+    };
+  }).filter((x) => x != null);
+  const evGeom = EV.map((e, n) => {
+    const y = rowY(n);
+    const kind = e?.kind === "message" ? e.arrow || (e.style === "dashed" ? "reply" : "sync") : null;
+    const isReply = kind === "reply";
+    const isCreate = e?.kind === "message" && !!e.create;
+    const cls = e?.kind === "note" ? "note" : isReply || isCreate ? "ret" : "msg";
+    const marker = isReply || isCreate ? "aor" : kind === "async" ? "ao" : "ah";
+    const base = { y, cls, marker, drawOn: cls === "msg" };
+    if (e?.kind === "note") {
+      const cols = (e.over || []).map((id) => ix(id)).filter((v) => v != null);
+      if (!cols.length) return { ...base, shape: "none" };
+      return { ...base, shape: "note", x1: cx(Math.min(...cols)) - 56, x2: cx(Math.max(...cols)) + 56 };
+    }
+    if (e?.found || e?.lost) {
+      const ai = ix(e.found ? e.to : e.from);
+      if (ai == null) return { ...base, shape: "none" };
+      const side = ai === 0 ? 1 : -1;
+      const dotx = cx(ai) + side * 64;
+      const xa2 = e.found ? dotx : cx(ai), xb2 = e.found ? cx(ai) : dotx;
+      const dir2 = xb2 > xa2 ? 1 : -1;
+      return { ...base, shape: "boundary", dotx, x1: xa2, x2: xb2 - dir2 * 6, mid: (xa2 + xb2) / 2 };
+    }
+    if (e?.from === e?.to) {
+      const i = ix(e.from);
+      if (i == null) return { ...base, shape: "none" };
+      return { ...base, shape: "self", x: cx(i) };
+    }
+    const ia = ix(e.from), ib = ix(e.to);
+    if (ia == null || ib == null) return { ...base, shape: "none" };
+    const xa = cx(ia), xb = cx(ib), dir = xb > xa ? 1 : -1;
+    return {
+      ...base,
+      shape: "arrow",
+      isCreate,
+      x1: xa + dir * 4,
+      x2: xb - dir * (e.create ? 46 : 5),
+      // stop at the activation / created box
+      mid: (xa + xb) / 2
+    };
+  });
+  return {
+    P,
+    EV,
+    idx,
+    COL: COL2,
+    X0,
+    HEAD_Y,
+    HEAD_H,
+    LIFE_TOP,
+    ROW0,
+    ROW: ROW2,
+    W,
+    H,
+    cx,
+    rowY,
+    pStartStep,
+    pEndStep,
+    headTopOf,
+    lifeTopOf,
+    lifeBotOf,
+    eventParticipants,
+    acts,
+    frames,
+    groupBoxes,
+    evGeom
+  };
+}
+__name(layoutSequence, "layoutSequence");
+
 // packages/diagram-core/src/domain/serviceIcons.ts
 var SERVICE_ICONS = {
   "API Gateway": "Arch_Amazon-API-Gateway_48.png",
@@ -1042,507 +1530,6 @@ function iconForService(name, files) {
 }
 __name(iconForService, "iconForService");
 
-// packages/diagram-core/src/domain/diagramModel.ts
-function groupStyle(variant, w, h, depth = 0) {
-  return {
-    width: w,
-    height: h,
-    border: `2px ${variant.dashed ? "dashed" : "solid"} ${variant.stroke}`,
-    borderRadius: 8,
-    background: variant.stroke + "0F",
-    zIndex: -10 + depth
-  };
-}
-__name(groupStyle, "groupStyle");
-
-// packages/diagram-core/src/domain/flowLayout.ts
-var flowDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "flowDict");
-var flowDictOf = /* @__PURE__ */ __name((entries) => Object.assign(flowDict(), Object.fromEntries(entries)), "flowDictOf");
-function bezierAt(p0, c1, c2, p1, t) {
-  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-  return { x: a * p0.x + b * c1.x + c * c2.x + d * p1.x, y: a * p0.y + b * c1.y + c * c2.y + d * p1.y };
-}
-__name(bezierAt, "bezierAt");
-function cubicMid(p0, c1, c2, p1) {
-  const N = 512, pts = [p0], len = [0];
-  for (let i2 = 1; i2 <= N; i2++) {
-    const q = bezierAt(p0, c1, c2, p1, i2 / N), r2 = pts[i2 - 1];
-    pts.push(q);
-    len.push(len[i2 - 1] + Math.hypot(q.x - r2.x, q.y - r2.y));
-  }
-  const half = len[N] / 2;
-  let i = 1;
-  while (i < N && len[i] < half) i++;
-  const seg = len[i] - len[i - 1], f = seg ? (half - len[i - 1]) / seg : 0;
-  return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f };
-}
-__name(cubicMid, "cubicMid");
-function layoutFlow(flow, opts) {
-  const hasIconOf = opts && opts.hasIcon || (() => false);
-  const NODES = flow && flow.nodes || [];
-  const nodeById = flowDictOf(NODES.map((n) => [n.id, n]));
-  const EDGES = (flow && flow.edges || []).filter((e) => !!e && e.from != null && e.to != null);
-  const DIR = flow && flow.direction === "LR" ? "LR" : "TB";
-  const succEdges = flowDictOf(NODES.map((n) => [n.id, []]));
-  EDGES.forEach((e) => {
-    if (succEdges[e.from]) succEdges[e.from].push(e);
-  });
-  const color = flowDict();
-  const backSet = /* @__PURE__ */ new Set();
-  (/* @__PURE__ */ __name((function detectBackEdges() {
-    function visit(u) {
-      color[u] = 1;
-      for (const e of succEdges[u]) {
-        if (e.to === u) continue;
-        if (color[e.to] === 1) backSet.add(e);
-        else if (!color[e.to] && succEdges[e.to]) visit(e.to);
-      }
-      color[u] = 2;
-    }
-    __name(visit, "visit");
-    NODES.forEach((n) => {
-      if (!color[n.id]) visit(n.id);
-    });
-  }), "detectBackEdges"))();
-  const fpred = flowDictOf(NODES.map((n) => [n.id, []]));
-  const fsucc = flowDictOf(NODES.map((n) => [n.id, []]));
-  EDGES.forEach((e) => {
-    if (e.from === e.to || backSet.has(e) || !fsucc[e.from] || !fpred[e.to]) return;
-    fsucc[e.from].push(e.to);
-    fpred[e.to].push(e.from);
-  });
-  const layer = flowDict();
-  (/* @__PURE__ */ __name((function assignLayers() {
-    const seen = flowDict();
-    function lp(u) {
-      if (layer[u] != null) return layer[u];
-      if (seen[u]) return 0;
-      seen[u] = 1;
-      let L = 0;
-      for (const p of fpred[u]) L = Math.max(L, lp(p) + 1);
-      return layer[u] = L;
-    }
-    __name(lp, "lp");
-    NODES.forEach((n) => lp(n.id));
-  }), "assignLayers"))();
-  const layers = [];
-  NODES.forEach((n) => {
-    const L = layer[n.id] || 0;
-    (layers[L] = layers[L] || []).push(n.id);
-  });
-  for (let i = 0; i < layers.length; i++) layers[i] = layers[i] || [];
-  const pos = flowDict();
-  layers.forEach((arr) => arr.forEach((id, i) => pos[id] = i));
-  (/* @__PURE__ */ __name((function reduceCrossings() {
-    const bary = /* @__PURE__ */ __name((id, usePred) => {
-      const neigh = usePred ? fpred[id] : fsucc[id];
-      if (!neigh.length) return pos[id];
-      let s = 0, c = 0;
-      neigh.forEach((v) => {
-        if (pos[v] != null) {
-          s += pos[v];
-          c++;
-        }
-      });
-      return c ? s / c : pos[id];
-    }, "bary");
-    for (let sweep = 0; sweep < 6; sweep++) {
-      const down = sweep % 2 === 0;
-      const order = down ? layers.map((_, i) => i) : layers.map((_, i) => i).reverse();
-      for (const li of order) {
-        if (down && li === 0 || !down && li === layers.length - 1) continue;
-        layers[li].sort((a, b) => bary(a, down) - bary(b, down));
-        layers[li].forEach((id, i) => pos[id] = i);
-      }
-    }
-  }), "reduceCrossings"))();
-  const M6 = flowDict();
-  NODES.forEach((n) => {
-    const k = n.kind, label2 = n.label || "", sub = n.sub || "";
-    const textLen2 = Math.max(label2.length, sub.length);
-    const hasIcon = !!hasIconOf(n);
-    let m;
-    if (k === "initial") m = { w: 30, h: 30, shape: "dot" };
-    else if (k === "final") m = { w: 34, h: 34, shape: "ring" };
-    else if (k === "decision" || k === "choice") m = { w: Math.max(118, textLen2 * 7 + 56), h: 72, shape: "diamond" };
-    else if (k === "datastore") m = { w: Math.max(112, textLen2 * 7 + 40), h: 70, shape: "cylinder" };
-    else {
-      const w = Math.min(250, Math.max(96, textLen2 * 7.4 + (hasIcon ? 48 : 28)));
-      const h = sub ? 62 : 48;
-      let shape = "round";
-      if (k === "external") shape = "rect";
-      else if (k === "start" || k === "end") shape = "stadium";
-      else if (k === "subprocess") shape = "subroutine";
-      m = { w, h, shape };
-    }
-    m.hasIcon = hasIcon;
-    M6[n.id] = m;
-  });
-  const flowExt = /* @__PURE__ */ __name((id) => DIR === "TB" ? M6[id].h : M6[id].w, "flowExt");
-  const crossExt = /* @__PURE__ */ __name((id) => DIR === "TB" ? M6[id].w : M6[id].h, "crossExt");
-  const LAYER_GAP = DIR === "TB" ? 78 : 150;
-  const CROSS_GAP = 44;
-  const X = flowDict(), Y = flowDict();
-  let acc = 0;
-  const layerCenter = [];
-  layers.forEach((arr) => {
-    const maxF = Math.max(1, ...arr.map(flowExt));
-    layerCenter.push(acc + maxF / 2);
-    acc += maxF + LAYER_GAP;
-  });
-  layers.forEach((arr, li) => {
-    const ordered = [...arr].sort((a, b) => pos[a] - pos[b]);
-    const total = ordered.reduce((s, id) => s + crossExt(id), 0) + CROSS_GAP * Math.max(0, ordered.length - 1);
-    let c = -total / 2;
-    ordered.forEach((id) => {
-      const ce = crossExt(id), cc = c + ce / 2;
-      if (DIR === "TB") {
-        X[id] = cc;
-        Y[id] = layerCenter[li];
-      } else {
-        Y[id] = cc;
-        X[id] = layerCenter[li];
-      }
-      c += ce + CROSS_GAP;
-    });
-  });
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  NODES.forEach((n) => {
-    const m = M6[n.id];
-    minX = Math.min(minX, X[n.id] - m.w / 2);
-    maxX = Math.max(maxX, X[n.id] + m.w / 2);
-    minY = Math.min(minY, Y[n.id] - m.h / 2);
-    maxY = Math.max(maxY, Y[n.id] + m.h / 2);
-  });
-  if (!NODES.length) {
-    minX = minY = 0;
-    maxX = maxY = 100;
-  }
-  const PAD4 = 60, SIDE = 90;
-  const offX = PAD4 - minX, offY = PAD4 - minY;
-  NODES.forEach((n) => {
-    X[n.id] += offX;
-    Y[n.id] += offY;
-  });
-  const W = maxX - minX + PAD4 * 2 + SIDE, H = maxY - minY + PAD4 * 2 + SIDE;
-  function border(id, tx, ty) {
-    const m = M6[id], cx = X[id], cy = Y[id], dx = tx - cx, dy = ty - cy;
-    if (dx === 0 && dy === 0) return { x: cx, y: cy };
-    const hw = m.w / 2, hh = m.h / 2;
-    if (m.shape === "dot" || m.shape === "ring") {
-      const r2 = m.w / 2, len = Math.hypot(dx, dy);
-      return { x: cx + dx / len * r2, y: cy + dy / len * r2 };
-    }
-    if (m.shape === "diamond") {
-      const s2 = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
-      return { x: cx + dx * s2, y: cy + dy * s2 };
-    }
-    const s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
-    return { x: cx + dx * s, y: cy + dy * s };
-  }
-  __name(border, "border");
-  const edges = [];
-  EDGES.forEach((e) => {
-    if (!nodeById[e.from] || !nodeById[e.to]) return;
-    const isBack = e.kind === "back" || backSet.has(e) || layer[e.to] < layer[e.from];
-    let p0, c1, c2, p1;
-    if (e.from === e.to) {
-      const m = M6[e.from], cx = X[e.from], cy = Y[e.from], hw = m.w / 2, hh = m.h / 2;
-      if (DIR === "TB") {
-        const rx = cx + hw;
-        p0 = { x: rx, y: cy - 8 };
-        c1 = { x: rx + 50, y: cy - 34 };
-        c2 = { x: rx + 50, y: cy + 34 };
-        p1 = { x: rx, y: cy + 8 };
-      } else {
-        const by = cy + hh;
-        p0 = { x: cx - 8, y: by };
-        c1 = { x: cx - 34, y: by + 50 };
-        c2 = { x: cx + 34, y: by + 50 };
-        p1 = { x: cx + 8, y: by };
-      }
-    } else {
-      p0 = border(e.from, X[e.to], Y[e.to]);
-      p1 = border(e.to, X[e.from], Y[e.from]);
-      if (isBack) {
-        if (DIR === "TB") {
-          const K = 54 + Math.abs(p1.y - p0.y) * 0.16;
-          c1 = { x: p0.x + K, y: p0.y };
-          c2 = { x: p1.x + K, y: p1.y };
-        } else {
-          const K = 54 + Math.abs(p1.x - p0.x) * 0.16;
-          c1 = { x: p0.x, y: p0.y + K };
-          c2 = { x: p1.x, y: p1.y + K };
-        }
-      } else if (DIR === "TB") {
-        const my = (p0.y + p1.y) / 2;
-        c1 = { x: p0.x, y: my };
-        c2 = { x: p1.x, y: my };
-      } else {
-        const mx = (p0.x + p1.x) / 2;
-        c1 = { x: mx, y: p0.y };
-        c2 = { x: mx, y: p1.y };
-      }
-    }
-    const d = "M " + p0.x + "," + p0.y + " C " + c1.x + "," + c1.y + " " + c2.x + "," + c2.y + " " + p1.x + "," + p1.y;
-    const mid = cubicMid(p0, c1, c2, p1);
-    const label2 = e.label ? { x: mid.x, y: mid.y, w: String(e.label).length * 6.2 + 10 } : null;
-    edges.push({ edge: e, id: e.id, isBack, d, label: label2 });
-  });
-  function bboxOf(ids) {
-    if (!ids || !ids.size) return { x0: 0, y0: 0, x1: W, y1: H };
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    ids.forEach((id) => {
-      const m = M6[id];
-      if (!m) return;
-      x0 = Math.min(x0, X[id] - m.w / 2);
-      y0 = Math.min(y0, Y[id] - m.h / 2);
-      x1 = Math.max(x1, X[id] + m.w / 2);
-      y1 = Math.max(y1, Y[id] + m.h / 2);
-    });
-    if (x0 === Infinity) return { x0: 0, y0: 0, x1: W, y1: H };
-    return { x0, y0, x1, y1 };
-  }
-  __name(bboxOf, "bboxOf");
-  return { dir: DIR, nodes: NODES, nodeById, edges, M: M6, X, Y, W, H, layer, backSet, bboxOf };
-}
-__name(layoutFlow, "layoutFlow");
-
-// packages/diagram-core/src/domain/sequenceLayout.ts
-var seqDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "seqDict");
-var seqOwn = /* @__PURE__ */ __name((table, key) => Object.prototype.hasOwnProperty.call(table, key) ? table[key] : void 0, "seqOwn");
-function textLen(v) {
-  if (v == null) return 0;
-  if (typeof v === "object") return Math.max(0, ...Object.values(v).map((s) => String(s ?? "").length));
-  return String(v).length;
-}
-__name(textLen, "textLen");
-function sequenceHeadBoxW(p) {
-  return Math.max(96, textLen(p?.label) * 6.4 + 18, textLen(p?.sub) * 5.6 + 18, textLen(p?.stereotype) * 5.6 + 22);
-}
-__name(sequenceHeadBoxW, "sequenceHeadBoxW");
-function layoutSequence(seq, opts) {
-  const TONE = opts && opts.tones || {};
-  const toneOf = /* @__PURE__ */ __name((t) => seqOwn(TONE, String(t)), "toneOf");
-  const P = seq?.participants || [];
-  const EV = seq?.events || [];
-  const FRAGS = seq?.fragments || [];
-  const GROUPS = seq?.groups || [];
-  const idx = seqDict();
-  const ix = /* @__PURE__ */ __name((id) => idx[String(id)], "ix");
-  P.forEach((p, i) => {
-    if (p?.id != null) idx[p.id] = i;
-  });
-  const evIndexById = seqDict();
-  const evAt = /* @__PURE__ */ __name((id) => evIndexById[String(id)], "evAt");
-  EV.forEach((e, i) => {
-    if (e?.id != null) evIndexById[e.id] = i;
-  });
-  const HAS_GROUPS = GROUPS.length > 0;
-  const HAS_STEREO = P.some((p) => p.stereotype && !p.actor);
-  const HEAD_W = Math.max(0, ...P.filter((p) => !p?.actor).map(sequenceHeadBoxW));
-  const COL2 = Math.max(150, Math.min(190, 1300 / Math.max(P.length, 1)), HEAD_W + 16);
-  const X0 = 95, TOPPAD = HAS_GROUPS ? 26 : 0, HEAD_Y = 16 + TOPPAD;
-  const HEAD_H = P.some((p) => p.icon) ? HAS_STEREO ? 64 : 58 : HAS_STEREO ? 52 : 46;
-  const LIFE_TOP = HEAD_Y + HEAD_H, ROW0 = LIFE_TOP + 52, ROW2 = 62;
-  const GUT = 34;
-  const groupOf = P.map((p) => {
-    const gi = GROUPS.findIndex((gr) => (gr?.participants || []).includes(p?.id));
-    return gi < 0 ? null : gi;
-  });
-  const XS = [];
-  let shift = 0;
-  P.forEach((_, i) => {
-    if (i > 0 && groupOf[i] !== groupOf[i - 1]) shift += GUT;
-    XS.push(X0 + i * COL2 + shift);
-  });
-  const cx = /* @__PURE__ */ __name((i) => XS[i] != null ? XS[i] : X0 + i * COL2, "cx");
-  const W = (XS.length ? XS[XS.length - 1] : X0) + 95;
-  const H = ROW0 + EV.length * ROW2 + 40;
-  const rowY = /* @__PURE__ */ __name((n) => ROW0 + n * ROW2, "rowY");
-  const createRow = seqDict(), destroyRow = seqDict();
-  EV.forEach((e, n) => {
-    if (e?.kind !== "message") return;
-    if (e.create && e.to != null) createRow[e.to] = n;
-    if (e.destroy && e.to != null) destroyRow[e.to] = n;
-  });
-  const pStartStep = P.map((p) => createRow[p.id] != null ? createRow[p.id] : -1);
-  const pEndStep = P.map((p) => destroyRow[p.id] != null ? destroyRow[p.id] : -1);
-  const headTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) - HEAD_H / 2 : HEAD_Y, "headTopOf");
-  const lifeTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) + HEAD_H / 2 : LIFE_TOP, "lifeTopOf");
-  const lifeBotOf = /* @__PURE__ */ __name((i) => pEndStep[i] >= 0 ? rowY(pEndStep[i]) : H - 24, "lifeBotOf");
-  const eventParticipants = /* @__PURE__ */ __name((e) => {
-    if (!e) return [];
-    const s = /* @__PURE__ */ new Set();
-    const add = /* @__PURE__ */ __name((i) => {
-      if (i != null) s.add(i);
-    }, "add");
-    if (e.kind === "note") (e.over || []).forEach((o) => add(ix(o)));
-    else {
-      if (!e.found) add(ix(e.from));
-      if (!e.lost) add(ix(e.to));
-    }
-    return [...s];
-  }, "eventParticipants");
-  const acts = (() => {
-    const explicit = EV.some((e) => e?.kind === "message" && (e.activate || e.deactivate));
-    if (explicit) {
-      const stacks = {}, out = [];
-      EV.forEach((e, n) => {
-        if (e?.kind !== "message") return;
-        const pTo = ix(e.to), pFrom = ix(e.from);
-        if (e.activate && pTo != null) {
-          const p = pTo;
-          (stacks[p] = stacks[p] || []).push({ p, from: n, to: n });
-        }
-        if (e.deactivate && pFrom != null) {
-          const st = stacks[pFrom];
-          const a = st && st.pop();
-          if (a) {
-            a.to = n;
-            out.push(a);
-          }
-        }
-      });
-      Object.values(stacks).forEach((st) => st.forEach((a) => {
-        a.to = EV.length - 1;
-        out.push(a);
-      }));
-      return out;
-    }
-    if (seq?.autoActivate === false) return [];
-    const raw = [];
-    EV.forEach((e, n) => {
-      if (e?.kind !== "message" || e.found || e.from === e.to) return;
-      const p = ix(e.to);
-      if (p == null) return;
-      let end = n;
-      for (let m = n + 1; m < EV.length; m++) {
-        const e2 = EV[m];
-        if (e2?.kind === "message" && ix(e2.from) === p) {
-          end = m;
-          break;
-        }
-      }
-      raw.push({ p, from: n, to: end });
-    });
-    const byP = {};
-    raw.forEach((a) => {
-      (byP[a.p] = byP[a.p] || []).push(a);
-    });
-    const merged = [];
-    Object.keys(byP).forEach((k) => {
-      let run = null;
-      byP[+k].sort((a, b) => a.from - b.from).forEach((a) => {
-        if (run && a.from <= run.to) run.to = Math.max(run.to, a.to);
-        else {
-          run = { p: +k, from: a.from, to: a.to };
-          merged.push(run);
-        }
-      });
-    });
-    return merged;
-  })();
-  const frames = FRAGS.map((fr) => {
-    const start = evAt(fr.startId), end = evAt(fr.endId);
-    if (start == null || end == null) return null;
-    const parts = /* @__PURE__ */ new Set();
-    for (let i = start; i <= end; i++) eventParticipants(EV[i]).forEach((p) => parts.add(p));
-    if (!parts.size) return null;
-    const cols = [...parts];
-    return {
-      fr,
-      start,
-      color: toneOf(fr.tone) || "#5f6b7a",
-      xmin: cx(Math.min(...cols)) - 48,
-      xmax: cx(Math.max(...cols)) + 48,
-      y1: rowY(start) - 32,
-      y2: rowY(end) + 22,
-      dividers: (fr.dividers || []).map((d) => ({ at: evAt(d.beforeId), label: d.label })).filter((d) => d.at != null)
-    };
-  }).filter((x) => x != null);
-  const groupBoxes = GROUPS.map((gr) => {
-    const cols = (gr.participants || []).map((id) => ix(id)).filter((v) => v != null);
-    if (!cols.length) return null;
-    const a = Math.min(...cols), b = Math.max(...cols);
-    const label2 = String(gr.label || "");
-    return {
-      label: label2,
-      color: toneOf(gr.tone) || "#8593a3",
-      x: cx(a) - COL2 * 0.44,
-      w: cx(b) - cx(a) + COL2 * 0.88,
-      tw: Math.max(60, label2.length * 6.6 + 16)
-    };
-  }).filter((x) => x != null);
-  const evGeom = EV.map((e, n) => {
-    const y = rowY(n);
-    const kind = e?.kind === "message" ? e.arrow || (e.style === "dashed" ? "reply" : "sync") : null;
-    const isReply = kind === "reply";
-    const isCreate = e?.kind === "message" && !!e.create;
-    const cls = e?.kind === "note" ? "note" : isReply || isCreate ? "ret" : "msg";
-    const marker = isReply || isCreate ? "aor" : kind === "async" ? "ao" : "ah";
-    const base = { y, cls, marker, drawOn: cls === "msg" };
-    if (e?.kind === "note") {
-      const cols = (e.over || []).map((id) => ix(id)).filter((v) => v != null);
-      if (!cols.length) return { ...base, shape: "none" };
-      return { ...base, shape: "note", x1: cx(Math.min(...cols)) - 56, x2: cx(Math.max(...cols)) + 56 };
-    }
-    if (e?.found || e?.lost) {
-      const ai = ix(e.found ? e.to : e.from);
-      if (ai == null) return { ...base, shape: "none" };
-      const side = ai === 0 ? 1 : -1;
-      const dotx = cx(ai) + side * 64;
-      const xa2 = e.found ? dotx : cx(ai), xb2 = e.found ? cx(ai) : dotx;
-      const dir2 = xb2 > xa2 ? 1 : -1;
-      return { ...base, shape: "boundary", dotx, x1: xa2, x2: xb2 - dir2 * 6, mid: (xa2 + xb2) / 2 };
-    }
-    if (e?.from === e?.to) {
-      const i = ix(e.from);
-      if (i == null) return { ...base, shape: "none" };
-      return { ...base, shape: "self", x: cx(i) };
-    }
-    const ia = ix(e.from), ib = ix(e.to);
-    if (ia == null || ib == null) return { ...base, shape: "none" };
-    const xa = cx(ia), xb = cx(ib), dir = xb > xa ? 1 : -1;
-    return {
-      ...base,
-      shape: "arrow",
-      isCreate,
-      x1: xa + dir * 4,
-      x2: xb - dir * (e.create ? 46 : 5),
-      // stop at the activation / created box
-      mid: (xa + xb) / 2
-    };
-  });
-  return {
-    P,
-    EV,
-    idx,
-    COL: COL2,
-    X0,
-    HEAD_Y,
-    HEAD_H,
-    LIFE_TOP,
-    ROW0,
-    ROW: ROW2,
-    W,
-    H,
-    cx,
-    rowY,
-    pStartStep,
-    pEndStep,
-    headTopOf,
-    lifeTopOf,
-    lifeBotOf,
-    eventParticipants,
-    acts,
-    frames,
-    groupBoxes,
-    evGeom
-  };
-}
-__name(layoutSequence, "layoutSequence");
-
 // packages/diagram-core/src/domain/compoundLayout.ts
 var geomOf = /* @__PURE__ */ __name((g) => ({ ...DEFAULT_GEOMETRY, ...g || {} }), "geomOf");
 function isRadialLayout(serviceCount, opts = {}) {
@@ -1843,6 +1830,17 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
   return { graph, read };
 }
 __name(planLayeredLayout, "planLayeredLayout");
+function groupStyle(variant, w, h, depth = 0) {
+  return {
+    width: w,
+    height: h,
+    border: `2px ${variant.dashed ? "dashed" : "solid"} ${variant.stroke}`,
+    borderRadius: 8,
+    background: variant.stroke + "0F",
+    zIndex: -10 + depth
+  };
+}
+__name(groupStyle, "groupStyle");
 
 // packages/diagram-core/src/application/layout.ts
 function createCompoundLayout({ engine, fallback }) {

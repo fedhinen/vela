@@ -8,8 +8,7 @@ import { describe, it, expect } from 'vitest';
 import {
   AWS_ORANGE, TONE_COLORS, TONE_META, STATUS_COLORS, toneColor, toneMeta, resolveToneColor, DIAGRAM_TONES, PLAYER_TONES, PLAYER_TONE_NAMES, diagramToneColor,
   GROUP_VARIANTS, VARIANT_ALIASES, DEFAULT_VARIANT, resolveVariant, variantKey, ALL_GROUP_ICONS,
-  tr, trAll, i18n, UI_STRINGS, LANG_LABEL, makeUi, ui, makeLangLabel,
-  resolveGroupsAndMembership, membershipFromNodes,
+  resolveGroupsAndMembership,
   DEFAULT_GEOMETRY, HORIZONTAL_GEOMETRY, SLIDES_GEOMETRY, elkSpacing, elkGraphOptions, elkGroupPadding, groupDepth, ancestorsOf, lcaContainer, radialLayout,
   layoutFlow, flowActiveSet, flowFrame, layoutSequence, sequenceHeadBoxW,
   SERVICE_ICONS, SHAPE_ICONS, DARK_VARIANT_BASES, iconForService, iconForShape, withServiceIcon, iconFilterKind, normTokens,
@@ -48,26 +47,6 @@ describe('group variants', () => {
   });
 });
 
-describe('i18n', () => {
-  it('tr picks the language, falls back to en then to any value; passes strings through', () => {
-    expect(tr({ en: 'Hi', pt: 'Oi' }, 'pt')).toBe('Oi');
-    expect(tr({ en: 'Hi', pt: 'Oi' }, 'es')).toBe('Hi');
-    expect(tr('plain', 'pt')).toBe('plain');
-    expect(tr(undefined, 'pt')).toBe('');
-    expect(trAll({ en: 'Hi', pt: 'Oi' })).toContain('Hi');
-    expect(i18n({ en: 'Hi' }, 'en')).toBe('Hi');
-  });
-  it('every UI string has English; overrides win; unknown keys are empty', () => {
-    for (const [k, v] of Object.entries(UI_STRINGS)) expect((v as Record<string, string>).en, k).toBeTruthy();
-    const key = Object.keys(UI_STRINGS)[0];
-    expect(makeUi({ [key]: { en: 'X' } })(key, 'en')).toBe('X');
-    // An unknown key is "" (the component falls back to its own literal).
-    expect(ui('definitely-not-a-key', 'en')).toBe('');
-    expect(LANG_LABEL.pt).toBe('PT');
-    expect(makeLangLabel({ pt: 'Português' })('pt')).toBe('Português');
-  });
-});
-
 describe('membership', () => {
   const svc = (id: string, extra: Record<string, unknown> = {}) => ({ id, service: 'AWS Lambda', ...extra });
   it('explicit groups: services join by parentId or group; unknown parents are ignored', () => {
@@ -84,9 +63,6 @@ describe('membership', () => {
   });
   it('no services, no groups', () => {
     expect(resolveGroupsAndMembership([])).toEqual({ groups: [], membership: {} });
-  });
-  it('membershipFromNodes reads parentId of service nodes', () => {
-    expect(membershipFromNodes([{ id: 'a', type: 'aws', parentId: 'g', position: { x: 0, y: 0 }, data: {} }, { id: 'g', type: 'group', position: { x: 0, y: 0 }, data: {} }] as never)).toEqual({ a: 'g' });
   });
 });
 

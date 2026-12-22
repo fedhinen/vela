@@ -21,9 +21,7 @@ import {
 } from "./layout.ts";
 import type { Geometry, LayoutEdge, LayoutNode, XY } from "./layout.ts";
 import { resolveVariant, variantKey } from "./groupVariants.ts";
-import type { GroupVariantId } from "./groupVariants.ts";
-import { groupStyle } from "./diagramModel.ts";
-import type { GroupStyle } from "./diagramModel.ts";
+import type { GroupVariant, GroupVariantId } from "./groupVariants.ts";
 import type { Membership, ResolvedGroup } from "./membership.ts";
 import type { LayeredGraph, LayeredLayout, LayoutGraph, LayoutGraphEdge, LayoutGraphNode } from "./layoutGraph.ts";
 
@@ -432,4 +430,18 @@ export function planLayeredLayout<N extends LayoutNode>(serviceNodes: readonly N
   };
 
   return { graph, read };
+}
+
+/** The style of a group overlay node. */
+export type GroupStyle = { width: number; height: number; border: string; borderRadius: number; background: string; zIndex: number };
+
+/** The group-overlay node style for a resolved variant + depth. */
+export function groupStyle(variant: Pick<GroupVariant, "stroke" | "dashed">, w: number, h: number, depth = 0): GroupStyle {
+  return {
+    width: w, height: h,
+    border: `2px ${variant.dashed ? "dashed" : "solid"} ${variant.stroke}`,
+    borderRadius: 8,
+    background: variant.stroke + "0F",
+    zIndex: -10 + depth,
+  };
 }

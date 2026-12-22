@@ -12,10 +12,9 @@ import { own, hasOwn, dict, dictOf, protoFree } from '#core-src/domain/own.ts';
 const {
   toneColor, toneMeta, resolveToneColor, diagramToneColor, TONE_COLORS, TONE_META, DIAGRAM_TONES,
   resolveVariant, variantKey, GROUP_VARIANTS, DEFAULT_VARIANT,
-  tr, i18n, ui, makeUi, makeLangLabel,
   iconForService, iconForShape, withServiceIcon,
   layoutSequence, layoutFlow, flowActiveSet,
-  validateDiagram, resolveGroupsAndMembership, membershipFromNodes,
+  validateDiagram, resolveGroupsAndMembership,
   radialLayout, lcaContainer, ancestorsOf,
   planCompoundLayout,
 } = core;
@@ -51,15 +50,6 @@ describe('every fixed lookup misses on prototype keys', () => {
       // group variants (and aliases)
       expect(resolveVariant(k)).toBe(GROUP_VARIANTS[DEFAULT_VARIANT]);
       expect(variantKey(k)).toBe(DEFAULT_VARIANT);
-      // i18n: author maps, the UI table, overrides, language labels
-      expect(tr({ en: 'Hello' }, k)).toBe('Hello');
-      expect(tr({ pt: 'Olá' }, 'en', k)).toBe('Olá');
-      expect(i18n({ en: 'Hello' }, k)).toBe('Hello');
-      expect(ui(k, 'en')).toBe('');
-      expect(ui('restart', k)).toBe(ui('restart', 'en'));
-      expect(makeUi({ restart: { en: 'R' } })(k, 'en')).toBe('');
-      expect(makeUi({})('restart', k)).toBe(ui('restart', 'en'));
-      expect(makeLangLabel({ pt: 'Português' })(k)).toBe(k.toUpperCase());
       // icons
       expect(iconForService(k)).toBeNull();
       expect(iconForShape(k)).toBeNull();
@@ -79,7 +69,6 @@ describe('id maps built from author ids treat prototype keys as ordinary ids', (
       const { membership } = resolveGroupsAndMembership([{ id: k, service: 'AWS Lambda', parentId: 'g' }, { id: 'b', service: 'AWS Lambda' }], [{ id: 'g' }]);
       expect(membership[k]).toBe('g');
       expect(Object.keys(membership)).toEqual([k]);
-      expect(membershipFromNodes([{ id: k, type: 'aws', parentId: 'g', position: { x: 0, y: 0 }, data: {} }] as never)[k]).toBe('g');
       const byId = new Map([['g', { id: 'g' }]]);
       expect(ancestorsOf('x', {}, byId)).toEqual([]);
       expect(lcaContainer(k, 'x', {}, byId)).toBeNull();
@@ -111,7 +100,7 @@ describe('every exported table and registry misses on prototype keys', () => {
     .filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set) && !(v instanceof Map) && Object.getPrototypeOf(v) === Object.prototype);
   it('finds the tables', () => {
     const names = tables.map(([n]) => n);
-    for (const n of ['TONE_COLORS', 'TONE_META', 'DIAGRAM_TONES', 'PLAYER_TONES', 'GROUP_VARIANTS', 'VARIANT_ALIASES', 'UI_STRINGS', 'LANG_LABEL', 'SERVICE_ICONS', 'SHAPE_ICONS', 'DIAGRAM_TYPES']) expect(names, n).toContain(n);
+    for (const n of ['TONE_COLORS', 'TONE_META', 'DIAGRAM_TONES', 'PLAYER_TONES', 'GROUP_VARIANTS', 'VARIANT_ALIASES', 'SERVICE_ICONS', 'SHAPE_ICONS', 'DIAGRAM_TYPES']) expect(names, n).toContain(n);
   });
   for (const [name, table] of tables) {
     it(`${name}: no table carries a prototype key, and an own-property lookup misses`, () => {
@@ -125,14 +114,10 @@ describe('every exported table and registry misses on prototype keys', () => {
     const lookups: [string, (k: string) => unknown, unknown][] = [
       ['toneColor', toneColor, TONE_COLORS.accent], ['toneMeta', toneMeta, TONE_META.accent], ['diagramToneColor', (k) => diagramToneColor(k), DIAGRAM_TONES.info],
       ['resolveVariant', resolveVariant, GROUP_VARIANTS[DEFAULT_VARIANT]], ['variantKey', variantKey, DEFAULT_VARIANT],
-      ['ui', (k) => ui(k, 'en'), ''], ['makeLangLabel', (k) => makeLangLabel()(k), k => k],
       ['iconForService', iconForService, null], ['iconForShape', iconForShape, null],
       ['getDiagramType', getDiagramType, null],
     ];
-    for (const [name, fn, miss] of lookups) for (const k of KEYS) {
-      const want = typeof miss === 'function' ? k.toUpperCase() : miss;
-      expect(fn(k), `${name}(${k})`).toEqual(want);
-    }
+    for (const [name, fn, miss] of lookups) for (const k of KEYS) expect(fn(k), `${name}(${k})`).toEqual(miss);
     expect(Object.keys(DIAGRAM_TYPES)).toHaveLength(9);
   });
 });

@@ -16,7 +16,9 @@
 import { dict, own } from "#core/domain/own.ts"
 import { validateSequence, SEQUENCE_KIND } from './sequence.ts'
 import type { JsonSchema, ValidationResult } from './jsonSchema.ts'
-import type { I18nText } from '#core/domain/i18n.ts'
+
+/** Author text: a plain string or a per-language map { en, pt, … }. */
+export type I18nText = string | Partial<Record<string, string>>
 
 /** Layout direction of the architecture canvas. */
 export type Direction = 'TB' | 'LR' | 'BT' | 'RL'
