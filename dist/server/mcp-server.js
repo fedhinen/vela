@@ -2584,12 +2584,13 @@ function mimeTypeOf(path) {
 }
 __name(mimeTypeOf, "mimeTypeOf");
 var WrittenFiles = class {
-  constructor(ws) {
-    this.list = [];
-    this.ws = ws;
-  }
   static {
     __name(this, "WrittenFiles");
+  }
+  list = [];
+  ws;
+  constructor(ws) {
+    this.ws = ws;
   }
   /** Write a text file at a caller-supplied path (resolved by the Workspace). Returns the absolute path. */
   text(path, text2, baseDir) {
@@ -5885,6 +5886,7 @@ var LocalWorkspace = class extends FsWorkspace {
   static {
     __name(this, "LocalWorkspace");
   }
+  cwd;
   constructor(cwd) {
     super();
     this.cwd = cwd;
@@ -5902,6 +5904,9 @@ var NodePackageInfo = class {
   static {
     __name(this, "NodePackageInfo");
   }
+  name;
+  version;
+  root;
   constructor(root = findPackageRoot()) {
     const pkg2 = readPackageJson(root);
     this.root = root;
@@ -5912,13 +5917,14 @@ var NodePackageInfo = class {
 
 // server/adapters/outbound/sessions.ts
 var MemorySessionStore = class {
-  constructor(prefix) {
-    this.drafts = /* @__PURE__ */ new Map();
-    this.seq = 0;
-    this.prefix = prefix;
-  }
   static {
     __name(this, "MemorySessionStore");
+  }
+  prefix;
+  drafts = /* @__PURE__ */ new Map();
+  seq = 0;
+  constructor(prefix) {
+    this.prefix = prefix;
   }
   create(value) {
     const id = `${this.prefix}${++this.seq}`;
@@ -5947,6 +5953,8 @@ var DrawioCliExporter = class {
   static {
     __name(this, "DrawioCliExporter");
   }
+  env;
+  platform;
   constructor({ env = {}, platform = process.platform } = {}) {
     this.env = env;
     this.platform = platform;

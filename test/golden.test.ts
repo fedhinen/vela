@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, resolve } from 'path';
 // @ts-expect-error — plain JS module, no types
-import { toolSchemas, renderComponents } from './golden/golden.mjs';
+import { toolSchemas } from './golden/golden.mjs';
 
 const ROOT = resolve(__dirname, '..');
 const FIX = join(__dirname, 'golden', 'fixtures');
@@ -59,16 +59,4 @@ describe.skipIf(CAPTURE)('golden: MCP tools without new fields', () => {
       expect(compatible(schema, now[tool], tool)).toEqual([]);
     }
   }, 60000);
-});
-
-describe('golden: core components', () => {
-  it(CAPTURE ? 'captures component markup from GOLDEN_ROOT' : 'render the same markup with the same props', async () => {
-    const root = CAPTURE ? resolve(process.env.GOLDEN_ROOT!) : ROOT;
-    const now = await renderComponents(root);
-    const file = join(FIX, 'components.json');
-    if (CAPTURE) { writeFileSync(file, JSON.stringify(now, null, 2) + '\n'); return; }
-    expect(existsSync(file)).toBe(true);
-    const base = JSON.parse(readFileSync(file, 'utf-8'));
-    for (const k of Object.keys(base)) expect(now[k], k).toBe(base[k]);
-  });
 });

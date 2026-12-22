@@ -5,12 +5,8 @@
 // answer with Object.prototype's members; every lookup in the core must treat
 // them as unknown keys (the miss value: null, undefined, the default, "").
 import { describe, it, expect } from 'vitest';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import * as core from '@aws-sample-live-diagram/core';
 import * as typedEntry from '@aws-sample-live-diagram/core/typed';
-import * as reactEntry from '@aws-sample-live-diagram/core/react';
-import { TypedDiagramView, DIAGRAM_VIEWS } from '@aws-sample-live-diagram/core/typed-react';
 import { own, hasOwn, dict, dictOf, protoFree } from '#core-src/domain/own.ts';
 
 const {
@@ -18,10 +14,9 @@ const {
   resolveVariant, variantKey, GROUP_VARIANTS, DEFAULT_VARIANT,
   tr, i18n, ui, makeUi, makeLangLabel,
   iconForService, iconForShape, withServiceIcon,
-  describeArchitecture, describeSequence, layoutSequence, layoutFlow, flowActiveSet,
-  modalPricing, pricingForEnv, validateDiagram, resolveGroupsAndMembership, membershipFromNodes,
-  radialLayout, lcaContainer, ancestorsOf, textValue, codeBlocksOf,
-  absolutePosition, reparentNode, toParentRelative, distributeCoordinates,
+  layoutSequence, layoutFlow, flowActiveSet,
+  validateDiagram, resolveGroupsAndMembership, membershipFromNodes,
+  radialLayout, lcaContainer, ancestorsOf, textValue,
   planCompoundLayout,
 } = core;
 const { getDiagramType, validateTypedDiagram, describeTypedDiagram, DIAGRAM_TYPES } = typedEntry;
@@ -73,13 +68,8 @@ describe('every fixed lookup misses on prototype keys', () => {
       expect(getDiagramType(k)).toBeNull();
       expect(validateTypedDiagram({ kind: k }).valid).toBe(false);
       expect(describeTypedDiagram({ kind: k, title: 'T' })).toBe('T');
-      // app values, costs
+      // app values
       expect(textValue({ en: 'x' }, {}, {}, k)).toBe('x');
-      expect(modalPricing({ pricingByEnv: { prod: [['a', 'b']] } }, k)).toBeUndefined();
-      expect(pricingForEnv({ prod: { a: 1 } }, k)).toEqual({ a: 1 });
-      // code blocks: a file named "x.<key>" is not a language
-      const blocks = codeBlocksOf({ code: 'x = 1', codeLabel: `file.${k}` });
-      if (blocks) for (const b of blocks) expect(typeof b.lang === 'string' || b.lang === undefined, k).toBe(true);
     });
   }
 });
@@ -87,12 +77,6 @@ describe('every fixed lookup misses on prototype keys', () => {
 describe('id maps built from author ids treat prototype keys as ordinary ids', () => {
   for (const k of KEYS) {
     it(`"${k}" as an id`, () => {
-      // a11y: an unknown endpoint prints its id, never a function
-      const a = describeArchitecture({ services: [{ id: 'a', service: 'AWS Lambda' }], connections: [{ id: 'c', source: 'a', target: k }] });
-      expect(a).toContain(`→ ${k}`);
-      expect(a).not.toMatch(/function|\[object/);
-      const s = describeSequence({ participants: [{ id: 'a', label: 'A' }], events: [{ kind: 'message', id: 'm', from: 'a', to: k, label: 'x' }] });
-      expect(s).not.toMatch(/function|\[object/);
       // membership + layout primitives
       const { membership } = resolveGroupsAndMembership([{ id: k, service: 'AWS Lambda', parentId: 'g' }, { id: 'b', service: 'AWS Lambda' }], [{ id: 'g' }]);
       expect(membership[k]).toBe('g');
@@ -109,47 +93,27 @@ describe('id maps built from author ids treat prototype keys as ordinary ids', (
       const plan = planCompoundLayout([{ id: k }, { id: 'b' }], [{ id: 'e', source: 'b', target: k }], {}, {});
       expect(plan.graph.children!.map((c) => c.id)).toEqual([k, 'b']);
       expect(plan.graph.edges).toHaveLength(1);
-      // flow layout (inlined into the HTML player)
+      // flow layout
       const L = layoutFlow({ nodes: [{ id: k, label: 'K' }, { id: 'b', label: 'B' }], edges: [{ id: 'e', from: k, to: 'b' }, { id: 'f', from: 'b', to: 'toString' === k ? 'valueOf' : 'toString' }] });
       expect(Number.isFinite(L.X[k]) && Number.isFinite(L.Y[k])).toBe(true);
       expect(L.layer.b).toBeGreaterThan(L.layer[k]);
       expect(L.edges.map((g) => g.id)).toEqual(['e']);
       expect([...flowActiveSet({ edges: [{ id: k, from: 'a', to: 'b' }] }, { edges: [k, 'constructor' === k ? 'valueOf' : 'constructor'] })!].sort()).toEqual(['a', 'b']);
-      // sequence layout (inlined into the HTML player): tone tables and id maps
+      // sequence layout: tone tables and id maps
       const S = layoutSequence({ participants: [{ id: k, label: 'K' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: k, from: k, to: 'b', label: 'x' }, { kind: 'message', id: 'm2', from: 'b', to: 'ghost', label: 'y' }], groups: [{ label: 'G', participants: [k], tone: k }] } as never, { tones: { info: '#000' } });
       expect(S.cx(0)).toBeLessThan(S.cx(1));
       expect(S.groupBoxes.every((g: { color?: unknown }) => typeof g.color !== 'function')).toBe(true);
-      // editor ops
-      const ns = [{ id: 'a', position: { x: 1, y: 2 }, parentId: k }];
-      expect(absolutePosition(ns[0], Object.fromEntries(ns.map((n) => [n.id, n])))).toEqual({ x: 1, y: 2 });
-      expect(reparentNode(ns, 'a', k).find((n) => n.id === 'a')!.position).toEqual({ x: 1, y: 2 });
-      expect(toParentRelative([{ id: 'n', position: { x: 5, y: 5 } }], () => k)[0].position).toEqual({ x: 5, y: 5 });
-      expect(distributeCoordinates([{ id: k, position: { x: 0, y: 0 }, selected: true }, { id: 'b', position: { x: 5, y: 0 }, selected: true }, { id: 'c', position: { x: 10, y: 0 }, selected: true }], 'h')!.pos[k]).toBe(0);
-    });
-  }
-});
-
-describe('React lookups on prototype keys', () => {
-  const render = (el: React.ReactElement) => renderToStaticMarkup(el);
-  for (const k of KEYS) {
-    it(`"${k}"`, () => {
-      expect(render(React.createElement(TypedDiagramView, { doc: { kind: k } }))).toContain('Tipo de diagrama não suportado');
-      expect(reactEntry.getRegisteredComponent(k)).toBeUndefined();
-      // A node category / tone / badge named like a prototype member renders with the defaults.
-      expect(() => render(React.createElement(reactEntry.FlowPlayer, { flow: { type: k, nodes: [{ id: 'a', label: 'A', tone: k }], edges: [], steps: [{ nodes: ['a'], tone: k, badge: k }] } as never }))).not.toThrow();
-      expect(() => render(React.createElement(reactEntry.SequencePlayer, { seq: { participants: [{ id: 'a', label: 'A' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'a', label: 'x', tone: k, badge: k }] } as never }))).not.toThrow();
-      expect(render(React.createElement(reactEntry.AppShell, { app: { pages: [{ id: 'p', label: 'P', components: [{ component: 'page.kpis', props: { items: [{ label: 'x', value: 1, tone: k }] } }] }] } }))).not.toMatch(/function|native code/);
     });
   }
 });
 
 describe('every exported table and registry misses on prototype keys', () => {
   // Plain-object tables exported by the entries (functions, arrays, Sets, Maps excluded).
-  const tables = Object.entries({ ...core, ...typedEntry, ...reactEntry, DIAGRAM_VIEWS })
+  const tables = Object.entries({ ...core, ...typedEntry })
     .filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set) && !(v instanceof Map) && Object.getPrototypeOf(v) === Object.prototype);
   it('finds the tables', () => {
     const names = tables.map(([n]) => n);
-    for (const n of ['TONE_COLORS', 'TONE_META', 'DIAGRAM_TONES', 'PLAYER_TONES', 'GROUP_VARIANTS', 'VARIANT_ALIASES', 'UI_STRINGS', 'LANG_LABEL', 'SERVICE_ICONS', 'SHAPE_ICONS', 'DIAGRAM_TYPES', 'DIAGRAM_VIEWS', 'DIAGRAM_THEME', 'PLAYER_THEME']) expect(names, n).toContain(n);
+    for (const n of ['TONE_COLORS', 'TONE_META', 'DIAGRAM_TONES', 'PLAYER_TONES', 'GROUP_VARIANTS', 'VARIANT_ALIASES', 'UI_STRINGS', 'LANG_LABEL', 'SERVICE_ICONS', 'SHAPE_ICONS', 'DIAGRAM_TYPES', 'DIAGRAM_THEME']) expect(names, n).toContain(n);
   });
   for (const [name, table] of tables) {
     it(`${name}: no table carries a prototype key, and an own-property lookup misses`, () => {
@@ -165,7 +129,7 @@ describe('every exported table and registry misses on prototype keys', () => {
       ['resolveVariant', resolveVariant, GROUP_VARIANTS[DEFAULT_VARIANT]], ['variantKey', variantKey, DEFAULT_VARIANT],
       ['ui', (k) => ui(k, 'en'), ''], ['makeLangLabel', (k) => makeLangLabel()(k), k => k],
       ['iconForService', iconForService, null], ['iconForShape', iconForShape, null],
-      ['getDiagramType', getDiagramType, null], ['getRegisteredComponent', reactEntry.getRegisteredComponent, undefined],
+      ['getDiagramType', getDiagramType, null],
     ];
     for (const [name, fn, miss] of lookups) for (const k of KEYS) {
       const want = typeof miss === 'function' ? k.toUpperCase() : miss;

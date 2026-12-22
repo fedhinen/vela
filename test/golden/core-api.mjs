@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
-const ENTRIES = ['index', 'react', 'typed', 'typed-react', 'layout-engine'];
+const ENTRIES = ['index', 'typed', 'layout-engine'];
 
 export function coreApi(root) {
   const api = {};

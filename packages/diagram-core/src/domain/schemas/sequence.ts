@@ -12,7 +12,6 @@
 
 import type { JsonSchema, ValidationResult } from './jsonSchema.ts'
 import type { PlayerTone } from '#core/domain/tones.ts'
-import type { CodeBlockInput } from '#core/domain/codeBlocks.ts'
 
 export const SEQUENCE_KIND = 'sequence'
 
@@ -53,7 +52,7 @@ export interface SequenceNarration {
   proof?: SequenceProof
   code?: string
   codeLabel?: string
-  codeBlocks?: CodeBlockInput<string>[]
+  codeBlocks?: { id?: string; label?: string; lang?: string; code?: string; collapsed?: boolean; maxLines?: number }[]
   codeSplit?: 'markers'
 }
 

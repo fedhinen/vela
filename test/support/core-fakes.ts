@@ -1,72 +1,9 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// In-memory fakes of the core's ports, for application and React tests: they
+// In-memory fakes of the core's layout ports, for application tests: they
 // record every call and answer deterministically.
-import type {
-  Clipboard, Environment, FileSaver, FullscreenTarget, LayeredGraph, LayeredLayout, LayeredLayoutEngine,
-  LayoutEngine, LayoutGraph, LayoutGraphNode, UrlState,
-} from '@aws-sample-live-diagram/core';
+import type { LayeredGraph, LayeredLayout, LayeredLayoutEngine, LayoutEngine, LayoutGraph, LayoutGraphNode } from '@aws-sample-live-diagram/core';
 
-/** A UrlState over an in-memory URL; `navigate` simulates a typed hash / back-forward. */
-export function fakeUrlState(initial = '/page.html') {
-  const hashAt = initial.indexOf('#');
-  let path = hashAt < 0 ? initial : initial.slice(0, hashAt);
-  let hash = hashAt < 0 ? '' : initial.slice(hashAt);
-  const listeners = new Set<() => void>();
-  const writes: string[] = [];
-  const port: UrlState = {
-    readHash: () => hash,
-    readPathAndQuery: () => path,
-    replaceUrl: (url) => {
-      writes.push(url);
-      const i = url.indexOf('#');
-      if (i < 0) { path = url || path; hash = ''; } else { if (i > 0) path = url.slice(0, i); hash = url.slice(i) === '#' ? '' : url.slice(i); }
-    },
-    subscribeHash: (l) => { listeners.add(l); return () => listeners.delete(l); },
-  };
-  return {
-    port, writes,
-    get hash() { return hash; },
-    get listeners() { return listeners.size; },
-    navigate(next: string) { hash = next; for (const l of [...listeners]) l(); },
-  };
-}
-
-export function fakeClipboard() {
-  const texts: string[] = [];
-  const port: Clipboard = { writeText: (t) => { texts.push(t); } };
-  return { port, texts };
-}
-
-export function fakeFileSaver() {
-  const saved: { filename: string; url?: string; blob?: Blob }[] = [];
-  const port: FileSaver = {
-    saveUrl: (filename, url) => { saved.push({ filename, url }); },
-    saveBlob: (filename, blob) => { saved.push({ filename, blob }); },
-  };
-  return { port, saved };
-}
-
-export function fakeEnvironment({ reducedMotion = false } = {}) {
-  let fullscreen = false;
-  const listeners = new Set<() => void>();
-  const calls: string[] = [];
-  const fire = () => { for (const l of [...listeners]) l(); };
-  const port: Environment = {
-    prefersReducedMotion: () => { calls.push('prefersReducedMotion'); return reducedMotion; },
-    isFullscreen: () => fullscreen,
-    requestFullscreen: (_t: FullscreenTarget) => { calls.push('requestFullscreen'); fullscreen = true; fire(); return Promise.resolve(); },
-    exitFullscreen: () => { calls.push('exitFullscreen'); fullscreen = false; fire(); },
-    subscribeFullscreen: (l) => { listeners.add(l); return () => listeners.delete(l); },
-  };
-  return { port, calls, get fullscreen() { return fullscreen; }, get listeners() { return listeners.size; } };
-}
-
-/**
- * A compound LayoutEngine that stacks every container's children in a row
- * (LR) or column (TB, the default) with a fixed gap, sizing containers to fit
- * plus a fixed padding. Deterministic and synchronous underneath.
- */
 export function fakeLayoutEngine({ gap = 20, pad = 10, reject = false } = {}) {
   const graphs: LayoutGraph[] = [];
   const place = (n: LayoutGraphNode, horizontal: boolean): LayoutGraphNode => {

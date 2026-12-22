@@ -7,19 +7,15 @@
 import { describe, it, expect } from 'vitest';
 import {
   AWS_ORANGE, TONE_COLORS, TONE_META, STATUS_COLORS, toneColor, toneMeta, resolveToneColor, DIAGRAM_TONES, PLAYER_TONES, PLAYER_TONE_NAMES, diagramToneColor,
-  PLAYER_THEME, playerThemeCss, DIAGRAM_THEME, diagramThemeCss, diagramBaseCss,
+  DIAGRAM_THEME, diagramThemeCss, diagramBaseCss,
   GROUP_VARIANTS, VARIANT_ALIASES, DEFAULT_VARIANT, resolveVariant, variantKey, ALL_GROUP_ICONS,
   tr, trAll, i18n, UI_STRINGS, LANG_LABEL, makeUi, ui, makeLangLabel,
   resolveGroupsAndMembership, membershipFromNodes,
   DEFAULT_GEOMETRY, HORIZONTAL_GEOMETRY, SLIDES_GEOMETRY, elkSpacing, elkGraphOptions, elkGroupPadding, groupDepth, ancestorsOf, lcaContainer, radialLayout,
   layoutFlow, flowActiveSet, flowFrame, layoutSequence, sequenceHeadBoxW,
   SERVICE_ICONS, SHAPE_ICONS, DARK_VARIANT_BASES, iconForService, iconForShape, withServiceIcon, iconFilterKind, normTokens,
-  parseInline, inlineHtml, hasInlineMarkup, safeHref, safeHttpUrl,
-  resolveCosts, costEnvs, costForEnv, initialCostEnv, stepCost, dockCost, envFromHash, hashWithEnv, costProblems, ENV_COST,
-  describeArchitecture, describeSequence, SR_ONLY_STYLE,
   evalExpr, formatValue, exprRefs, APP_OPS,
   validateDiagram, validateSequence, diagramSchema, sequenceDocSchema,
-  splitCodeByMarkers, codeBlocksOf, CODE_DEFAULT_MAX_LINES,
 } from '@aws-sample-live-diagram/core';
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -38,20 +34,9 @@ describe('tones', () => {
     expect(resolveToneColor('info', '#123456')).toBe('#123456');
     expect(resolveToneColor('info')).toBe(toneColor('info'));
   });
-  it('the player palette is the diagram palette restricted to the player tone names', () => {
-    expect(Object.keys(PLAYER_TONES)).toEqual(PLAYER_TONE_NAMES);
-    for (const k of PLAYER_TONE_NAMES) expect(PLAYER_TONES[k]).toBe(DIAGRAM_TONES[k]);
-    expect(diagramToneColor('nope')).toBe(DIAGRAM_TONES.info);
-    expect(diagramToneColor('nope', '#000000')).toBe('#000000');
-  });
 });
 
 describe('themes', () => {
-  it('player theme CSS declares every token for both modes', () => {
-    const css = playerThemeCss();
-    for (const mode of Object.values(PLAYER_THEME)) for (const k of Object.keys(mode)) expect(css).toContain(k.startsWith('--') ? k : `--${k}`);
-    expect(playerThemeCss('.l', '.d')).toContain('.d');
-  });
   it('diagram theme: both modes carry the same token names; CSS scopes to the selectors', () => {
     expect(Object.keys(DIAGRAM_THEME.light).sort()).toEqual(Object.keys(DIAGRAM_THEME.dark).sort());
     const css = diagramThemeCss('.L', '.D');
@@ -268,90 +253,6 @@ describe('icons', () => {
   });
 });
 
-describe('inline grammar', () => {
-  it('tokens: code, links, strong, em', () => {
-    expect(parseInline('a `b` **c** __d__ *e* _f_ [g](https://x.y)')).toEqual([
-      { type: 'text', text: 'a ' }, { type: 'code', text: 'b' }, { type: 'text', text: ' ' }, { type: 'strong', text: 'c' }, { type: 'text', text: ' ' },
-      { type: 'strong2', text: 'd' }, { type: 'text', text: ' ' }, { type: 'em', text: 'e' }, { type: 'text', text: ' ' }, { type: 'em', text: 'f' }, { type: 'text', text: ' ' },
-      { type: 'link', text: 'g', href: 'https://x.y' },
-    ]);
-    expect(parseInline(null)).toEqual([]);
-    expect(hasInlineMarkup('plain')).toBe(false);
-    expect(hasInlineMarkup('**b**')).toBe(true);
-  });
-  it('unsafe hrefs degrade to text', () => {
-    for (const bad of ['javascript:alert(1)', 'javascript:alert', 'JaVaScRiPt:x', 'data:text/html,x', 'vbscript:x', '//evil.example', 'file:///etc/passwd']) {
-      expect(safeHref(bad), bad).toBeUndefined();
-      expect(parseInline(`[x](${bad})`).some((t) => t.type === 'link'), bad).toBe(false);
-    }
-    expect(parseInline('[x](javascript:alert)')).toEqual([{ type: 'text', text: 'x' }]);
-    for (const ok of ['https://a.b', 'http://a.b', 'mailto:a@b', '/rel', '#frag', './x', '../y']) expect(safeHref(ok), ok).toBe(ok);
-    expect(safeHttpUrl('https://calculator.aws/#/x')).toBe('https://calculator.aws/#/x');
-    for (const bad of ['/rel', 'mailto:a@b', 'javascript:x', 'https://has space', 42]) expect(safeHttpUrl(bad)).toBeUndefined();
-  });
-  it('images are never loaded', () => {
-    expect(parseInline('see ![diagram](https://x/y.png)')).toEqual([{ type: 'text', text: 'see ' }, { type: 'text', text: '[image not shown: diagram]' }]);
-  });
-  it('inlineHtml escapes everything and opens external links safely', () => {
-    expect(inlineHtml('<b>"x"</b> & \'y\'')).toBe('&lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; &#39;y&#39;');
-    expect(inlineHtml('[a](https://x.y)')).toBe('<a href="https://x.y" target="_blank" rel="noopener noreferrer">a</a>');
-    expect(inlineHtml('[a](#local)')).toBe('<a href="#local">a</a>');
-    expect(inlineHtml('`<script>`')).toBe('<code>&lt;script&gt;</code>');
-  });
-  it('hostile input stays linear', () => {
-    const t0 = Date.now();
-    parseInline('['.repeat(20000) + '(' + ']'.repeat(20000));
-    parseInline('*'.repeat(20000));
-    expect(Date.now() - t0).toBeLessThan(1500);
-  });
-});
-
-describe('costs', () => {
-  const spec = { costs: [{ id: 'poc', env: 'poc', label: 'PoC', url: 'https://calculator.aws/#/1' }, { id: 'prod', env: 'prod', url: 'https://calculator.aws/#/2', default: true }, { id: 'bad', env: 'x', url: 'javascript:alert(1)' }] };
-  it('resolveCosts keeps only http(s) estimates and adds the costUrl shortcut once', () => {
-    const list = resolveCosts(spec);
-    expect(list.map((c) => c.id)).toEqual(['poc', 'prod']);
-    expect(resolveCosts(spec, { costUrl: 'https://calculator.aws/#/3' }).map((c) => c.id)).toEqual(['_spec', 'poc', 'prod']);
-    expect(resolveCosts(spec, { costUrl: 'https://calculator.aws/#/1' }).map((c) => c.id)).toEqual(['poc', 'prod']);
-    expect(resolveCosts({ costUrl: 'javascript:x' })).toEqual([]);
-  });
-  it('environments, the default and per-env lookup', () => {
-    const list = resolveCosts(spec);
-    expect(costEnvs(list)).toEqual(['poc', 'prod']);
-    expect(initialCostEnv(list)).toBe('prod');
-    expect(costForEnv(list, 'poc')!.id).toBe('poc');
-    expect(stepCost(list, { cost: 'poc' }, 'prod')!.id).toBe('poc');
-    expect(stepCost(list, { cost: ENV_COST }, 'poc')!.id).toBe('poc');
-    expect(dockCost(list, [{ cost: 'poc' }], 0, 'prod')).not.toBeNull();
-  });
-  it('the #env hash round-trips and keeps other hash parts', () => {
-    expect(envFromHash(hashWithEnv('#tab', 'prod'))).toBe('prod');
-    expect(hashWithEnv('#tab&env=poc', 'prod')).toBe('#tab&env=prod');
-    expect(hashWithEnv('#env=poc', null)).toBe('');
-    expect(envFromHash('#env=a%20b')).toBe('a b');
-    expect(envFromHash('')).toBeUndefined();
-  });
-  it('costProblems names duplicates, double defaults and dangling step refs', () => {
-    const p = costProblems({ costs: [{ id: 'a', url: 'https://x', default: true }, { id: 'a', url: 'https://y', default: true }], steps: [{ cost: 'zzz' }, { cost: ENV_COST }] });
-    expect(p).toEqual(['costs: id "a" listed twice', 'costs: more than one entry has default: true', 'steps.0.cost: no estimate with id "zzz" in costs']);
-    expect(costProblems({ steps: [{ cost: ENV_COST }] })).toEqual(['steps.0.cost: "@env" needs costs (or costUrl)']);
-    expect(costProblems({})).toEqual([]);
-  });
-});
-
-describe('a11y', () => {
-  it('architecture and sequence summaries name the parts', () => {
-    const a = describeArchitecture({ title: 'Orders', services: [{ id: 'l', service: 'AWS Lambda' }, { id: 't', service: 'Amazon DynamoDB' }], connections: [{ id: 'c', source: 'l', target: 't', label: 'PutItem' }] });
-    expect(a).toContain('AWS Lambda');
-    expect(a).toContain('Amazon DynamoDB');
-    const s = describeSequence({ title: 'Flow', participants: [{ id: 'a', label: 'Alice' }, { id: 'b', label: 'Bob' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hello' }] });
-    expect(s).toContain('Alice');
-    expect(s).toContain('hello');
-    expect(describeArchitecture(null)).toBe(describeArchitecture(undefined));
-    expect(SR_ONLY_STYLE.position).toBe('absolute');
-  });
-});
-
 describe('app values', () => {
   it('formulas: every op evaluates; references resolve through metrics; cycles stop', () => {
     expect(APP_OPS.length).toBeGreaterThan(0);
@@ -371,15 +272,6 @@ describe('app values', () => {
     expect(evalExpr({ ref: 'missing' })).toBeNaN();
     expect(exprRefs(op('sum', { ref: 'a' }, op('mul', { ref: 'b' }, 1)))).toEqual(['a', 'b']);
     expect(typeof formatValue(1234.5, { style: 'currency', currency: 'USD' }, 'en')).toBe('string');
-  });
-});
-
-describe('code blocks', () => {
-  it('splits a fenced snippet by markers; limits are positive', () => {
-    const parts = splitCodeByMarkers('# --- a.py\nx = 1\n# --- b.py\ny = 2');
-    expect(parts.length).toBeGreaterThanOrEqual(1);
-    expect(CODE_DEFAULT_MAX_LINES).toBeGreaterThan(0);
-    expect(codeBlocksOf(null)).toBeNull();
   });
 });
 

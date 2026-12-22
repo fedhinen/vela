@@ -24,7 +24,6 @@ export const serverBuildOptions = {
   // The core is bundled from its TypeScript sources through its public entries.
   conditions: ["source"],
   loader: { ".json": "json" },
-  jsx: "automatic",
   legalComments: "inline",
   charset: "utf8",
   keepNames: true,

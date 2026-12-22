@@ -1,7 +1,7 @@
 {
   "name": "@aws-sample-live-diagram/core",
   "version": "1.8.0",
-  "description": "Diagram vocabulary and renderers shared by the aws-live-diagram MCP and downstream apps (slides): tone palette and player theme, group variants, membership, layout primitives, i18n, the flow layout, typed-diagram specs (./typed), and React components (./react: LiveDiagram, FlowPlayer, SequencePlayer; ./typed-react: typed-diagram SVG views).",
+  "description": "Diagram engine of the drawio MCP: group variants, membership, compound/flow/sequence layout, the layout engines (./layout-engine) and the typed-diagram specs (./typed).",
   "license": "MIT-0",
   "type": "module",
   "exports": {
@@ -15,20 +15,10 @@
       "types": "./dist/layout-engine.d.ts",
       "import": "./dist/layout-engine.js"
     },
-    "./react": {
-      "source": "./src/react.tsx",
-      "types": "./dist/react.d.ts",
-      "import": "./dist/react.js"
-    },
     "./typed": {
       "source": "./src/typed/index.ts",
       "types": "./dist/typed.d.ts",
       "import": "./dist/typed.js"
-    },
-    "./typed-react": {
-      "source": "./src/typed/views/index.tsx",
-      "types": "./dist/typed-react.d.ts",
-      "import": "./dist/typed-react.js"
     }
   },
   "imports": {
@@ -44,30 +34,14 @@
     "dev": "tsup --watch"
   },
   "peerDependencies": {
-    "react": ">=18",
-    "framer-motion": ">=11",
-    "@xyflow/react": ">=12",
     "elkjs": ">=0.9",
-    "dagre": ">=0.8",
-    "d3-shape": ">=3"
+    "dagre": ">=0.8"
   },
   "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    },
-    "framer-motion": {
-      "optional": true
-    },
-    "@xyflow/react": {
-      "optional": true
-    },
     "elkjs": {
       "optional": true
     },
     "dagre": {
-      "optional": true
-    },
-    "d3-shape": {
       "optional": true
     }
   }

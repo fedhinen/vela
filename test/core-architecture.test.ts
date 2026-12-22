@@ -6,9 +6,7 @@
 //   ports        imports only domain TYPES; declares types only
 //   application  imports domain + ports (types); pure — no DOM, no process.*, no packages
 //   adapters/layout   + elkjs / dagre (the only modules importing them)
-//   adapters/browser  the only modules touching location/history/clipboard/matchMedia/fullscreen/downloads
-//   adapters/react    + react, @xyflow/react, framer-motion, d3-shape (the only modules importing them)
-//   entries      (index.ts, layout-engine.ts, react.tsx, typed/index.ts, typed/views/index.tsx) compose
+//   entries      (index.ts, layout-engine.ts, typed/index.ts) compose
 // Imports carry real .ts/.tsx extensions; "./x.ts" only within a directory;
 // "#core/<layer>/…" across directories; never "../".
 import { describe, it, expect } from 'vitest';
@@ -20,8 +18,8 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);
   return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) && !f.endsWith('.d.ts') ? [p] : [];
 });
-const ENTRIES = new Set(['index.ts', 'layout-engine.ts', 'react.tsx', 'typed/index.ts', 'typed/views/index.tsx']);
-type Layer = 'domain' | 'ports' | 'application' | 'adapters/layout' | 'adapters/browser' | 'adapters/react' | 'entry';
+const ENTRIES = new Set(['index.ts', 'layout-engine.ts', 'typed/index.ts']);
+type Layer = 'domain' | 'ports' | 'application' | 'adapters/layout' | 'entry';
 function layerOf(rel: string): Layer {
   if (ENTRIES.has(rel)) return 'entry';
   const [a, b] = rel.split('/');
@@ -33,13 +31,10 @@ const ALLOWED: Record<Layer, Layer[]> = {
   ports: ['domain'],
   application: ['application', 'domain', 'ports'],
   'adapters/layout': ['adapters/layout', 'application', 'domain', 'ports'],
-  'adapters/browser': ['adapters/browser', 'domain', 'ports'],
-  'adapters/react': ['adapters/react', 'adapters/browser', 'adapters/layout', 'application', 'domain', 'ports'],
-  entry: ['domain', 'ports', 'application', 'adapters/layout', 'adapters/browser', 'adapters/react'],
+  entry: ['domain', 'ports', 'application', 'adapters/layout'],
 };
 const PACKAGES: Partial<Record<Layer, RegExp>> = {
   'adapters/layout': /^(elkjs|dagre)(\/|$)/,
-  'adapters/react': /^(react|@xyflow\/react|framer-motion|d3-shape|html-to-image)(\/|$)/,
 };
 // import … from 'x' · export … from 'x' · import 'x' · import('x'); `type` captured.
 const IMPORT = /(?:^|\n)\s*(import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -100,14 +95,6 @@ describe('core hexagonal architecture', () => {
     });
   }
 
-  for (const { p, rel } of files.filter((f) => layerOf(f.rel) === 'adapters/react')) {
-    it(`${rel} reaches URL, clipboard, downloads, media queries and fullscreen only through the ports`, () => {
-      const src = strip(readFileSync(p, 'utf-8'));
-      const hit = /window\.(location|history)|\bhistory\.(replaceState|pushState)|navigator\.clipboard|matchMedia|createObjectURL|\.download\s*=|fullscreenElement|\bexitFullscreen\?\.|\brequestFullscreen\?\.|localStorage|sessionStorage|prompt\(|confirm\(/.exec(src);
-      expect(hit?.[0] ?? null, rel).toBeNull();
-    });
-  }
-
   for (const { p, rel } of files) {
     it(`${rel}: strict TS — no any, no @ts-ignore / @ts-nocheck`, () => {
       const src = readFileSync(p, 'utf-8');
@@ -116,8 +103,8 @@ describe('core hexagonal architecture', () => {
     });
   }
 
-  it('the inlined player modules stay self-contained (no imports)', () => {
-    for (const m of ['flowLayout', 'sequenceLayout', 'codeBlocks']) {
+  it('the flow and sequence layouts stay self-contained (no imports)', () => {
+    for (const m of ['flowLayout', 'sequenceLayout']) {
       expect(/^\s*import\s/m.test(readFileSync(join(SRC, 'domain', `${m}.ts`), 'utf-8')), m).toBe(false);
     }
   });

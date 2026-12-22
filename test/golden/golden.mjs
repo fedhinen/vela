@@ -25,30 +25,6 @@ export async function toolSchemas(root) {
   }
 }
 
-export async function renderComponents(root) {
-  // Runs under vitest (the core bundle imports CSS, which plain Node cannot load).
-  const React = (await import('react')).default;
-  const { renderToStaticMarkup } = await import('react-dom/server');
-  const core = await import(/* @vite-ignore */ pathToFileURL(join(root, 'packages/diagram-core/dist/react.js')).href);
-  const { ReactFlowProvider } = await import('@xyflow/react');
-  const h = React.createElement;
-  const flow = (el) => renderToStaticMarkup(h(ReactFlowProvider, null, el));
-  const step = {
-    eyebrow: '1 · Edge', title: 'Edge', body: 'Requests **arrive** at the `CDN`.', bullets: ['one', { strong: 'Lead', text: 'two' }],
-    process: [{ label: 'A', text: 'first' }, { label: 'B', text: 'second', ok: true }], code: 'GET /', codeLabel: 'HTTP',
-    sections: [{ title: 'Notes', body: 'Body', bullets: ['x'] }], chips: [{ label: 'ok', ok: true }, { label: 'warn', ok: 'warn' }],
-  };
-  return {
-    zoomBar: flow(h(core.ZoomBar, { title: 'Title', subtitle: 'Sub', visible: true, hasWalk: true, languages: ['en', 'pt'], lang: 'en' })),
-    zoomBarHidden: flow(h(core.ZoomBar, { title: 'Title', visible: false })),
-    zoomBarNoWalk: flow(h(core.ZoomBar, { title: 'Title', visible: true, hasWalk: false })),
-    stepCard: renderToStaticMarkup(h(core.StepCard, { steps: [step, { title: 'Two' }], activeStep: 0 })),
-    stepCardFull: renderToStaticMarkup(h(core.StepCard, { steps: [{ ...step, cardSide: 'full' }], activeStep: 0, onToggleExpand: () => {} })),
-    nodeModal: renderToStaticMarkup(h(core.NodeModal, { node: { id: 'db', label: 'DB', service: 'Amazon DynamoDB', category: 'database', role: 'Stores data', config: { iac: { billing: 'on-demand' }, pricing: { wcu: 100 } } }, onClose: () => {} })),
-    caption: renderToStaticMarkup(h(core.DiagramCaption, { caption: { eyebrow: 'Ref', title: 'Caption', text: 'Text', meta: ['Version: v1', 'prod'] } })),
-  };
-}
-
 // CLI: capture the tool schemas (components are captured by
 // GOLDEN_CAPTURE=1 GOLDEN_ROOT=<root> npx vitest run test/golden.test.ts).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
