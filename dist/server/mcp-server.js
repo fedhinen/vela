@@ -282,11 +282,11 @@ function formatValidationReport(report) {
   if (!report) return "";
   if (!report.findings.length) return "\n\n✅ Validation: no issues found.";
   const order = { error: 0, warning: 1, info: 2 };
-  const lines = report.findings.slice().sort((a, b) => order[a.severity] - order[b.severity]).map((f) => `  [${f.severity.toUpperCase()}] ${f.code}: ${f.message}`);
+  const lines2 = report.findings.slice().sort((a, b) => order[a.severity] - order[b.severity]).map((f) => `  [${f.severity.toUpperCase()}] ${f.code}: ${f.message}`);
   let out = `
 
 🔎 Validation — ${report.summary}
-${lines.join("\n")}`;
+${lines2.join("\n")}`;
   if (report.receipts.length) {
     out += `
 
@@ -859,12 +859,12 @@ function layoutWarnings(spec, resolved) {
 __name(layoutWarnings, "layoutWarnings");
 function registrationModule(custom) {
   const coreReact = ["@aws-sample-live-diagram", "core", "react"].join("/");
-  const lines = [`import { registerComponent } from ${JSON.stringify(coreReact)};`];
+  const lines2 = [`import { registerComponent } from ${JSON.stringify(coreReact)};`];
   custom.forEach((c, i) => {
-    lines.push(`import C${i} from ${JSON.stringify(c.file)};`);
-    lines.push(`registerComponent(${JSON.stringify(c.id)}, C${i}, { slot: ${JSON.stringify(c.slot)} });`);
+    lines2.push(`import C${i} from ${JSON.stringify(c.file)};`);
+    lines2.push(`registerComponent(${JSON.stringify(c.id)}, C${i}, { slot: ${JSON.stringify(c.slot)} });`);
   });
-  return lines.join("\n") + "\n";
+  return lines2.join("\n") + "\n";
 }
 __name(registrationModule, "registrationModule");
 
@@ -2572,13 +2572,13 @@ function layoutTree(doc, minStack = 4) {
     });
   }
   const sw = /* @__PURE__ */ new Map();
-  const measure = /* @__PURE__ */ __name((id) => {
+  const measure3 = /* @__PURE__ */ __name((id) => {
     const v = info.get(id);
     if (!v.kids.length) {
       sw.set(id, B(v));
       return B(v);
     }
-    v.kids.forEach(measure);
+    v.kids.forEach(measure3);
     if (stacked(v)) {
       const s2 = Math.max(B(v), STACK_IN + Math.max(...v.kids.map((k) => B(info.get(k)))));
       sw.set(id, s2);
@@ -2588,7 +2588,7 @@ function layoutTree(doc, minStack = 4) {
     sw.set(id, s);
     return s;
   }, "measure");
-  topIds.forEach(measure);
+  topIds.forEach(measure3);
   const maxD = [];
   for (const v of info.values()) {
     const p = v.n.parent ? info.get(v.n.parent) : void 0;
@@ -2686,13 +2686,13 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
     const chips = [];
     let cx = chipX0, row = 0;
     for (const it of l.items || []) {
-      const lines = wrapText(it, chipMaxX - chipX0 - 24, CHIP_FS);
-      const w = Math.min(chipMaxX - chipX0, Math.max(...lines.map((t) => textW(t, CHIP_FS))) + 26);
+      const lines2 = wrapText(it, chipMaxX - chipX0 - 24, CHIP_FS);
+      const w = Math.min(chipMaxX - chipX0, Math.max(...lines2.map((t) => textW(t, CHIP_FS))) + 26);
       if (cx + w > chipMaxX && cx > chipX0) {
         cx = chipX0;
         row++;
       }
-      chips.push({ t: it, x: cx, row, w, lines: lines.length });
+      chips.push({ t: it, x: cx, row, w, lines: lines2.length });
       cx += w + CHIP_GAP;
     }
     const rows = chips.length ? row + 1 : 0;
@@ -2781,8 +2781,8 @@ function layout(doc) {
   const X = /* @__PURE__ */ __name((d) => X0 + (d - lo) / span * CHW, "X");
   const rows = [];
   const add = /* @__PURE__ */ __name((x) => {
-    const lines = wrapText(x.t.label, LW - 78, LS2);
-    rows.push({ type: "task", x, lines, h: Math.max(36, lines.length * LLH2 + 16), y: 0 });
+    const lines2 = wrapText(x.t.label, LW - 78, LS2);
+    rows.push({ type: "task", x, lines: lines2, h: Math.max(36, lines2.length * LLH2 + 16), y: 0 });
   }, "add");
   tasks.filter((x) => x.sec < 0).forEach(add);
   sections.forEach((s, si) => {
@@ -2897,9 +2897,9 @@ var DESC_LH = 16;
 var DATE_H = 22;
 var cardH = /* @__PURE__ */ __name((ev, cw) => {
   const inner = cw - PAD2 * 2;
-  const lines = wrapText(ev.label, inner, LABEL_SIZE).length;
+  const lines2 = wrapText(ev.label, inner, LABEL_SIZE).length;
   const desc = ev.desc ? wrapText(ev.desc, inner, DESC_SIZE).length : 0;
-  return PAD2 + DATE_H + 8 + lines * LABEL_LH + (desc ? 4 + desc * DESC_LH : 0) + PAD2 - 4;
+  return PAD2 + DATE_H + 8 + lines2 * LABEL_LH + (desc ? 4 + desc * DESC_LH : 0) + PAD2 - 4;
 }, "cardH");
 var cardValue = /* @__PURE__ */ __name((ev, c) => `&lt;b style=&quot;color:${c};font-size:${DATE_SIZE}px&quot;&gt;${label(ev.date)}&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:${LABEL_SIZE}px&quot;&gt;${label(ev.label)}&lt;/b&gt;` + (ev.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:${DESC_SIZE}px;color:${MUTED}&quot;&gt;${label(ev.desc)}&lt;/span&gt;` : ""), "cardValue");
 var timelineCells = /* @__PURE__ */ __name((doc, dy) => {
@@ -2990,17 +2990,17 @@ var kanbanCells = /* @__PURE__ */ __name((doc, dy) => {
   const danger = diagramToneColor("danger");
   const heads = cols.map((c) => wrapText(c.label, COLW - 96, 15));
   const over2 = cols.map((c) => c.limit != null && cards.filter((k) => k.column === c.id).length > c.limit);
-  const HEAD = Math.max(...heads.map((h, i) => 22 + h.length * 19 + (over2[i] ? 18 : 0)), 50) + 6;
+  const HEAD2 = Math.max(...heads.map((h, i) => 22 + h.length * 19 + (over2[i] ? 18 : 0)), 50) + 6;
   const colData = cols.map((c) => {
     const list = cards.filter((k) => k.column === c.id);
-    let y = HEAD + CPAD;
+    let y = HEAD2 + CPAD;
     const placed = list.map((k) => {
       const h = cardHeight(k, cw);
       const p = { k, h, y };
       y += h + CARD_GAP;
       return p;
     });
-    return { placed, h: Math.max(y + (list.length ? 0 : 60), HEAD + 80) };
+    return { placed, h: Math.max(y + (list.length ? 0 : 60), HEAD2 + 80) };
   });
   const colH = Math.max(...colData.map((d) => d.h), 160);
   const cells = [];
@@ -3011,12 +3011,12 @@ var kanbanCells = /* @__PURE__ */ __name((doc, dy) => {
     const badge = c.limit != null ? `${n}/${c.limit}` : String(n);
     const head = `&lt;b style=&quot;font-size:15px&quot;&gt;${label(c.label)}&lt;/b&gt; &lt;span style=&quot;color:${ov ? danger : MUTED};font-size:12px;font-weight:700&quot;&gt;${badge}&lt;/span&gt;` + (ov ? `&lt;br&gt;&lt;b style=&quot;color:${danger};font-size:12px&quot;&gt;Limite de WIP excedido&lt;/b&gt;` : "");
     const colId = `col-${c.id}`;
-    cells.push(vertex(colId, head, `${TEXT}swimlane;startSize=${HEAD};rounded=1;arcSize=6;fillColor=${tc}33;swimlaneFillColor=${PANEL};strokeColor=${ov ? danger : LINE};strokeWidth=${ov ? 2 : 1.2};align=left;spacingLeft=14;verticalAlign=middle;fontStyle=0;container=1;collapsible=0;`, x, M4 + dy, COLW, colH));
+    cells.push(vertex(colId, head, `${TEXT}swimlane;startSize=${HEAD2};rounded=1;arcSize=6;fillColor=${tc}33;swimlaneFillColor=${PANEL};strokeColor=${ov ? danger : LINE};strokeWidth=${ov ? 2 : 1.2};align=left;spacingLeft=14;verticalAlign=middle;fontStyle=0;container=1;collapsible=0;`, x, M4 + dy, COLW, colH));
     for (const { k, h, y } of colData[i].placed) {
       const stroke = k.blocked ? danger : k.tone ? diagramToneColor(k.tone) : LINE;
       cells.push(vertex(`card-${k.id}`, cardValue2(k), `${TEXT}rounded=1;arcSize=6;fillColor=${BG};strokeColor=${stroke};strokeWidth=${k.blocked || k.tone ? 1.8 : 1.2};align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;fontSize=13;`, CPAD, y, cw, h, colId));
     }
-    if (!n) cells.push(vertex(`${colId}-empty`, "Sem cartões", `${TEXT}rounded=1;dashed=1;dashPattern=5 4;fillColor=none;strokeColor=${LINE};fontColor=${MUTED};fontStyle=2;fontSize=12;`, CPAD, HEAD + CPAD, cw, 48, colId));
+    if (!n) cells.push(vertex(`${colId}-empty`, "Sem cartões", `${TEXT}rounded=1;dashed=1;dashPattern=5 4;fillColor=none;strokeColor=${LINE};fontColor=${MUTED};fontStyle=2;fontSize=12;`, CPAD, HEAD2 + CPAD, cw, 48, colId));
   });
   return cells;
 }, "kanbanCells");
@@ -3060,10 +3060,10 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   y += headH + 14;
   const cards = cols.map((c) => {
     if (!c.p) return null;
-    const lines = wrapText(c.p.label, cw - 24, 13);
+    const lines2 = wrapText(c.p.label, cw - 24, 13);
     const actor = c.p.actor ? personas[pIdx.get(c.p.actor) ?? -1]?.label || c.p.actor : null;
     const actorLines = actor ? wrapText(actor, cw - 38, 11.5) : [];
-    return { lines, actor, actorLines, pi: c.p.actor != null ? pIdx.get(c.p.actor) : void 0 };
+    return { lines: lines2, actor, actorLines, pi: c.p.actor != null ? pIdx.get(c.p.actor) : void 0 };
   });
   const cardH2 = Math.max(56, ...cards.map((c) => c ? 20 + c.lines.length * 16 + (c.actor ? 6 + c.actorLines.length * 14 : 0) + 6 : 0));
   const cardY = y;
@@ -3143,15 +3143,15 @@ function nodeGeom(s) {
   if (type === "start" || type === "end") return { type, hw: R, hh: R };
   if (type === "decision") {
     const words = String(s.label || "").split(/\s+/);
-    const lines2 = wrapText(s.label, Math.max(DW * 0.56, ...words.map((w2) => textW(w2, DS))), DS);
-    const lw = Math.max(...lines2.map((l) => textW(l, DS))) + 16;
+    const lines3 = wrapText(s.label, Math.max(DW * 0.56, ...words.map((w2) => textW(w2, DS))), DS);
+    const lw = Math.max(...lines3.map((l) => textW(l, DS))) + 16;
     const w = Math.min(CW - 14, Math.max(DW, lw / 0.62));
-    const dy = (lines2.length - 1) / 2 * SLH2 + 9;
+    const dy = (lines3.length - 1) / 2 * SLH2 + 9;
     const hh = Math.min(SH / 2 - 6, Math.max(44, dy / Math.max(0.2, 1 - lw / w)));
     return { type, hw: w / 2, hh };
   }
-  const lines = wrapText(s.label, NW - 22, FS);
-  return { type, hw: NW / 2, hh: Math.max(25, (lines.length * FLH + 20) / 2) };
+  const lines2 = wrapText(s.label, NW - 22, FS);
+  return { type, hw: NW / 2, hh: Math.max(25, (lines2.length * FLH + 20) / 2) };
 }
 __name(nodeGeom, "nodeGeom");
 function layout2(doc) {
@@ -3293,6 +3293,137 @@ var swimlaneCells = /* @__PURE__ */ __name((doc, dy) => {
   return cells;
 }, "swimlaneCells");
 
+// server/domain/typed/drawio-er.ts
+var HEAD = 38;
+var ROW = 26;
+var ROWN = 40;
+var PADX = 12;
+var BADGE = 26;
+var monoW = /* @__PURE__ */ __name((s, size) => String(s || "").length * size * 0.62, "monoW");
+function measure(e) {
+  const cols = e.columns || [];
+  const both = cols.some((c) => c.pk && c.fk);
+  const anyBadge = cols.some((c) => c.pk || c.fk);
+  const badgeW = anyBadge ? (both ? BADGE * 2 + 4 : BADGE) + 8 : 0;
+  const nameW = Math.max(0, ...cols.map((c) => Math.max(textW(c.name, 13) * (c.pk ? 1.08 : 1), c.note ? textW(c.note, 11) : 0)));
+  const typeW = Math.max(0, ...cols.map((c) => monoW((c.type || "") + (c.nullable ? "?" : ""), 12)));
+  const w = Math.ceil(Math.max(180, PADX * 2 + badgeW + nameW + 20 + typeW, monoW(e.label, 15) + PADX * 2 + 8));
+  const rows = cols.map((c) => c.note ? ROWN : ROW);
+  const h = HEAD + (rows.length ? rows.reduce((a, b) => a + b, 0) : 22) + 6;
+  return { w, h, rows, badgeW, typeW };
+}
+__name(measure, "measure");
+var ER_ARROW = { "1": "ERmandOne", "0..1": "ERzeroToOne", "1..*": "ERoneToMany", "0..*": "ERzeroToMany" };
+var CELL = "shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontFamily=Helvetica;";
+var erCells = /* @__PURE__ */ __name((doc, dy) => {
+  const ents = doc.entities || [];
+  const ids = new Set(ents.map((e) => e.id));
+  const rels = (doc.relations || []).filter((r2) => ids.has(r2.from) && ids.has(r2.to));
+  const LR = (doc.direction || "LR") !== "TB";
+  const loopExtra = /* @__PURE__ */ new Map();
+  rels.forEach((r2) => {
+    if (r2.from === r2.to) loopExtra.set(r2.from, Math.max(loopExtra.get(r2.from) || 0, 54 + (r2.label ? textW(r2.label, 12) + 8 : 0)));
+  });
+  const m = new Map(ents.map((e) => [e.id, measure(e)]));
+  const g = dagreLayeredEngine.layout({
+    options: { rankdir: LR ? "LR" : "TB", nodesep: LR ? 46 : 60, ranksep: LR ? 120 : 90, edgesep: 24, marginx: 24, marginy: 24 },
+    multigraph: true,
+    nodes: ents.map((e) => ({ id: e.id, width: m.get(e.id).w + (loopExtra.get(e.id) || 0), height: m.get(e.id).h })),
+    edges: rels.flatMap((r2, i) => r2.from === r2.to ? [] : [{ source: r2.from, target: r2.to, name: `e${i}`, label: r2.label ? { width: textW(r2.label, 12) + 14, height: 20, labelpos: "c" } : {} }])
+  });
+  const cells = [];
+  for (const e of ents) {
+    const nd = g.nodes[e.id], mm = m.get(e.id);
+    const c = diagramToneColor(e.tone, diagramToneColor("info"));
+    const tid = `entity-${e.id}`;
+    cells.push(vertex(tid, label(e.label), `shape=table;startSize=${HEAD};container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fillColor=${c}29;swimlaneFillColor=${BG};strokeColor=${c};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
+    const kw = Math.max(32, mm.badgeW), tw = mm.typeW + 20, nw = mm.w - kw - tw;
+    let y = HEAD;
+    (e.columns || []).forEach((col, k) => {
+      const h = mm.rows[k], rid = `${tid}-col-${k}`;
+      cells.push(vertex(rid, "", "shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;html=1;", 0, y, mm.w, h, tid));
+      const key = [col.pk ? "PK" : "", col.fk ? "FK" : ""].filter(Boolean).join(" ");
+      cells.push(vertex(`${rid}-key`, key, `${CELL}fontStyle=1;fontSize=11;fontColor=${c};`, 0, 0, kw, h, rid));
+      const name = (col.pk ? `&lt;b&gt;&lt;u&gt;${label(col.name)}&lt;/u&gt;&lt;/b&gt;` : label(col.name)) + (col.note ? `&lt;br&gt;&lt;span style=&quot;font-size:11px;color:${MUTED}&quot;&gt;${label(col.note)}&lt;/span&gt;` : "");
+      cells.push(vertex(`${rid}-name`, name, `${CELL}align=left;spacingLeft=4;fontSize=13;`, kw, 0, nw, h, rid));
+      cells.push(vertex(`${rid}-type`, label((col.type || "") + (col.nullable ? "?" : "")), `${CELL}align=right;spacingRight=${PADX};fontSize=12;fontFamily=Courier New;fontColor=${MUTED};`, kw + nw, 0, tw, h, rid));
+      y += h;
+    });
+  }
+  rels.forEach((r2, i) => {
+    cells.push(edge(`rel-${i}`, label(r2.label ?? ""), `edgeStyle=entityRelationEdgeStyle;html=1;fontSize=12;fontColor=${MUTED};labelBackgroundColor=${BG};strokeColor=${MUTED};strokeWidth=1.6;startArrow=${ER_ARROW[r2.fromCard] ?? "none"};endArrow=${ER_ARROW[r2.toCard] ?? "none"};startFill=0;endFill=0;startSize=10;endSize=10;`, { source: `entity-${r2.from}`, target: `entity-${r2.to}` }));
+  });
+  return cells;
+}, "erCells");
+
+// server/domain/typed/drawio-class.ts
+var MEM = 19;
+var PADX2 = 12;
+var monoW2 = /* @__PURE__ */ __name((s, size) => String(s || "").length * size * 0.62, "monoW");
+var STEREO_TONE = { interface: "info", abstract: "purple", enum: "success", service: "teal" };
+function measure2(c) {
+  const at = c.attributes || [], me = c.methods || [];
+  const nameH = c.stereotype ? 50 : 36;
+  const atH = at.length ? at.length * MEM + 10 : 12;
+  const meH = me.length ? me.length * MEM + 10 : 12;
+  const w = Math.ceil(Math.max(170, monoW2(c.name, 15) + PADX2 * 2 + 6, c.stereotype ? textW(`«${c.stereotype}»`, 12) + PADX2 * 2 : 0, ...[...at, ...me].map((s) => monoW2(s, 12) + PADX2 * 2)));
+  return { w, h: nameH + atH + meH, nameH, atH, meH };
+}
+__name(measure2, "measure");
+var REL_STYLE = {
+  inheritance: "endArrow=block;endFill=0;endSize=14;",
+  realization: "endArrow=block;endFill=0;endSize=14;dashed=1;",
+  association: "endArrow=open;endFill=0;endSize=12;",
+  dependency: "endArrow=open;endFill=0;endSize=12;dashed=1;",
+  aggregation: "startArrow=diamondThin;startFill=0;startSize=16;endArrow=none;",
+  composition: "startArrow=diamondThin;startFill=1;startSize=16;endArrow=none;"
+};
+var lines = /* @__PURE__ */ __name((list) => list.map((s) => htmlValue(s)).join("&lt;br&gt;"), "lines");
+var classCells = /* @__PURE__ */ __name((doc, dy) => {
+  const cls = doc.classes || [];
+  const ids = new Set(cls.map((c) => c.id));
+  const rels = (doc.relations || []).filter((r2) => ids.has(r2.from) && ids.has(r2.to));
+  const upward = /* @__PURE__ */ __name((t) => t === "inheritance" || t === "realization", "upward");
+  const loopExtra = /* @__PURE__ */ new Map();
+  rels.forEach((r2) => {
+    if (r2.from === r2.to) loopExtra.set(r2.from, Math.max(loopExtra.get(r2.from) || 0, 70 + Math.max(r2.label ? textW(r2.label, 12) : 0, textW(r2.toMult, 12), textW(r2.fromMult, 12))));
+  });
+  const m = new Map(cls.map((c) => [c.id, measure2(c)]));
+  const g = dagreLayeredEngine.layout({
+    options: { rankdir: "TB", nodesep: 56, ranksep: 80, edgesep: 24, marginx: 24, marginy: 24 },
+    multigraph: true,
+    nodes: cls.map((c) => ({ id: c.id, width: m.get(c.id).w + (loopExtra.get(c.id) || 0), height: m.get(c.id).h })),
+    edges: rels.flatMap((r2, i) => {
+      if (r2.from === r2.to) return [];
+      const [v, w] = upward(r2.type) ? [r2.to, r2.from] : [r2.from, r2.to];
+      return [{ source: v, target: w, name: `e${i}`, label: r2.label ? { width: textW(r2.label, 12) + 14, height: 20, labelpos: "c" } : {} }];
+    })
+  });
+  const cells = [];
+  for (const c of cls) {
+    const nd = g.nodes[c.id], mm = m.get(c.id);
+    const tone2 = c.stereotype ? diagramToneColor(STEREO_TONE[c.stereotype.toLowerCase()] ?? "neutral") : diagramToneColor("neutral");
+    const cid = `class-${c.id}`;
+    const head = (c.stereotype ? `&lt;span style=&quot;font-size:12px;font-weight:normal&quot;&gt;${htmlValue(`«${c.stereotype}»`)}&lt;/span&gt;&lt;br&gt;` : "") + label(c.name);
+    cells.push(vertex(cid, head, `swimlane;childLayout=stackLayout;horizontal=1;startSize=${mm.nameH};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontStyle=${c.stereotype === "abstract" ? 3 : 1};fillColor=${tone2}29;swimlaneFillColor=${BG};strokeColor=${tone2};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
+    const member = `${TEXT}text;align=left;verticalAlign=top;spacingLeft=${PADX2 - 4};spacingTop=2;fontFamily=Courier New;fontSize=12;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;`;
+    cells.push(vertex(`${cid}-attributes`, lines(c.attributes || []), member, 0, mm.nameH, mm.w, mm.atH - 1, cid));
+    cells.push(vertex(`${cid}-divider`, "", `line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=${LINE};`, 0, mm.nameH + mm.atH - 1, mm.w, 2, cid));
+    cells.push(vertex(`${cid}-methods`, lines(c.methods || []), member, 0, mm.nameH + mm.atH + 1, mm.w, mm.meH - 1, cid));
+  }
+  rels.forEach((r2, i) => {
+    const id = `rel-${i}`;
+    cells.push(edge(id, label(r2.label ?? ""), `html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;fontSize=12;fontColor=${MUTED};labelBackgroundColor=${BG};strokeColor=${MUTED};strokeWidth=1.6;${REL_STYLE[r2.type] ?? "endArrow=none;"}`, { source: `class-${r2.from}`, target: `class-${r2.to}` }));
+    for (const [mult, x, end] of [[r2.fromMult, -1, "from"], [r2.toMult, 1, "to"]]) {
+      if (!mult) continue;
+      cells.push(`        <mxCell id="${id}-${end}" value="${htmlValue(mult)}" style="edgeLabel;resizable=0;html=1;align=${x < 0 ? "left" : "right"};verticalAlign=bottom;fontSize=12;fontStyle=1;fontColor=${MUTED};labelBackgroundColor=none;" vertex="1" connectable="0" parent="${id}">
+          <mxGeometry x="${x}" relative="1" as="geometry"><mxPoint x="${x < 0 ? 8 : -8}" y="-4" as="offset" /></mxGeometry>
+        </mxCell>`);
+    }
+  });
+  return cells;
+}, "classCells");
+
 // server/domain/typed/drawio-typed.ts
 var GENERATORS = {
   tree: treeCells,
@@ -3301,7 +3432,9 @@ var GENERATORS = {
   timeline: timelineCells,
   kanban: kanbanCells,
   journey: journeyCells,
-  swimlane: swimlaneCells
+  swimlane: swimlaneCells,
+  er: erCells,
+  class: classCells
 };
 var DRAWIO_TYPED_KINDS = Object.keys(GENERATORS);
 function generateTypedDrawio(doc) {

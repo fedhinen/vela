@@ -54,6 +54,17 @@ const EXPECT: Record<string, (d: Doc) => [RegExp, number][]> = {
       [/^flow-/, (d.flows || []).filter((f: Doc) => ids.has(f.from) && ids.has(f.to) && f.from !== f.to).length],
     ];
   },
+  er: d => [
+    [/^entity-(?!.*-col-)/, d.entities.length],
+    [/-col-\d+$/, d.entities.reduce((a: number, e: Doc) => a + e.columns.length, 0)],
+    [/^rel-/, (d.relations || []).length],
+  ],
+  class: d => [
+    [/^class-(?!.*-(attributes|divider|methods)$)/, d.classes.length],
+    [/-attributes$/, d.classes.length],
+    [/-methods$/, d.classes.length],
+    [/^rel-\d+$/, (d.relations || []).length],
+  ],
 };
 // A document each spec must reject.
 const INVALID: Record<string, Doc> = {
@@ -64,6 +75,8 @@ const INVALID: Record<string, Doc> = {
   kanban: { kind: 'kanban', columns: [{ id: 'a', label: 'A' }], cards: [{ id: 'c', column: 'ghost', title: 'C' }] },
   journey: { kind: 'journey', stages: [], steps: [] },
   swimlane: { kind: 'swimlane', lanes: [{ id: 'l', label: 'L' }], steps: [{ id: 's', lane: 'nope', label: 'S', col: 1 }] },
+  er: { kind: 'er', entities: [{ id: 'a', label: 'A', columns: [] }], relations: [{ from: 'a', to: 'b', fromCard: '1', toCard: '9' }] },
+  class: { kind: 'class', classes: [{ id: 'a', name: 'A' }], relations: [{ from: 'a', to: 'a', type: 'friendship' }] },
 };
 
 const docsOf = (kind: string): Doc[] => {

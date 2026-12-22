@@ -20,7 +20,9 @@
             "timeline",
             "kanban",
             "journey",
-            "swimlane"
+            "swimlane",
+            "er",
+            "class"
           ],
           "description": "Diagram kind."
         },

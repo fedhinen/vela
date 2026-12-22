@@ -13,6 +13,8 @@ import { timelineCells } from "./drawio-timeline.ts";
 import { kanbanCells } from "./drawio-kanban.ts";
 import { journeyCells } from "./drawio-journey.ts";
 import { swimlaneCells } from "./drawio-swimlane.ts";
+import { erCells } from "./drawio-er.ts";
+import { classCells } from "./drawio-class.ts";
 
 type Generators = { [K in keyof TypedDocByKind]?: TypedCells<TypedDocByKind[K]> };
 const GENERATORS: Generators = {
@@ -23,6 +25,8 @@ const GENERATORS: Generators = {
   kanban: kanbanCells,
   journey: journeyCells,
   swimlane: swimlaneCells,
+  er: erCells,
+  class: classCells,
 };
 
 /** The typed kinds that render to .drawio. */
