@@ -134,7 +134,7 @@ paths:
     post:
       operationId: "list_service_configs"
       summary: "List a service's IaC config fields (CDK/TF properties) — useful when authoring a node's config.iac."
-      description: "List a service's IaC config fields (CDK/TF properties) — useful when authoring a node's config.iac. For pricing, hand the diagram off (export_diagram_json) to a pricing app such as aws-cost-app-mcp."
+      description: "List a service's IaC config fields (CDK/TF properties) — useful when authoring a node's config.iac. For pricing, hand the diagram's sidecar .json to a pricing app such as aws-cost-app-mcp."
       x-transport:
         - "mcp"
       requestBody:
@@ -143,46 +143,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ListServiceConfigsInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
-  /tools/export_diagram_json:
-    post:
-      operationId: "export_diagram_json"
-      summary: "Extract the diagram's elements as neutral JSON from a generated .html: { title, subtitle, region, direction, services[], connections[], groups[] }."
-      description: "Extract the diagram's elements as neutral JSON from a generated .html: { title, subtitle, region, direction, services[], connections[], groups[] }. This is the machine-readable handoff any downstream app consumes (e.g. aws-cost-app-mcp to price it, an inventory or docs generator). Each service carries its display name, role, category, and any authored config (iac/pricing metadata). No pricing or IaC is performed here — this server only draws the diagram and hands off its structure."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ExportDiagramJsonInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
-  /tools/export_iac_json:
-    post:
-      operationId: "export_iac_json"
-      summary: "Extract an Infrastructure-as-Code handoff payload from a generated diagram's services and connections, for the official AWS IaC MCP (awslabs.aws-iac-mcp-server)."
-      description: "Extract an Infrastructure-as-Code handoff payload from a generated diagram's services and connections, for the official AWS IaC MCP (awslabs.aws-iac-mcp-server). This server does NOT generate IaC itself; it returns the architecture (resources + dependencies + any per-node config.iac) plus an instruction telling the agent to use the AWS IaC MCP's cdk_best_practices / search_cdk_samples_and_constructs and validate before deploy."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ExportIacJsonInput"
       responses:
         "200":
           description: "MCP tool result: text content (and isError on failure)."
@@ -1078,10 +1038,6 @@ components:
       $ref: "./tools/export_diagram.input.schema.json"
     ListServiceConfigsInput:
       $ref: "./tools/list_service_configs.input.schema.json"
-    ExportDiagramJsonInput:
-      $ref: "./tools/export_diagram_json.input.schema.json"
-    ExportIacJsonInput:
-      $ref: "./tools/export_iac_json.input.schema.json"
     ListShapesInput:
       $ref: "./tools/list_shapes.input.schema.json"
     ResolveIconInput:

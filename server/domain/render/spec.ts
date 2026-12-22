@@ -27,7 +27,7 @@ export interface FilePayload {
   text: string;
 }
 
-/** The neutral element JSON (sidecar `.json`, export_diagram_json). */
+/** The neutral element JSON (sidecar `.json`). */
 export interface DiagramElements {
   title: unknown;
   subtitle?: unknown;
@@ -51,7 +51,7 @@ export interface ElementConnection { id?: unknown; source?: unknown; target?: un
 
 // Neutral element JSON — the machine-readable diagram contract that downstream
 // apps consume (cost estimation, inventory, docs). Built from the same arch-data
-// the HTML embeds, so the sidecar `.json` and export_diagram_json agree. Language
+// the HTML embeds, so the sidecar `.json` agrees with it. Language
 // maps (e.g. { en, pt }) are preserved as-is; consumers pick their locale.
 export function diagramElementsJson(data: ElementsSource, region = "us-east-1"): DiagramElements {
   return {

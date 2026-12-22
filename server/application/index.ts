@@ -9,7 +9,6 @@ import { createPlayers } from "#application/use-cases/players.ts";
 import { createBuilders } from "#application/use-cases/builders.ts";
 import { createExport } from "#application/use-cases/export.ts";
 import { createIcons } from "#application/use-cases/icons.ts";
-import { createHandoff } from "#application/use-cases/handoff.ts";
 import { createCatalog } from "#application/use-cases/catalog.ts";
 
 export type { AppDeps } from "#application/use-cases/deps.ts";
@@ -25,7 +24,6 @@ export function createApplication(deps: AppDeps) {
     builders: createBuilders(deps, rendering, players),
     export: createExport(deps),
     icons: createIcons(deps),
-    handoff: createHandoff(deps),
     catalog: createCatalog(),
   };
 }
