@@ -25,7 +25,7 @@ let tmp: string;
 beforeAll(async () => {
   tmp = mkdtempSync(join(tmpdir(), 'contracts-'));
   client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'mcp-server.js')], stderr: 'ignore' }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'dist', 'mcp-server.js')], stderr: 'ignore' }));
 });
 afterAll(async () => { await client.close(); rmSync(tmp, { recursive: true, force: true }); });
 

@@ -1,18 +1,15 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// The published package: the committed bundle is self-contained, and the
-// .drawio generators take their geometry from the core layouts.
+// The published package: the bundle is self-contained, and the .drawio
+// generators take their geometry from the domain layouts.
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'fs';
-import { join, relative, resolve, dirname } from 'path';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { layoutSequence } from '#domain/layout/sequence.ts';
 import { layoutFlow } from '#domain/layout/flow.ts';
 
-/** Escape every RegExp metacharacter (backslash included). */
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-describe('the drawio generators take layout from the core', () => {
+describe('the drawio generators take layout from the domain', () => {
   const flow = { type: 'workflow', title: 'T', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'e', from: 'a', to: 'b', label: '[ok]' }] };
   it('the sequence layout places messages and activations', () => {
     const L = layoutSequence({ participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] }, {});
@@ -26,44 +23,28 @@ describe('the drawio generators take layout from the core', () => {
   });
 });
 
-// The published MCP (npx, release tarball, git install) has no build step:
-// the entry is the committed esbuild bundle (dist/server/), which carries the
-// core inside it. Every runtime file must be in package.json `files` and
-// import only node built-ins, runtime dependencies or other shipped bundle
-// files.
+// The published MCP is one esbuild bundle (dist/mcp-server.js, built by
+// `npm install` / pretest). It must be shipped by package.json `files` and
+// import only node built-ins or runtime dependencies.
 describe('the published MCP is self-contained', () => {
   const root = join(__dirname, '..');
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'));
-  const files: string[] = pkg.files;
-  const shipped = (p: string) => files.some(g => g.endsWith('/') ? p.startsWith(g)
-    : g.includes('*') ? new RegExp('^' + g.split('*').map(escapeRegExp).join('[^/]+') + '$').test(p) : p === g || p.startsWith(g + '/'));
-  const walk = (d: string): string[] => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
-  const bundle = walk('dist/server').filter(f => f.endsWith('.js'));
+  const bundle = ['dist/mcp-server.js'];
   // import … from 'x' · export … from 'x' · import 'x' · import('x') — statements only (the bundle's strings hold code samples).
   const SPEC = /(?:^|\n)\s*(?:import|export)\s(?:[^'";]*?\sfrom\s*)?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g;
   const BUILTINS = ['fs', 'path', 'url', 'os', 'child_process', 'crypto', 'zlib', 'util', 'module', 'http'];
 
-  it('the entry points are the shim and the bundle, and package.json points at them', () => {
-    expect(readFileSync(join(root, 'mcp-server.js'), 'utf-8')).toBe('#!/usr/bin/env node\nimport "./dist/server/mcp-server.js";\n');
-    expect(pkg.bin['vela-diagram-mcp']).toBe('mcp-server.js');
-    expect(bundle).toEqual(expect.arrayContaining(['dist/server/mcp-server.js']));
-    expect(readFileSync(join(root, 'dist/server/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
-  });
-  it('every runtime file is shipped (and the old lib/ is gone)', () => {
-    const runtime = ['mcp-server.js', ...bundle];
-    expect(runtime.filter(f => !shipped(f))).toEqual([]);
-    expect(files.some(f => f.startsWith('lib') || f.startsWith('src/'))).toBe(false);
+  it('bin and the plugin point at the bundle, which is shipped and starts with a shebang', () => {
+    expect(pkg.bin['vela-diagram-mcp']).toBe('dist/mcp-server.js');
+    expect(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf-8')).mcpServers['vela-diagram'].args).toEqual(['${CLAUDE_PLUGIN_ROOT}/dist/mcp-server.js']);
+    expect(pkg.files).toContain('dist/');
+    expect(pkg.files.some((f: string) => f.startsWith('src'))).toBe(false);
+    expect(readFileSync(join(root, 'dist/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
   });
   it('the bundle never imports a source file by alias or path', () => {
-    for (const f of bundle) {
-      for (const m of readFileSync(join(root, f), 'utf-8').matchAll(SPEC)) {
-        const spec = m[1] ?? m[2];
-        expect(spec.startsWith('#'), `${f}: ${spec}`).toBe(false);
-        if (spec.startsWith('.')) {
-          const target = relative(root, resolve(dirname(join(root, f)), spec));
-          expect(target.startsWith('dist/server/') && bundle.includes(target), `${f}: ${spec}`).toBe(true);
-        }
-      }
+    for (const f of bundle) for (const m of readFileSync(join(root, f), 'utf-8').matchAll(SPEC)) {
+      const spec = m[1] ?? m[2];
+      expect(spec.startsWith('#') || spec.startsWith('.'), `${f}: ${spec}`).toBe(false);
     }
   });
   it('every bare package the bundle imports is a runtime dependency (or a node built-in)', () => {

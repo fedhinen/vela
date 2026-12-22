@@ -17,3 +17,6 @@ TODO.md
 
 # CodeGraph index
 .codegraph/
+
+# Build output (npm run build; also on npm install)
+dist/

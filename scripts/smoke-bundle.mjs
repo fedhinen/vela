@@ -2,9 +2,8 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// Smoke test of the COMMITTED bundle with runtime dependencies only — what a
-// user gets from `npx github:fedhinen/vela`
-// on any supported Node (package.json engines). Starts the stdio server, lists
+// Smoke test of the built bundle (dist/) with runtime dependencies only — what
+// a user gets from `npx github:fedhinen/vela` on any supported Node (package.json engines). Starts the stdio server, lists
 // the tools and renders one architecture and one sequence diagram (.drawio). Exits non-zero on any failure.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -14,12 +13,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const EXPECTED_TOOLS = 36;
+const EXPECTED_TOOLS = 37;
 const out = mkdtempSync(join(tmpdir(), "diagram-smoke-"));
 const fail = (msg) => { console.error(`smoke: ${msg}`); process.exitCode = 1; };
 
 const client = new Client({ name: "smoke", version: "1" });
-await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, "mcp-server.js")], stderr: "inherit" }));
+await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, "dist", "mcp-server.js")], stderr: "inherit" }));
 try {
   const { tools } = await client.listTools();
   if (tools.length !== EXPECTED_TOOLS) fail(`expected ${EXPECTED_TOOLS} tools, got ${tools.length}`);

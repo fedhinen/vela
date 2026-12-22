@@ -1,6 +1,6 @@
 {
   // The MCP server (src/**). Type-checked here in strict mode; bundled by
-  // scripts/build-server.mjs (esbuild) into dist/server/.
+  // scripts/build.mjs (esbuild) into dist/mcp-server.js.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
