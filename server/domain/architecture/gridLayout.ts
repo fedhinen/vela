@@ -17,8 +17,8 @@ export interface GridResult {
 }
 
 export const ICON = 48;
-const CELL_W = 150, CELL_H = 110;        // icon + room for a two-line name below
-const PAD = 30, PAD_TOP = 56, GAP = 30;  // container padding, header band, gap between packed items
+export const CELL_W = 150, CELL_H = 110;        // icon + room for a two-line name below
+export const PAD = 30, PAD_TOP = 56, GAP = 30;  // container padding, header band, gap between packed items
 const LANDSCAPE = 1.6;                   // target width ≈ √(area × 1.6) → wider than tall
 
 interface Item { w: number; h: number; place(x: number, y: number): void; /** Service and group ids inside. */ ids: Set<string> }

@@ -2206,6 +2206,10 @@ async function computeLayout(spec10) {
     const g = gridLayout(services.map((s2) => s2.id), groupsForLayout, membership, lines2);
     for (const [id, p] of g.services) svcPos.set(id, p);
     for (const [id, b2] of g.groups) groupBox.set(id, b2);
+    for (const c of lines2) {
+      const pts = gutterRoute(c.source, c.target, svcPos, groupBox);
+      if (pts) paths[c.id] = pts.map((p) => ({ x: p.x + OFFSET_X, y: p.y + OFFSET_Y }));
+    }
   } else {
     const serviceNodes = services.map((s2) => ({ id: s2.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
     const edges = connections.filter((c) => ids.has(c.source) && ids.has(c.target)).map((c) => ({ id: c.id, source: c.source, target: c.target }));
@@ -2226,9 +2230,17 @@ async function computeLayout(spec10) {
     const p = svcPos.get(s2.id) || { x: 0, y: 0 };
     return { ...s2, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s2.id] && groupBox.has(membership[s2.id]) ? membership[s2.id] : void 0 };
   });
-  return { services: positioned, connections: lines2.map((c) => paths[c.id]?.length ? { ...c, points: paths[c.id] } : c), groups };
+  return { services: positioned, connections: lines2.map((c) => paths[c.id]?.length ? { ...c, points: paths[c.id], ...layout3 === "grid" ? { exitX: 0.5, exitY: 1, entryX: 0.5, entryY: 0 } : {} } : c), groups };
 }
 __name(computeLayout, "computeLayout");
+function gutterRoute(source, target, svc, box) {
+  const s2 = svc.get(source), t = svc.get(target), sb = box.get(source), tb = box.get(target);
+  const from = s2 ? { x: s2.x + ICON / 2, below: s2.y + CELL_H - 15 } : sb ? { x: sb.x + sb.w / 2, below: sb.y + sb.h + GAP / 2 } : void 0;
+  const to = t ? { x: t.x + ICON / 2, left: t.x - (CELL_W - ICON) / 2, above: t.y - 15 } : tb ? { x: tb.x + tb.w / 2, left: tb.x - GAP / 2, above: tb.y - GAP / 2 } : void 0;
+  if (!from || !to) return void 0;
+  return [{ x: from.x, y: from.below }, { x: to.left, y: from.below }, { x: to.left, y: to.above }, { x: to.x, y: to.above }].map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+}
+__name(gutterRoute, "gutterRoute");
 var FAN_OUT = 8;
 function groupFanOuts(connections, services, membership) {
   const shape = new Map(services.map((s2) => [s2.id, s2.shape]));

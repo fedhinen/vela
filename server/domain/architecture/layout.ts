@@ -10,7 +10,7 @@ import { DEFAULT_GEOMETRY } from "#core/index.ts";
 import { elkLayout as coreElkLayout } from "#core/layout-engine.ts";
 import type { Membership, ResolvedGroup } from "#core/index.ts";
 import type { DrawioConnection, DrawioGroup, DrawioPoint, DrawioService } from "./drawio-xml.ts";
-import { gridLayout, ICON } from "./gridLayout.ts";
+import { gridLayout, ICON, CELL_W, CELL_H, GAP } from "./gridLayout.ts";
 
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -107,6 +107,10 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     const g = gridLayout(services.map(s => s.id), groupsForLayout, membership, lines);
     for (const [id, p] of g.services) svcPos.set(id, p);
     for (const [id, b] of g.groups) groupBox.set(id, b);
+    for (const c of lines) {
+      const pts = gutterRoute(c.source, c.target, svcPos, groupBox);
+      if (pts) paths[c.id] = pts.map(p => ({ x: p.x + OFFSET_X, y: p.y + OFFSET_Y }));
+    }
   } else {
     const serviceNodes: ElkNodeIn[] = services.map(s => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
     const edges = connections
@@ -131,7 +135,21 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     const p = svcPos.get(s.id) || { x: 0, y: 0 };
     return { ...s, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s.id] && groupBox.has(membership[s.id]!) ? membership[s.id] : undefined };
   });
-  return { services: positioned, connections: lines.map(c => (paths[c.id]?.length ? { ...c, points: paths[c.id] } : c)), groups };
+  return { services: positioned, connections: lines.map(c => (paths[c.id]?.length ? { ...c, points: paths[c.id], ...(layout === "grid" ? { exitX: 0.5, exitY: 1, entryX: 0.5, entryY: 0 } : {}) } : c)), groups };
+}
+
+/**
+ * Grid route kept off the icons: out of the source's bottom into the gap
+ * below its row, along that gap to the gap left of the target's column (or
+ * of its container), up or down that gap to the gap above the target, then in
+ * from the top. Ends that are containers use the gaps around the container.
+ */
+function gutterRoute(source: string, target: string, svc: ReadonlyMap<string, DrawioPoint>, box: ReadonlyMap<string, Box>): DrawioPoint[] | undefined {
+  const s = svc.get(source), t = svc.get(target), sb = box.get(source), tb = box.get(target);
+  const from = s ? { x: s.x + ICON / 2, below: s.y + CELL_H - 15 } : sb ? { x: sb.x + sb.w / 2, below: sb.y + sb.h + GAP / 2 } : undefined;
+  const to = t ? { x: t.x + ICON / 2, left: t.x - (CELL_W - ICON) / 2, above: t.y - 15 } : tb ? { x: tb.x + tb.w / 2, left: tb.x - GAP / 2, above: tb.y - GAP / 2 } : undefined;
+  if (!from || !to) return undefined;
+  return [{ x: from.x, y: from.below }, { x: to.left, y: from.below }, { x: to.left, y: to.above }, { x: to.x, y: to.above }].map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
 }
 
 /** At or above this many lines from one end to resources of a single container, draw one line to the container. */

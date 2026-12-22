@@ -10,7 +10,7 @@ import { parseInventoryFile } from '#domain/inventory/parsers/index.ts';
 import { parseHclBlocks } from '#domain/inventory/parsers/hcl.ts';
 import { buildInventory } from '#domain/inventory/build.ts';
 import type { Inventory } from '#domain/inventory/build.ts';
-import { groupFanOuts, FAN_OUT } from '#domain/architecture/layout.ts';
+import { groupFanOuts, FAN_OUT, computeLayout } from '#domain/architecture/layout.ts';
 import { gridLayout } from '#domain/architecture/gridLayout.ts';
 import { generateDrawio } from '#domain/architecture/drawio-xml.ts';
 import { drawioCells } from './support/xml';
@@ -115,6 +115,19 @@ describe('grid lines', () => {
     expect(cells.some(c => c.attrs.id === 'type-legend-text-network')).toBe(false);
     const plain = drawioCells(generateDrawio('T', '', svcs, [], groups, {}));
     expect(plain.some(c => c.attrs.id === 'type-legend')).toBe(false);
+  });
+
+  it('routes grid lines through the gaps, never across an icon', async () => {
+    const svcs = Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, service: `s${i}`, shape: 'lambda', parentId: 'g' }));
+    const r = await computeLayout({ services: svcs, connections: [{ id: 'e', source: 's0', target: 's8' }], groups: [{ id: 'g', label: 'G', variant: 'group' }], layout: 'grid' } as any);
+    const e = r.connections.find(c => c.id === 'e')!;
+    expect(e.points!.length).toBeGreaterThan(1);
+    const pts = e.points!;
+    for (let i = 1; i < pts.length; i++) for (const s of r.services) {
+      const [a, b] = [pts[i - 1], pts[i]];
+      const hit = Math.max(a.x, b.x) >= s.x && Math.min(a.x, b.x) <= s.x + 48 && Math.max(a.y, b.y) >= s.y && Math.min(a.y, b.y) <= s.y + 48;
+      expect(hit, `segment ${i} crosses ${s.id}`).toBe(false);
+    }
   });
 
   it('places connected containers next to each other', () => {
