@@ -1,7 +1,9 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // Workflow / dataflow / lifecycle → .drawio. Positions come from the shared
-// layered layout (layoutFlow, centres); draw.io routes the edges itself.
+// layered layout (layoutFlow, centres); draw.io routes the edges itself, except
+// back edges (right side) and edges that skip layers (left side), which get
+// waypoints outside the nodes they would otherwise run through.
 import { layoutFlow } from "@aws-sample-live-diagram/core";
 import type { FlowInput, FlowNodeKind, FlowType } from "#domain/schemas/flow.ts";
 import { drawioFile, drawioModel, edge, label, titleCell, TITLE_H, vertex } from "#domain/shared/drawio.ts";
@@ -41,11 +43,28 @@ export function generateFlowDrawio(input: FlowDrawioInput): string {
     cells.push(vertex(nodeId(n.id), label(n.label, n.sub), style, L.X[n.id] - m.w / 2, L.Y[n.id] - m.h / 2 + TITLE_H, m.w, m.h));
   }
   const ids = new Set(nodes.map(n => n.id));
+  const isBack = new Map(L.edges.map(g => [g.edge, g.isBack]));
+  const TB = L.dir === "TB";
+  const lanes = { right: 0, left: 0 };
   input.edges.forEach((e, i) => {
     if (!ids.has(e.from) || !ids.has(e.to)) return;
     const dashed = e.dashed || e.kind === "back";
-    const style = EDGE + (dashed ? "dashed=1;" : "") + (e.kind === "async" ? "endArrow=open;endFill=0;" : "endArrow=block;endFill=1;");
-    cells.push(edge(`e-${e.id ?? i}`, label(e.label ?? ""), style, { source: nodeId(e.from), target: nodeId(e.to) }));
+    let style = EDGE + (dashed ? "dashed=1;" : "") + (e.kind === "async" ? "endArrow=open;endFill=0;" : "endArrow=block;endFill=1;");
+    const ends: Parameters<typeof edge>[3] = { source: nodeId(e.from), target: nodeId(e.to) };
+    const lo = Math.min(L.layer[e.from], L.layer[e.to]), hi = Math.max(L.layer[e.from], L.layer[e.to]);
+    const side = e.from === e.to ? null : isBack.get(e) ? "right" : hi - lo > 1 ? "left" : null;
+    if (side) {
+      // run outside every node of the layers the edge spans (right/bottom for back edges, left/top for skips)
+      const span = nodes.filter(n => L.layer[n.id] >= lo && L.layer[n.id] <= hi);
+      const ext = (n: { id: string }, sign: number) => (TB ? L.X[n.id] : L.Y[n.id]) + sign * (TB ? L.M[n.id].w : L.M[n.id].h) / 2;
+      const off = 36 + 14 * lanes[side]++;
+      const c = side === "right" ? Math.max(...span.map(n => ext(n, 1))) + off : Math.min(...span.map(n => ext(n, -1))) - off;
+      const at = (id: string) => (TB ? { x: c, y: L.Y[id] + TITLE_H } : { x: L.X[id], y: c + TITLE_H });
+      ends.points = [at(e.from), at(e.to)];
+      const p = side === "right" ? (TB ? "X=1;{}Y=0.5;" : "X=0.5;{}Y=1;") : (TB ? "X=0;{}Y=0.5;" : "X=0.5;{}Y=0;");
+      style += `exit${p.replace("{}", "exit")}entry${p.replace("{}", "entry")}`;
+    }
+    cells.push(edge(`e-${e.id ?? i}`, label(e.label ?? ""), style, ends));
   });
   return drawioFile([{ name: input.title || input.type, model: drawioModel(cells) }]);
 }

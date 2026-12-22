@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateFlowDrawio } from '#domain/flow/drawio-flow.ts';
 import type { FlowDrawioInput } from '#domain/flow/drawio-flow.ts';
-import { drawioCells } from './support/xml';
+import { drawioCells, findAll } from './support/xml';
 
 const cellsOf = (input: FlowDrawioInput) => {
   const cells = drawioCells(generateFlowDrawio(input));
@@ -76,6 +76,22 @@ describe('generateFlowDrawio', () => {
     expect(wf.style('e-e1')).toContain('endArrow=block;');
     expect(wf.style('e-e2')).not.toContain('dashed=1;');
     expect(wf.byId['e-e2'].attrs.value).toBe('[ok]');
+  });
+
+  it('routes back edges right and layer-skipping edges left, outside the nodes', () => {
+    const xml = generateFlowDrawio({
+      type: 'workflow', title: 'T',
+      nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
+      edges: [{ id: 'ab', from: 'a', to: 'b' }, { id: 'bc', from: 'b', to: 'c' }, { id: 'ac', from: 'a', to: 'c' }, { id: 'ca', from: 'c', to: 'a', kind: 'back' }],
+    });
+    const cells = drawioCells(xml);
+    const boxes = cells.filter(c => c.attrs.id.startsWith('n-')).map(c => findAll(c, 'mxGeometry')[0].attrs);
+    const right = Math.max(...boxes.map(g => +g.x + +g.width)), left = Math.min(...boxes.map(g => +g.x));
+    const xs = (id: string) => findAll(cells.find(c => c.attrs.id === `e-${id}`)!, 'mxPoint').filter(p => !p.attrs.as).map(p => +p.attrs.x);
+    expect(xs('ca').length).toBe(2);
+    expect(Math.min(...xs('ca'))).toBeGreaterThan(right);
+    expect(Math.max(...xs('ac'))).toBeLessThan(left);
+    expect(xs('ab')).toEqual([]);
   });
 
   it('skips edges to unknown nodes', () => {
