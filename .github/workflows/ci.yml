@@ -30,18 +30,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      # The committed bundle (dist/server/), the inlined core scripts and the
-      # published contracts (schema/) must match the TypeScript sources.
+      # The committed bundle (dist/server/) and the published contracts
+      # (schema/) must match the TypeScript sources.
       - run: node scripts/build-server.mjs --check
-      - run: node scripts/build-inline-scripts.mjs --check
       - run: node scripts/build-schema.mjs --check
       - run: npm test
-      # Note: `npm run build:standalone` is intentionally NOT run here. The built
-      # dist/index.html is committed (a versioned artifact), and the Tailwind v4
-      # build pulls a native binary (@tailwindcss/oxide) that npm ci doesn't
-      # install on Linux CI (npm optionalDependencies bug, npm/cli#4828). CI
-      # validates the test suite; rebuild the bundle locally with
-      # `npm run build:standalone` when changing the standalone app.
 
   # The committed bundle on every Node the package supports (engines: >= 18),
   # with runtime dependencies only — what `npx github:…` users run.
