@@ -3,7 +3,7 @@
 // Common AWS4 draw.io shape names for the .drawio path (field `shape`), curated
 // per AWS official service categories. Every 48px architecture icon is
 // represented by its canonical shape key (aliases like `dms`, `iam`, `firehose`
-// also resolve — see the core SHAPE_ICONS).
+// also resolve — see SHAPE_ICONS in service-icons.ts).
 import { SHAPE_ICONS } from "./service-icons.ts";
 import { iconForService } from "./services.ts";
 

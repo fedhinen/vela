@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT-0
 // File helpers shared by the use cases: everything goes through the Workspace,
 // and every file written on the caller's behalf is reported in `written`.
-import { messageOf } from "#domain/shared/paths.ts";
 import type { WrittenFile, WrittenMimeType, Workspace } from "#application/ports/index.ts";
 
 /** The MIME type of an output file, from its extension. */
@@ -34,12 +33,4 @@ export class WrittenFiles {
   add(abs: string): void {
     if (!this.list.some(f => f.path === abs)) this.list.push({ path: abs, mimeType: mimeTypeOf(abs) });
   }
-}
-
-/** Read and parse a JSON file, naming the file when it is missing or invalid. */
-export function readJsonFile(ws: Workspace, path: string): unknown {
-  const abs = ws.resolve(path);
-  if (!ws.exists(abs)) throw new Error(`${path}: file not found`);
-  try { return JSON.parse(ws.readText(abs)); }
-  catch (e) { throw new Error(`${path}: invalid JSON — ${messageOf(e)}`); }
 }

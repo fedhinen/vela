@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// tree → .drawio. The tidy layout is the React view's (adapters/react/typed/tree.tsx),
+// tree → .drawio. The tidy layout is the React view's,
 // ported as-is: (breadth, depth) space mapped to x/y, stacked leaves in TB.
 import type { TreeDoc, TreeNode } from "./index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";

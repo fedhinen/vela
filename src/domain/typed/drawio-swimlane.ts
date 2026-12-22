@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // swimlane → .drawio. Grid layout and flow routing ported from the React view
-// (adapters/react/typed/swimlane.tsx): distinct `col` values are columns, each
+//: distinct `col` values are columns, each
 // lane holds as many slot rows as its busiest column; flows run in the free
 // channels between nodes (their bends become the edge's waypoints) and edges
 // sharing a channel are spread a few px apart.

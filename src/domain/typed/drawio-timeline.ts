@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// timeline → .drawio. Geometry ported from the React view (adapters/react/typed/timeline.tsx):
+// timeline → .drawio. Geometry ported from the React view:
 // horizontal = evenly spaced on an axis, cards alternating above / below;
 // vertical = axis in the middle, cards alternating left / right.
 import type { TimelineDoc, TimelineEvent } from "./index.ts";

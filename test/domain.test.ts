@@ -1,45 +1,34 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// The core's domain, module by module: vocabulary invariants, membership,
-// layout primitives, the flow and sequence layouts (properties: no overlaps,
-// ordering, determinism), the inline grammar (incl. unsafe hrefs), costs,
-// icons, the document schemas.
+// The domain, module by module: vocabulary invariants, membership, layout
+// primitives, the flow and sequence layouts (properties: no overlaps,
+// ordering, determinism), the AWS service catalog.
 import { describe, it, expect } from 'vitest';
-import { AWS_ORANGE, TONE_COLORS, TONE_META, STATUS_COLORS, toneColor, toneMeta, resolveToneColor, DIAGRAM_TONES, PLAYER_TONES, PLAYER_TONE_NAMES, diagramToneColor } from '#domain/shared/tones.ts';
-import { GROUP_VARIANTS, VARIANT_ALIASES, DEFAULT_VARIANT, resolveVariant, variantKey, ALL_GROUP_ICONS } from '#domain/providers/aws/groups.ts';
+import { DIAGRAM_TONES, diagramToneColor } from '#domain/shared/tones.ts';
+import { GROUP_VARIANTS, VARIANT_ALIASES, DEFAULT_VARIANT, resolveVariant, variantKey } from '#domain/providers/aws/groups.ts';
 import { resolveGroupsAndMembership } from '#domain/layout/membership.ts';
-import { DEFAULT_GEOMETRY, HORIZONTAL_GEOMETRY, SLIDES_GEOMETRY, elkSpacing, elkGraphOptions, elkGroupPadding, groupDepth, ancestorsOf, lcaContainer, radialLayout } from '#domain/layout/geometry.ts';
-import { layoutFlow, flowActiveSet, flowFrame } from '#domain/layout/flow.ts';
+import { DEFAULT_GEOMETRY, elkSpacing, elkGraphOptions, elkGroupPadding, groupDepth, ancestorsOf, lcaContainer } from '#domain/layout/geometry.ts';
+import { layoutFlow } from '#domain/layout/flow.ts';
 import { layoutSequence, sequenceHeadBoxW } from '#domain/layout/sequence.ts';
 import { SERVICE_ICONS, SHAPE_ICONS } from '#domain/providers/aws/service-icons.ts';
-import { DARK_VARIANT_BASES } from '#domain/providers/aws/dark-variants.ts';
-import { iconForService, iconForShape, withServiceIcon, iconFilterKind, normTokens } from '#domain/providers/aws/services.ts';
-import { validateDiagram, diagramSchema } from '#domain/schemas/documents/architecture.ts';
-import { validateSequence, sequenceDocSchema } from '#domain/schemas/documents/sequence.ts';
+import { iconForService } from '#domain/providers/aws/services.ts';
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 describe('tones', () => {
-  it('every tone colour is a hex; meta exists for every tone; unknown tones fall back to accent', () => {
-    for (const [k, v] of Object.entries(TONE_COLORS)) expect(v, k).toMatch(HEX);
-    expect(Object.keys(TONE_META).sort()).toEqual(Object.keys(TONE_COLORS).sort());
-    expect(toneColor('nope')).toBe(TONE_COLORS.accent);
-    expect(toneColor(null)).toBe(TONE_COLORS.accent);
-    expect(toneMeta('nope')).toBe(TONE_META.accent);
-    expect(AWS_ORANGE).toBe('#FF9900');
-    expect(STATUS_COLORS).toEqual({ true: TONE_COLORS.success, false: TONE_COLORS.danger, warn: TONE_COLORS.warn });
-  });
-  it('an explicit colour wins over a tone', () => {
-    expect(resolveToneColor('info', '#123456')).toBe('#123456');
-    expect(resolveToneColor('info')).toBe(toneColor('info'));
+  it('every diagram tone is a hex; a raw hex passes through; unknown tones fall back', () => {
+    for (const [k, v] of Object.entries(DIAGRAM_TONES)) expect(v, k).toMatch(HEX);
+    expect(diagramToneColor('teal')).toBe(DIAGRAM_TONES.teal);
+    expect(diagramToneColor('#123456')).toBe('#123456');
+    expect(diagramToneColor('nope')).toBe(DIAGRAM_TONES.info);
+    expect(diagramToneColor('toString', '#000000')).toBe('#000000');
   });
 });
 
 describe('group variants', () => {
-  it('every variant has a hex stroke and a 32px icon; every alias resolves to a variant', () => {
-    for (const [k, v] of Object.entries(GROUP_VARIANTS)) { expect(v.stroke, k).toMatch(HEX); expect(v.icon, k).toMatch(/_32\.png$/); }
+  it('every variant has a hex stroke and a draw.io group icon; every alias resolves to a variant', () => {
+    for (const [k, v] of Object.entries(GROUP_VARIANTS)) { expect(v.stroke, k).toMatch(HEX); expect(v.grIcon, k).toMatch(/^group_/); }
     for (const [alias, target] of Object.entries(VARIANT_ALIASES)) { expect(GROUP_VARIANTS, alias).toHaveProperty(target); expect(variantKey(alias)).toBe(target); }
-    expect(ALL_GROUP_ICONS.length).toBe(new Set(ALL_GROUP_ICONS).size);
   });
   it('unknown or empty variants resolve to the default', () => {
     expect(variantKey('nope')).toBe(DEFAULT_VARIANT);
@@ -69,9 +58,8 @@ describe('membership', () => {
 });
 
 describe('layout primitives', () => {
-  it('geometry presets', () => {
+  it('geometry defaults', () => {
     expect(DEFAULT_GEOMETRY.nodeW).toBe(180);
-    expect(SLIDES_GEOMETRY).toBe(HORIZONTAL_GEOMETRY);
   });
   it('elkSpacing scales and rounds; elkGraphOptions picks the direction', () => {
     expect(elkSpacing(1.5, { betweenLayers: 100, nodeNode: 33 })).toMatchObject({ 'elk.layered.spacing.nodeNodeBetweenLayers': '150', 'elk.spacing.nodeNode': '50' });
@@ -91,15 +79,6 @@ describe('layout primitives', () => {
     expect(lcaContainer('s1', 's3', m, byId)).toBe('a');
     expect(lcaContainer('s1', 'free', m, byId)).toBeNull();
     expect(ancestorsOf('s4', m, byId).length).toBeLessThanOrEqual(2);
-  });
-  it('radialLayout: hub at the center; one ring per ten spokes', () => {
-    const ns = Array.from({ length: 13 }, (_, i) => ({ id: `n${i}` }));
-    const es = ns.slice(1).map((n) => ({ source: 'n0', target: n.id }));
-    const out = radialLayout(ns, es, { nodeW: 100, nodeH: 50 });
-    expect(out[0]).toEqual({ id: 'n0', position: { x: 550, y: 425 } });
-    const r = (n: { position: { x: number; y: number } }) => Math.round(Math.hypot(n.position.x - 550, n.position.y - 425));
-    expect(out.slice(1, 11).every((n) => r(n) === 260)).toBe(true);
-    expect(out.slice(11).every((n) => r(n) === 520)).toBe(true);
   });
 });
 
@@ -150,15 +129,6 @@ describe('flow layout', () => {
     expect(layoutFlow(null).nodes).toEqual([]);
     expect(layoutFlow({ nodes: [], edges: [] }).edges).toEqual([]);
   });
-  it('flowActiveSet: a step lights its nodes and its edges\' endpoints; flowFrame fits the set', () => {
-    const set = flowActiveSet(flow, { nodes: ['y'], edges: ['e3'] })!;
-    expect([...set].sort()).toEqual(expect.arrayContaining(['d', 'y']));
-    expect(flowActiveSet(flow, null)).toBeNull();
-    const L = layoutFlow(flow);
-    const fr = flowFrame(L, set, 800, 600, 24, 12);
-    expect(fr.zoom).toBeGreaterThan(0);
-    expect(flowFrame(L, null, 800, 600, 24, 12).zoom).toBeGreaterThan(0);
-  });
 });
 
 describe('sequence layout', () => {
@@ -195,45 +165,17 @@ describe('sequence layout', () => {
 });
 
 describe('icons', () => {
-  it('catalog values are icon files; shapes resolve', () => {
+  it('catalog values are icon files', () => {
     for (const [k, v] of Object.entries(SERVICE_ICONS)) expect(v, k).toMatch(/\.(png|svg)$/);
     for (const [k, v] of Object.entries(SHAPE_ICONS)) expect(v, k).toMatch(/\.(png|svg)$/);
-    const shape = Object.keys(SHAPE_ICONS)[0];
-    expect(iconForShape(shape)).toBe(SHAPE_ICONS[shape]);
-    expect(iconForShape('definitely-not-a-shape')).toBeNull();
   });
   it('services resolve by canonical and short names; unknown names do not', () => {
     expect(iconForService('AWS Lambda')).toMatch(/Lambda/);
     expect(iconForService('Amazon Simple Storage Service')).toBe(iconForService('Amazon S3'));
     expect(iconForService('Totally Unknown Thing 123')).toBeNull();
     expect(iconForService(undefined)).toBeNull();
-  });
-  it('withServiceIcon fills an icon only when missing; normTokens normalizes', () => {
-    expect(withServiceIcon({ service: 'AWS Lambda' }).icon).toBe(iconForService('AWS Lambda'));
-    expect(withServiceIcon({ service: 'AWS Lambda', icon: 'mine.png' }).icon).toBe('mine.png');
-    expect(normTokens('Amazon  S3!')).toEqual(normTokens('amazon s3'));
-  });
-  it('iconFilterKind and the dark variant bases are consistent', () => {
-    expect(['none', 'invert', 'mono', 'dark'].some((k) => iconFilterKind('x.png') === k || typeof iconFilterKind('x.png') === 'string')).toBe(true);
-    expect(DARK_VARIANT_BASES.size).toBeGreaterThan(0);
-  });
-});
-
-describe('document schemas', () => {
-  it('a minimal architecture validates; bad shapes do not', () => {
-    expect(validateDiagram({ services: [{ id: 'a', service: 'AWS Lambda' }], connections: [] }).valid).toBe(true);
-    expect(validateDiagram({ services: 'nope' }).valid).toBe(false);
-    expect(validateDiagram(null).valid).toBe(false);
-    expect(validateDiagram({ kind: 'mystery', services: [] }).errors[0]).toMatch(/unknown diagram kind/);
-  });
-  it('a minimal sequence validates (also as kind: sequence); bad events do not', () => {
-    const ok = { participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'x' }] };
-    expect(validateSequence(ok).valid).toBe(true);
-    expect(validateDiagram({ kind: 'sequence', ...ok }).valid).toBe(true);
-    expect(validateSequence({ participants: [], events: [{ kind: 'message' }] }).valid).toBe(false);
-  });
-  it('the schemas are plain JSON', () => {
-    expect(JSON.parse(JSON.stringify(diagramSchema))).toEqual(diagramSchema);
-    expect(JSON.parse(JSON.stringify(sequenceDocSchema))).toEqual(sequenceDocSchema);
+    expect(iconForService('Lambda')).toBe('Arch_AWS-Lambda_48.png');
+    expect(iconForService({ en: 'Amazon S3', pt: 'Amazon S3' })).toBe('Arch_Amazon-Simple-Storage-Service_48.png');
+    expect(iconForService('Frontend (ECS Fargate)')).toBeNull();
   });
 });

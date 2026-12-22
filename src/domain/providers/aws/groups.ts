@@ -1,14 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Single source of truth for group/container variants — shared by the layout,
-// the React GroupNode, the .drawio exporter, and downstream renderers (slides).
-// Adding a container type here makes it available everywhere.
+// The AWS group/container variants, read by the layout and the .drawio
+// generator. Adding a container type here makes it available everywhere.
 //
 // Each variant maps to:
 //  - stroke: border/label color (AWS official container palette)
 //  - icon:   the 32px PNG from the AWS Architecture Icons asset package
-//  - grIcon: the drawio mxgraph.aws4 group icon token (for .drawio export; other
-//            renderers may ignore it)
+//  - grIcon: the drawio mxgraph.aws4 group icon token
 import { own } from "#domain/shared/own.ts";
 
 /** A container variant's look. */
@@ -73,5 +71,3 @@ export function variantKey(v?: string | null): GroupVariantId {
   return variantOf(key) ? (key as GroupVariantId) : DEFAULT_VARIANT;
 }
 
-// All distinct icon files variants reference — for a generator to inline them.
-export const ALL_GROUP_ICONS: string[] = [...new Set(Object.values(GROUP_VARIANTS).map(v => v.icon))];

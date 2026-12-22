@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// class → .drawio. Box sizes from the React view (adapters/react/typed/class.tsx),
+// class → .drawio. Box sizes from the React view,
 // placed by the layered layout port (dagre TB, a parent class ranked above its
 // children); each class is a stacked swimlane (name + stereotype, attributes,
 // methods) and each relation a UML edge with its head and multiplicities.

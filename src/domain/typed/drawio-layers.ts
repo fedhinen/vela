@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// layers → .drawio. Geometry ported from the React view (adapters/react/typed/layers.tsx):
+// layers → .drawio. Geometry ported from the React view:
 // full-width bands top → bottom (label + desc left, item chips wrapping right)
 // and vertical side rails spanning a range of layers.
 import type { LayersDoc } from "./index.ts";

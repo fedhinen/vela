@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// gantt → .drawio. Geometry ported from the React view (adapters/react/typed/gantt.tsx):
+// gantt → .drawio. Geometry ported from the React view:
 // tasks without a section first, then each section band and its tasks; a label
 // column on the left and a linear time axis (UTC days) on the right, with
 // week / month / year ticks by span. Dependencies are finish → start edges.

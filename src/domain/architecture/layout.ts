@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Layout for the .drawio path. "flow" delegates node/group placement and edge
-// routing to the core's ELK compound layout (nested containers); "grid" packs an
+// routing to the ELK compound layout (domain/layout) (nested containers); "grid" packs an
 // inventory without an engine (gridLayout.ts). Both return absolute coordinates;
 // generateDrawio() nests the cells under their containers.
 import { resolveGroupsAndMembership as coreResolveGroupsAndMembership } from "#domain/layout/membership.ts";

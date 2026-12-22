@@ -1,14 +1,9 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Framework-agnostic layout PRIMITIVES shared by every renderer's ELK/dagre
-// layout. This module does NOT import elkjs or dagre or React — the renderer
-// owns the engine call and the node shaping; the core owns the constants, the
-// ELK option builder, the radial placement math, and the edge re-anchoring
-// helper (the LCA fix). Size/spacing constants are PARAMETERS so each surface
-// (MCP vs slides) keeps its own tuning without the shared code forcing a
-// re-layout on either side.
+// Layout primitives: geometry constants, the ELK option builder and the edge
+// re-anchoring helper (the LCA fix). Imports no engine; sizes are parameters.
 
-import { dict, own } from "#domain/shared/own.ts";
+import { own } from "#domain/shared/own.ts";
 import type { Membership } from "./membership.ts";
 
 /** Node / group geometry a layout uses (each surface tunes its own). */
@@ -38,13 +33,12 @@ export type ElkOptions = Record<string, string>;
 export interface LayoutGroup { id: string; parent?: string }
 /** A positioned node. */
 export interface XY { x: number; y: number }
-/** The node fields radial placement reads. */
+/** The node fields the layouts read. */
 export interface LayoutNode { id: string }
 /** The edge fields the layouts read. */
 export interface LayoutEdge { id: string; source: string; target: string }
 
-/** Default node/group geometry — the MCP's historical values. A renderer may
- *  override any field (the slides deck uses a wider node: { nodeW: 272 }). */
+/** Default node/group geometry. A caller may override any field. */
 export const DEFAULT_GEOMETRY: Geometry = {
   nodeW: 180,
   nodeH: 130,
@@ -57,24 +51,6 @@ export const DEFAULT_GEOMETRY: Geometry = {
   elkBetweenLayers: 140, // ELK gap between ranks
   elkNodeNode: 70,       // ELK gap between siblings
 };
-
-/** Geometry preset for the wide, horizontal node look (icon left, label right).
- *  Used by the slides deck and the MCP standalone. */
-export const HORIZONTAL_GEOMETRY: Geometry = {
-  nodeW: 272,
-  nodeH: 116,
-  groupPad: 64,
-  groupPadTop: 96,
-  groupExtraPerDepth: 18,
-  groupLabelStep: 34,
-  elkGroupPad: 64,
-  elkGroupPadTop: 96,
-  elkBetweenLayers: 160,
-  elkNodeNode: 80,
-};
-
-/** @deprecated Back-compat alias — use HORIZONTAL_GEOMETRY. */
-export const SLIDES_GEOMETRY: Geometry = HORIZONTAL_GEOMETRY;
 
 /** ELK spacing applied at the root AND inside every group so nodes never end up
  *  adjacent-tight. `scale` (>1) loosens for small per-beat diagrams; `base`
@@ -124,7 +100,7 @@ export function groupDepth(id: string, groupById: ReadonlyMap<string, LayoutGrou
   return d;
 }
 
-// ── Edge re-anchoring (the MCP fix the slides port lacks) ────────────────────
+// ── Edge re-anchoring ────────────────────
 // elkjs ignores `elk.json.edgeCoords: ROOT` — section points come back relative
 // to the LEAST-COMMON-ANCESTOR container of the edge's endpoints, not to ROOT.
 // So an edge whose endpoints both sit inside a container is offset by that
@@ -150,39 +126,4 @@ export function lcaContainer(src: string, tgt: string, membership: Readonly<Memb
     if (a[i] === b[i]) lca = a[i]; else break;
   }
   return lca;
-}
-
-/**
- * Radial (hub-and-spoke) placement: the most-connected node sits at the center,
- * the rest fan out on concentric rings. Returns nodes with `position` set.
- * Node geometry is a parameter so each surface centers with its own node size.
- */
-export function radialLayout<N extends LayoutNode>(serviceNodes: readonly N[], edges: readonly Pick<LayoutEdge, "source" | "target">[], geom: Pick<Geometry, "nodeW" | "nodeH"> = DEFAULT_GEOMETRY): (N & { position: XY })[] {
-  const { nodeW, nodeH } = geom;
-  const degree: Record<string, number> = dict();
-  for (const n of serviceNodes) degree[n.id] = 0;
-  for (const e of edges) {
-    if (degree[e.source] !== undefined) degree[e.source]++;
-    if (degree[e.target] !== undefined) degree[e.target]++;
-  }
-  const hub = [...serviceNodes].sort((a, b) => (degree[b.id] || 0) - (degree[a.id] || 0))[0];
-  const spokes = serviceNodes.filter(n => n.id !== hub.id);
-
-  const CX = 600, CY = 450;  // canvas-ish center
-  const RING = 260;          // base ring radius
-  const PER_RING = 10;       // nodes per ring before expanding outward
-
-  const out: (N & { position: XY })[] = [{ ...hub, position: { x: CX - nodeW / 2, y: CY - nodeH / 2 } }];
-  spokes.forEach((n, idx) => {
-    const ring = Math.floor(idx / PER_RING) + 1;
-    const countInRing = Math.min(PER_RING, spokes.length - (ring - 1) * PER_RING);
-    const posInRing = idx % PER_RING;
-    const angle = (2 * Math.PI * posInRing) / countInRing - Math.PI / 2; // start at top
-    const r = RING * ring;
-    out.push({
-      ...n,
-      position: { x: CX + r * Math.cos(angle) - nodeW / 2, y: CY + r * Math.sin(angle) - nodeH / 2 },
-    });
-  });
-  return out;
 }

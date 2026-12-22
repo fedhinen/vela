@@ -1,14 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // ─── Typed diagrams: generic validation (pure JS) ───
-// Two checks every typed diagram gets, driven by its spec (see README.md):
+// Two checks every typed diagram gets, driven by its spec (docs/architecture.md):
 //   1. walkSchema — a JSON Schema subset (type, required, enum, items,
 //      properties, additionalProperties:false, anyOf, minItems, maxItems).
 //   2. checkRefs  — referential integrity declared as path pairs, e.g.
 //      { from: 'relations[].from', to: 'entities[].id' }: every value found at
 //      `from` must exist among the values at `to`.
-// Mirrored in Python by _walk_prop_schema + _check_refs (login.py) so the
-// browser, the studio-deck MCP and the Session Lambda agree.
 import type { JsonSchema, JsonSchemaType, ValidationResult } from '#domain/shared/json-schema.ts'
 
 /** Fields every typed-diagram document may carry besides its own body. */
@@ -24,7 +22,7 @@ export interface TypedRef { from: string; to: string }
 /** Gallery / editor category of a typed diagram. */
 export type TypedCategory = 'process' | 'structure' | 'planning' | 'data' | 'software' | 'business'
 
-/** The typed-diagram contract (see README.md). Methods (not function-valued
+/** The typed-diagram contract (docs/architecture.md). Methods (not function-valued
  *  properties) so a spec of a concrete document type is usable wherever a
  *  generic spec is expected. */
 export interface TypedDiagramSpec<D extends TypedDocBase = TypedDocBase> {
@@ -36,15 +34,9 @@ export interface TypedDiagramSpec<D extends TypedDocBase = TypedDocBase> {
   schema: JsonSchema
   unique: string[]
   refs: TypedRef[]
-  /** Reveal steps for decks/articles (0 = static). */
-  steps(doc: D): number
-  /** Starter document for "Novo diagrama". */
+  /** A realistic example document (the tests render and validate it). */
   empty(title?: string): D
-  /** Plain-text summary (accessibility). */
-  describe(doc: D): string
-  /** Extra example documents (without `kind`). */
-  samples?: D[]
-  /** Optional custom rule (the README discourages it: the Lambda cannot mirror it). */
+  /** Optional custom rule beyond schema / unique / refs. */
   check?(doc: D): readonly string[] | null | undefined
 }
 
@@ -125,7 +117,7 @@ export function walkSchema(schema: JsonSchema | undefined, value: unknown, path:
     for (const [k, v] of Object.entries(value)) {
       const sub = schema.properties?.[k]
       // Unknown props are rejected unless the schema says additionalProperties:true
-      // (same default as the Lambda's _walk_prop_schema).
+      // (the JSON Schema default).
       if (!sub) { if (schema.additionalProperties !== true) errors.push(`${path}.${k}: propriedade desconhecida`); continue }
       walkSchema(sub, v, `${path}.${k}`, errors)
     }

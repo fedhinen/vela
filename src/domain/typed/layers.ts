@@ -70,8 +70,6 @@ const spec: TypedDiagramSpec<LayersDoc> = {
   },
   unique: ['layers[].id'],
   refs: [{ from: 'sideRails[].span[]', to: 'layers[].id' }],
-  // Reveal layers bottom → top (foundation first); side rails on the last step.
-  steps: (doc) => (doc.layers || []).length + ((doc.sideRails || []).length ? 1 : 0),
   empty: (title = 'Plataforma de IA generativa para o governo') => ({
     kind: 'layers', title,
     layers: [
@@ -88,26 +86,6 @@ const spec: TypedDiagramSpec<LayersDoc> = {
       { label: 'Governança de IA', tone: 'purple', span: ['app', 'mod'] },
     ],
   }),
-  samples: [
-    {
-      title: 'Arquitetura de referência de dados (rótulos longos, muitos itens)',
-      layers: [
-        { id: 'cons', label: 'Consumo analítico e painéis de transparência pública', desc: 'Painéis para gestores, órgãos de controle e sociedade; APIs de dados abertos com limites de uso', items: ['Amazon QuickSight', 'Portal de dados abertos', 'API Gateway', 'Notebooks', 'Relatórios regulatórios', 'Exportação CSV'] },
-        { id: 'proc', label: 'Processamento', items: ['AWS Glue', 'Amazon EMR Serverless', 'Amazon Athena', 'Amazon Redshift Serverless', 'AWS Step Functions', 'Amazon MWAA', 'dbt', 'Validação de qualidade', 'Mascaramento de CPF', 'Deduplicação', 'Enriquecimento geográfico', 'Particionamento por competência'] },
-        { id: 'arm', label: 'Armazenamento', desc: 'Zonas bruta, refinada e curada', items: ['Amazon S3', 'Apache Iceberg', 'Amazon S3 Tables'] },
-        { id: 'ing', label: 'Ingestão' },
-      ],
-      sideRails: [
-        { label: 'Catálogo, linhagem e controle de acesso com AWS Lake Formation', span: ['cons', 'arm'] },
-      ],
-    },
-  ],
-  describe: (doc) => {
-    const ls = doc.layers || []
-    const rails = doc.sideRails || []
-    return `Pilha de ${ls.length} camadas, de cima para baixo: ${ls.map(l => `${l.label}${l.items?.length ? ` (${l.items.join(', ')})` : ''}`).join('; ')}.` +
-      (rails.length ? ` Trilhos transversais: ${rails.map(r => r.label + (r.span?.length === 2 ? ` (de ${ls.find(l => l.id === r.span?.[0])?.label || r.span[0]} a ${ls.find(l => l.id === r.span?.[1])?.label || r.span[1]})` : ' (todas as camadas)')).join('; ')}.` : '')
-  },
 }
 
 export default spec

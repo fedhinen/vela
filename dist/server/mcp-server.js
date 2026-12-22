@@ -165,34 +165,6 @@ function lcaContainer(src, tgt, membership, groupById) {
   return lca;
 }
 __name(lcaContainer, "lcaContainer");
-function radialLayout(serviceNodes, edges, geom = DEFAULT_GEOMETRY) {
-  const { nodeW, nodeH } = geom;
-  const degree = dict();
-  for (const n of serviceNodes) degree[n.id] = 0;
-  for (const e of edges) {
-    if (degree[e.source] !== void 0) degree[e.source]++;
-    if (degree[e.target] !== void 0) degree[e.target]++;
-  }
-  const hub = [...serviceNodes].sort((a, b) => (degree[b.id] || 0) - (degree[a.id] || 0))[0];
-  const spokes = serviceNodes.filter((n) => n.id !== hub.id);
-  const CX = 600, CY = 450;
-  const RING = 260;
-  const PER_RING = 10;
-  const out = [{ ...hub, position: { x: CX - nodeW / 2, y: CY - nodeH / 2 } }];
-  spokes.forEach((n, idx) => {
-    const ring = Math.floor(idx / PER_RING) + 1;
-    const countInRing = Math.min(PER_RING, spokes.length - (ring - 1) * PER_RING);
-    const posInRing = idx % PER_RING;
-    const angle = 2 * Math.PI * posInRing / countInRing - Math.PI / 2;
-    const r2 = RING * ring;
-    out.push({
-      ...n,
-      position: { x: CX + r2 * Math.cos(angle) - nodeW / 2, y: CY + r2 * Math.sin(angle) - nodeH / 2 }
-    });
-  });
-  return out;
-}
-__name(radialLayout, "radialLayout");
 
 // src/domain/providers/aws/groups.ts
 var GROUP_VARIANTS = {
@@ -236,19 +208,9 @@ function variantKey(v) {
   return variantOf(key) ? key : DEFAULT_VARIANT;
 }
 __name(variantKey, "variantKey");
-var ALL_GROUP_ICONS = [...new Set(Object.values(GROUP_VARIANTS).map((v) => v.icon))];
 
 // src/domain/layout/compound.ts
 var geomOf = /* @__PURE__ */ __name((g) => ({ ...DEFAULT_GEOMETRY, ...g || {} }), "geomOf");
-function isRadialLayout(serviceCount, opts = {}) {
-  const { direction = "TB", groups = [] } = opts;
-  return direction === "RADIAL" && groups.length === 0 && serviceCount > 1;
-}
-__name(isRadialLayout, "isRadialLayout");
-function radialCompoundLayout(serviceNodes, edges, opts = {}) {
-  return radialLayout(serviceNodes, edges, geomOf(opts.geometry));
-}
-__name(radialCompoundLayout, "radialCompoundLayout");
 function planCompoundLayout(serviceNodes, edges, membership, opts = {}) {
   const {
     direction = "TB",
@@ -405,139 +367,6 @@ function planCompoundLayout(serviceNodes, edges, membership, opts = {}) {
   return { graph, read };
 }
 __name(planCompoundLayout, "planCompoundLayout");
-function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
-  const { direction = "TB", geometry, groups = [], groupsInteractive = false } = opts;
-  const geom = geomOf(geometry);
-  const { nodeW, nodeH, groupPad, groupPadTop, groupExtraPerDepth, groupLabelStep = 34 } = geom;
-  const groupById = new Map(groups.map((g) => [g.id, g]));
-  const maxDepth = groups.length ? Math.max(...groups.map((g) => groupDepth(g.id, groupById))) : 0;
-  const childrenOf = new Map(groups.map((g) => [g.id, []]));
-  for (const grp of groups) {
-    const siblings = grp.parent ? childrenOf.get(grp.parent) : void 0;
-    if (grp.parent && siblings && grp.parent !== grp.id) siblings.push(grp.id);
-  }
-  const heightMemo = /* @__PURE__ */ new Map();
-  const heightOf = /* @__PURE__ */ __name((id) => {
-    const memo2 = heightMemo.get(id);
-    if (memo2 !== void 0) return memo2;
-    heightMemo.set(id, 0);
-    const kids = childrenOf.get(id) || [];
-    const h = kids.length ? 1 + Math.max(...kids.map(heightOf)) : 0;
-    heightMemo.set(id, h);
-    return h;
-  }, "heightOf");
-  const rankdir = direction === "LR" ? "LR" : "TB";
-  const outerPad = groupPad + maxDepth * groupExtraPerDepth;
-  const sepPad = outerPad + 24;
-  const nodes = [
-    ...groups.map((grp) => ({ id: grp.id, width: 1, height: 1, ...grp.parent && groupById.has(grp.parent) && grp.parent !== grp.id ? { parent: grp.parent } : {} })),
-    ...serviceNodes.map((n) => {
-      const parent = own(membership, n.id);
-      return { id: n.id, width: nodeW, height: nodeH, ...parent && groupById.has(parent) ? { parent } : {} };
-    })
-  ];
-  const known = new Set(nodes.map((n) => n.id));
-  const graph = {
-    options: { rankdir, nodesep: sepPad, ranksep: (rankdir === "LR" ? 90 : 70) + sepPad, marginx: 16, marginy: 16 },
-    compound: true,
-    nodes,
-    edges: edges.filter((e) => known.has(e.source) && known.has(e.target)).map((e) => ({ source: e.source, target: e.target }))
-  };
-  const read = /* @__PURE__ */ __name((result) => {
-    const positioned = serviceNodes.map((n) => {
-      const p = result.nodes[n.id];
-      return p ? { ...n, position: { x: p.x - nodeW / 2, y: p.y - nodeH / 2 } } : n;
-    });
-    const svcByGroup = new Map(groups.map((gp) => [gp.id, []]));
-    for (const n of positioned) {
-      const p = own(membership, n.id);
-      const members = p ? svcByGroup.get(p) : void 0;
-      if (p && members) members.push(n);
-    }
-    const boxById = /* @__PURE__ */ new Map();
-    const deepestFirst = [...groups].sort((a, b) => groupDepth(b.id, groupById) - groupDepth(a.id, groupById));
-    const groupNodes = [];
-    for (const grp of deepestFirst) {
-      const rects = [];
-      for (const s of svcByGroup.get(grp.id) || []) rects.push({ x: s.position.x, y: s.position.y, w: nodeW, h: nodeH });
-      for (const child of childrenOf.get(grp.id) || []) {
-        const cb = boxById.get(child);
-        if (cb) rects.push({ x: cb.x, y: cb.y, w: cb.w, h: cb.h });
-      }
-      if (!rects.length) continue;
-      const minX = Math.min(...rects.map((r2) => r2.x));
-      const minY = Math.min(...rects.map((r2) => r2.y));
-      const maxX = Math.max(...rects.map((r2) => r2.x + r2.w));
-      const maxY = Math.max(...rects.map((r2) => r2.y + r2.h));
-      const variant = resolveVariant(grp.variant);
-      const depth = groupDepth(grp.id, groupById);
-      const h = heightOf(grp.id);
-      const extraPad = h * groupExtraPerDepth;
-      const pad = groupPad + extraPad;
-      const padTop = groupPadTop + extraPad + h * groupLabelStep;
-      const box = { x: minX - pad, y: minY - padTop, w: maxX - minX + pad * 2, h: maxY - minY + pad + padTop };
-      boxById.set(grp.id, box);
-      groupNodes.push({
-        id: grp.id,
-        type: "group",
-        position: { x: box.x, y: box.y },
-        data: { label: grp.label, variant: variantKey(grp.variant), icon: grp.icon, pill: grp.pill, pillOverlay: grp.pillOverlay, pillSide: grp.pillSide },
-        style: groupStyle(variant, box.w, box.h, depth),
-        selectable: groupsInteractive,
-        draggable: groupsInteractive
-      });
-    }
-    const rootGroups = groups.filter((gp) => !(gp.parent && groupById.has(gp.parent)));
-    if (rootGroups.length > 1) {
-      const descendantsOf = /* @__PURE__ */ __name((id) => {
-        const out = /* @__PURE__ */ new Set(), stack = [id];
-        while (stack.length) {
-          const cur = stack.pop();
-          for (const c of childrenOf.get(cur) || []) {
-            out.add(c);
-            stack.push(c);
-          }
-        }
-        return out;
-      }, "descendantsOf");
-      const GAP4 = 48;
-      const ordered = rootGroups.map((gp) => ({ gp, box: boxById.get(gp.id) })).filter((r2) => !!r2.box).sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
-      for (let i = 1; i < ordered.length; i++) {
-        const cur = ordered[i];
-        for (let j = 0; j < i; j++) {
-          const prev = ordered[j];
-          const a = boxById.get(prev.gp.id), b = boxById.get(cur.gp.id);
-          const dx = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-          const dy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-          if (dx <= 0 || dy <= 0) continue;
-          const shift = { x: 0, y: 0 };
-          if (dx < dy) shift.x = (b.x >= a.x ? 1 : -1) * (dx + GAP4);
-          else shift.y = (b.y >= a.y ? 1 : -1) * (dy + GAP4);
-          const ids = /* @__PURE__ */ new Set([cur.gp.id, ...descendantsOf(cur.gp.id)]);
-          for (const gn of groupNodes) if (ids.has(gn.id)) {
-            gn.position.x += shift.x;
-            gn.position.y += shift.y;
-            const gb = boxById.get(gn.id);
-            gb.x += shift.x;
-            gb.y += shift.y;
-          }
-          for (const n of positioned) {
-            const p = own(membership, n.id);
-            if (p && (ids.has(p) || ids.has(n.id))) {
-              n.position.x += shift.x;
-              n.position.y += shift.y;
-            }
-          }
-        }
-      }
-    }
-    const depthOf = /* @__PURE__ */ __name((id) => groupDepth(id, groupById), "depthOf");
-    groupNodes.sort((a, b) => depthOf(a.id) - depthOf(b.id));
-    return [...groupNodes, ...positioned];
-  }, "read");
-  return { graph, read };
-}
-__name(planLayeredLayout, "planLayeredLayout");
 function groupStyle(variant, w, h, depth = 0) {
   return {
     width: w,
@@ -551,26 +380,13 @@ function groupStyle(variant, w, h, depth = 0) {
 __name(groupStyle, "groupStyle");
 
 // src/domain/layout/engine.ts
-function createCompoundLayout({ engine, fallback }) {
+function createCompoundLayout({ engine }) {
   function elkLayout3(serviceNodes, edges, membership, opts = {}) {
-    if (isRadialLayout(serviceNodes.length, opts)) {
-      return Promise.resolve({ nodes: radialCompoundLayout(serviceNodes, edges, opts), edgePaths: {} });
-    }
     const plan = planCompoundLayout(serviceNodes, edges, membership, opts);
     return engine.layout(plan.graph).then(plan.read);
   }
   __name(elkLayout3, "elkLayout");
-  function compoundLayout(serviceNodes, edges, membership, opts = {}) {
-    if (isRadialLayout(serviceNodes.length, opts)) return radialCompoundLayout(serviceNodes, edges, opts);
-    const plan = planLayeredLayout(serviceNodes, edges, membership, opts);
-    return plan.read(fallback.layout(plan.graph));
-  }
-  __name(compoundLayout, "compoundLayout");
-  function layoutWithFallback(serviceNodes, edges, membership, opts = {}) {
-    return elkLayout3(serviceNodes, edges, membership, opts).catch(() => ({ nodes: compoundLayout(serviceNodes, edges, membership, opts), edgePaths: {} }));
-  }
-  __name(layoutWithFallback, "layoutWithFallback");
-  return { elkLayout: elkLayout3, compoundLayout, layoutWithFallback };
+  return { elkLayout: elkLayout3 };
 }
 __name(createCompoundLayout, "createCompoundLayout");
 
@@ -627,7 +443,7 @@ var dagreLayeredEngine = {
 };
 
 // src/domain/layout/engines/index.ts
-var production = createCompoundLayout({ engine: elkLayoutEngine, fallback: dagreLayeredEngine });
+var production = createCompoundLayout({ engine: elkLayoutEngine });
 function elkLayout(serviceNodes, edges, membership, opts = {}) {
   return production.elkLayout(serviceNodes, edges, membership, opts);
 }
@@ -1844,44 +1660,15 @@ var SHAPE_ICONS = {
 };
 
 // src/domain/providers/aws/services.ts
-function normTokens(s) {
-  return String(s).replace(/\.(png|svg)$/i, "").replace(/^(Arch|Res|Arch-Category)[_-]/i, "").replace(/_(light|dark)$/i, "").replace(/_(48|32|16|64)$/i, "").replace(/\b(amazon|aws)\b/gi, " ").toLowerCase().split(/[^a-z0-9]+/i).filter((t) => t.length > 1);
-}
-__name(normTokens, "normTokens");
-var INDEX = /* @__PURE__ */ new WeakMap();
-function fuzzyIndex(files) {
-  let idx = INDEX.get(files);
-  if (idx) return idx;
-  idx = [];
-  for (const f of files) {
-    if (!/\.(png|svg)$/i.test(f) || /^Arch-Category[_-]/i.test(f)) continue;
-    const toks = normTokens(f);
-    if (toks.length) idx.push({ file: f, toks, key: toks.join(" ") });
-  }
-  INDEX.set(files, idx);
-  return idx;
-}
-__name(fuzzyIndex, "fuzzyIndex");
 var bareName = /* @__PURE__ */ __name((s) => s.replace(/^(Amazon|AWS)\s+/i, "").toLowerCase(), "bareName");
 var BARE = /* @__PURE__ */ new Map();
 for (const [svc, file] of Object.entries(SERVICE_ICONS)) if (!BARE.has(bareName(svc))) BARE.set(bareName(svc), file);
-function iconForService(name, files) {
+function iconForService(name) {
   if (name && typeof name === "object") name = own(name, "en") || own(name, "pt") || own(name, "es") || Object.values(name)[0];
   if (!name || typeof name !== "string") return null;
   const exact = own(SERVICE_ICONS, name);
   if (exact) return exact;
-  const hit = BARE.get(bareName(name));
-  if (hit) return hit;
-  if (!files) return null;
-  const q = new Set(normTokens(name));
-  if (!q.size) return null;
-  let best = null;
-  for (const ent of fuzzyIndex(files)) {
-    if (ent.toks.length > q.size || !ent.toks.every((t) => q.has(t))) continue;
-    const score = ent.toks.length;
-    if (!best || score > best.score || score === best.score && ent.key.length < best.key.length) best = { file: ent.file, score, key: ent.key };
-  }
-  return best ? best.file : null;
+  return BARE.get(bareName(name)) ?? null;
 }
 __name(iconForService, "iconForService");
 
@@ -2889,29 +2676,8 @@ var PALETTE = ["#2f6fed", "#ff9900", "#1a7f37", "#8c4fff", "#11a5c3", "#dd344c",
 var paletteColor = /* @__PURE__ */ __name((i) => PALETTE[i % PALETTE.length], "paletteColor");
 
 // src/domain/shared/tones.ts
-var pick = /* @__PURE__ */ __name((table, key) => own(table, key), "pick");
-var AWS_ORANGE = "#FF9900";
-var TONE_COLORS = {
-  accent: AWS_ORANGE,
-  // AWS orange — default highlight
-  info: "#3B82F6",
-  // blue — informational
-  success: "#10B981",
-  // green
-  warn: "#F59E0B",
-  // amber
-  danger: "#EF4444",
-  // red
-  neutral: "#64748B",
-  // slate
-  // aliases → same colours as before
-  survive: "#10B981",
-  severed: "#EF4444",
-  degrade: "#F59E0B"
-};
-var STATUS_COLORS = { true: TONE_COLORS.success, false: TONE_COLORS.danger, warn: TONE_COLORS.warn };
 var DIAGRAM_TONES = {
-  accent: AWS_ORANGE,
+  accent: "#FF9900",
   info: "#2f6fed",
   success: "#1a7f37",
   warn: "#b7791f",
@@ -2921,9 +2687,7 @@ var DIAGRAM_TONES = {
   teal: "#11a5c3",
   pink: "#dd344c"
 };
-var PLAYER_TONE_NAMES = ["accent", "info", "success", "warn", "danger", "neutral"];
-var PLAYER_TONES = Object.fromEntries(PLAYER_TONE_NAMES.map((k) => [k, DIAGRAM_TONES[k]]));
-var diagramToneColor = /* @__PURE__ */ __name((tone8, fallback = DIAGRAM_TONES.info) => tone8 && (pick(DIAGRAM_TONES, tone8) || (/^#[0-9a-f]{3,8}$/i.test(tone8) ? tone8 : null)) || fallback, "diagramToneColor");
+var diagramToneColor = /* @__PURE__ */ __name((tone8, fallback = DIAGRAM_TONES.info) => tone8 && (own(DIAGRAM_TONES, tone8) || (/^#[0-9a-f]{3,8}$/i.test(tone8) ? tone8 : null)) || fallback, "diagramToneColor");
 
 // src/domain/typed/swimlane.ts
 var tone = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da raia (padrão: paleta)" };
@@ -2994,8 +2758,6 @@ var spec = {
     { from: "flows[].from", to: "steps[].id" },
     { from: "flows[].to", to: "steps[].id" }
   ],
-  // One step per process step, revealed in column order.
-  steps: /* @__PURE__ */ __name((doc) => (doc.steps || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Solicitação de serviço pelo cidadão") => ({
     kind: "swimlane",
     title,
@@ -3025,50 +2787,7 @@ var spec = {
       { from: "s5", to: "s6" },
       { from: "s6", to: "s7" }
     ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Atendimento com IA generativa e retorno para correção (laços)",
-      lanes: [
-        { id: "u", label: "Servidor solicitante" },
-        { id: "ag", label: "Agente de IA (Amazon Bedrock AgentCore)" },
-        { id: "kb", label: "Base de conhecimento" },
-        { id: "rev", label: "Revisor humano" }
-      ],
-      steps: [
-        { id: "a", lane: "u", label: "Envia pergunta", col: 0, type: "start" },
-        { id: "b", lane: "ag", label: "Classifica a intenção e aplica guardrails", col: 1 },
-        { id: "c", lane: "kb", label: "Recupera trechos relevantes (RAG)", col: 2 },
-        { id: "c2", lane: "kb", label: "Consulta normas vigentes", col: 2 },
-        { id: "d", lane: "ag", label: "Gera resposta com citações", col: 3 },
-        { id: "e", lane: "ag", label: "Confiança suficiente?", col: 4, type: "decision" },
-        { id: "f", lane: "rev", label: "Revisa e corrige a resposta", col: 5 },
-        { id: "g", lane: "rev", label: "Aprovada?", col: 6, type: "decision" },
-        { id: "h", lane: "u", label: "Recebe a resposta final", col: 7, type: "end" }
-      ],
-      flows: [
-        { from: "a", to: "b" },
-        { from: "b", to: "c" },
-        { from: "b", to: "c2" },
-        { from: "c", to: "d" },
-        { from: "c2", to: "d" },
-        { from: "d", to: "e" },
-        { from: "e", to: "h", label: "Sim" },
-        { from: "e", to: "f", label: "Não" },
-        { from: "f", to: "g" },
-        { from: "g", to: "h", label: "Sim" },
-        { from: "g", to: "d", label: "Refazer" },
-        { from: "g", to: "b", label: "Fora do escopo" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const lanes = new Map((doc.lanes || []).map((l) => [l.id, l.label]));
-    const st = new Map((doc.steps || []).map((s) => [s.id, s]));
-    const steps = [...doc.steps || []].sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
-    const flows = (doc.flows || []).map((f) => `${st.get(f.from)?.label || f.from} → ${st.get(f.to)?.label || f.to}${f.label ? ` (${f.label})` : ""}`);
-    return `Diagrama de raias com ${lanes.size} raias (${[...lanes.values()].join(", ")}) e ${steps.length} etapas: ${steps.map((s) => `${s.label} [${lanes.get(s.lane) || s.lane}${s.type && s.type !== "task" ? `, ${s.type === "decision" ? "decisão" : s.type === "start" ? "início" : "fim"}` : ""}]`).join("; ")}. Fluxos: ${flows.join("; ")}.`;
-  }, "describe")
+  }), "empty")
 };
 var swimlane_default = spec;
 
@@ -3110,23 +2829,6 @@ var spec2 = {
   },
   unique: ["nodes[].id"],
   refs: [{ from: "nodes[].parent", to: "nodes[].id" }],
-  // One step per depth level (root, then its children, ...).
-  steps: /* @__PURE__ */ __name((doc) => {
-    const nodes = doc.nodes || [];
-    const byId = new Map(nodes.map((n) => [n.id, n]));
-    let max = -1;
-    for (const n of nodes) {
-      let d = 0, cur = n;
-      const seen = /* @__PURE__ */ new Set();
-      while (cur?.parent && byId.has(cur.parent) && !seen.has(cur.id)) {
-        seen.add(cur.id);
-        cur = byId.get(cur.parent);
-        d++;
-      }
-      max = Math.max(max, d);
-    }
-    return max + 1;
-  }, "steps"),
   empty: /* @__PURE__ */ __name((title = "Centro de Excelência em Nuvem (CCoE)") => ({
     kind: "tree",
     title,
@@ -3145,56 +2847,7 @@ var spec2 = {
       { id: "rag", label: "RAG e agentes", sub: "Bases de conhecimento", parent: "ia" },
       { id: "gov", label: "IA responsável", sub: "Guardrails", parent: "ia" }
     ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Decomposição do portal de serviços ao cidadão (LR)",
-      direction: "LR",
-      nodes: [
-        { id: "r", label: "Portal de Serviços ao Cidadão", sub: "gov.br", tone: "info" },
-        { id: "a", label: "Atendimento", parent: "r" },
-        { id: "b", label: "Benefícios e auxílios sociais", parent: "r" },
-        { id: "c", label: "Documentos", parent: "r" },
-        { id: "a1", label: "Assistente virtual com IA generativa", sub: "Amazon Bedrock Agents", parent: "a" },
-        { id: "a2", label: "Agendamento", sub: "Amazon Connect", parent: "a" },
-        { id: "b1", label: "Solicitação", parent: "b" },
-        { id: "b2", label: "Acompanhamento", parent: "b" },
-        { id: "b3", label: "Recurso administrativo", parent: "b", tone: "warn" },
-        { id: "b11", label: "Validação de identidade", sub: "Login único", parent: "b1" },
-        { id: "b12", label: "Análise automática de elegibilidade", sub: "AWS Step Functions", parent: "b1" },
-        { id: "c1", label: "Emissão digital", parent: "c" },
-        { id: "c2", label: "Assinatura", sub: "ICP-Brasil", parent: "c" }
-      ]
-    },
-    {
-      title: "Organograma com muitas equipes (folhas empilhadas)",
-      nodes: [
-        { id: "sec", label: "Secretaria de Governo Digital", sub: "Secretário", tone: "accent" },
-        { id: "d1", label: "Infraestrutura", sub: "Diretoria", parent: "sec" },
-        { id: "d2", label: "Dados e IA", sub: "Diretoria", parent: "sec" },
-        { id: "d3", label: "Experiência do cidadão", sub: "Diretoria", parent: "sec" },
-        { id: "t1", label: "Nuvem", parent: "d1" },
-        { id: "t2", label: "Redes", parent: "d1" },
-        { id: "t3", label: "Observabilidade", parent: "d1" },
-        { id: "t4", label: "Continuidade de negócios", parent: "d1" },
-        { id: "t5", label: "Engenharia de dados", parent: "d2" },
-        { id: "t6", label: "Ciência de dados", parent: "d2" },
-        { id: "t7", label: "IA generativa", parent: "d2" },
-        { id: "t8", label: "Governança de dados", parent: "d2" },
-        { id: "t9", label: "Proteção de dados (LGPD)", parent: "d2" },
-        { id: "t10", label: "Design de serviços", parent: "d3" },
-        { id: "t11", label: "Acessibilidade", parent: "d3" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const nodes = doc.nodes || [];
-    const root = nodes.find((n) => !n.parent);
-    const kids = /* @__PURE__ */ __name((id) => nodes.filter((n) => n.parent === id), "kids");
-    const fmt = /* @__PURE__ */ __name((n) => `${n.label}${n.sub ? ` (${n.sub})` : ""}`, "fmt");
-    const lines2 = nodes.filter((n) => kids(n.id).length).map((n) => `${n.label} → ${kids(n.id).map(fmt).join(", ")}`);
-    return `Árvore com ${nodes.length} nós${root ? `, raiz ${fmt(root)}` : ""}. ${lines2.join("; ")}.`;
-  }, "describe")
+  }), "empty")
 };
 var tree_default = spec2;
 
@@ -3256,8 +2909,6 @@ var spec3 = {
     { from: "tasks[].section", to: "sections[].id" },
     { from: "tasks[].dependsOn[]", to: "tasks[].id" }
   ],
-  // One task per step (array order).
-  steps: /* @__PURE__ */ __name((doc) => (doc.tasks || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Migração para a AWS — onda 1") => ({
     kind: "gantt",
     title,
@@ -3277,48 +2928,7 @@ var spec3 = {
       { id: "cut", label: "Virada (cutover)", section: "ops", start: "2026-04-27", milestone: true, dependsOn: ["test"], tone: "danger" },
       { id: "hyper", label: "Operação assistida", section: "ops", start: "2026-04-27", durationDays: 21, dependsOn: ["cut"], tone: "success" }
     ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Programa de IA generativa — 2026 (muitas tarefas, longo prazo)",
-      today: "2026-05-04",
-      sections: [
-        { id: "s1", label: "Fundação e governança" },
-        { id: "s2", label: "Casos de uso prioritários do atendimento ao cidadão" },
-        { id: "s3", label: "Escala" }
-      ],
-      tasks: [
-        { id: "t1", label: "Política de uso responsável de IA", section: "s1", start: "2026-01-12", end: "2026-02-27", progress: 100, tone: "purple" },
-        { id: "t2", label: "Plataforma Amazon Bedrock com guardrails e observabilidade centralizada", section: "s1", start: "2026-02-02", end: "2026-04-17", progress: 85 },
-        { id: "t3", label: "Capacitação de 200 servidores", section: "s1", start: "2026-03-02", end: "2026-06-26", progress: 30, tone: "teal" },
-        { id: "t4", label: "Assistente de atendimento (RAG)", section: "s2", start: "2026-03-16", end: "2026-06-05", dependsOn: ["t2"], progress: 45 },
-        { id: "t5", label: "Triagem de processos", section: "s2", start: "2026-04-20", end: "2026-07-31", dependsOn: ["t2"], progress: 10 },
-        { id: "t6", label: "Resumo de pareceres jurídicos", section: "s2", start: "2026-05-04", durationDays: 70, dependsOn: ["t1"] },
-        { id: "t7", label: "Go-live do assistente", section: "s2", start: "2026-06-08", milestone: true, dependsOn: ["t4"], tone: "success" },
-        { id: "t8", label: "Avaliação contínua (LLM-as-judge)", section: "s3", start: "2026-06-08", end: "2026-09-30", dependsOn: ["t7"] },
-        { id: "t9", label: "Agentes com AgentCore", section: "s3", start: "2026-07-06", end: "2026-11-27", dependsOn: ["t5"], tone: "accent" },
-        { id: "t10", label: "FinOps de tokens", section: "s3", start: "2026-08-03", end: "2026-10-30", dependsOn: ["t8"], tone: "warn" },
-        { id: "t11", label: "Revisão anual do programa", section: "s3", start: "2026-12-07", milestone: true, dependsOn: ["t9", "t10"], tone: "danger" }
-      ]
-    },
-    {
-      title: "Sprint de PoC com Amazon Bedrock (escala semanal, sem seções)",
-      today: "2026-06-10",
-      tasks: [
-        { id: "k", label: "Kick-off com a área de negócio", start: "2026-06-01", milestone: true, tone: "accent" },
-        { id: "d", label: "Curadoria da base documental e preparação para a base de conhecimento", start: "2026-06-01", end: "2026-06-09", dependsOn: ["k"], progress: 100, tone: "info" },
-        { id: "r", label: "Pipeline RAG", start: "2026-06-08", durationDays: 10, dependsOn: ["d"], progress: 50, tone: "teal" },
-        { id: "g", label: "Guardrails e avaliação", start: "2026-06-15", end: "2026-06-26", dependsOn: ["r"], progress: 0, tone: "purple" },
-        { id: "u", label: "Interface piloto", start: "2026-06-10", end: "2026-06-24", progress: 20, tone: "pink" },
-        { id: "demo", label: "Demonstração executiva", start: "2026-06-30", milestone: true, dependsOn: ["g", "u"], tone: "success" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const secs = new Map((doc.sections || []).map((s) => [s.id, s.label]));
-    const t = (doc.tasks || []).map((x) => `${x.label}${x.section && secs.has(x.section) ? ` [${secs.get(x.section)}]` : ""}: ${x.milestone ? `marco em ${x.start}` : `${x.start} a ${x.end || `${x.durationDays || 1} dias`}`}${x.progress != null && !x.milestone ? `, ${x.progress}%` : ""}${x.dependsOn?.length ? `, depende de ${x.dependsOn.join(", ")}` : ""}`);
-    return `Gráfico de Gantt com ${(doc.tasks || []).length} tarefas${secs.size ? ` em ${secs.size} seções` : ""}. ${t.join("; ")}.`;
-  }, "describe")
+  }), "empty")
 };
 var gantt_default = spec3;
 
@@ -3359,8 +2969,6 @@ var spec4 = {
   },
   unique: ["events[].id"],
   refs: [],
-  // One event per step.
-  steps: /* @__PURE__ */ __name((doc) => (doc.events || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Jornada de adoção de IA generativa") => ({
     kind: "timeline",
     title,
@@ -3373,24 +2981,7 @@ var spec4 = {
       { id: "e5", date: "Dez 2025", label: "Produção", desc: "Canal do cidadão com agentes e observabilidade ponta a ponta", tone: "success" },
       { id: "e6", date: "2026", label: "Escala", desc: "Novos domínios e reaproveitamento da plataforma", tone: "accent" }
     ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Marcos da migração para a nuvem (vertical)",
-      orientation: "vertical",
-      events: [
-        { id: "m1", date: "2023-01", label: "Avaliação de prontidão (MRA)", desc: "Inventário de 420 aplicações e análise de dependências com o AWS Application Discovery Service", tone: "neutral" },
-        { id: "m2", date: "2023-04", label: "Landing zone", desc: "AWS Control Tower, contas por ambiente e rede híbrida com AWS Direct Connect", tone: "info" },
-        { id: "m3", date: "2023-08", label: "Primeira onda", desc: "Sistemas administrativos migrados com AWS Application Migration Service", tone: "teal" },
-        { id: "m4", date: "2024-02", label: "Bancos de dados gerenciados", desc: "Oracle e SQL Server para Amazon RDS e Amazon Aurora PostgreSQL com AWS DMS", tone: "purple" },
-        { id: "m5", date: "2024-07", label: "Incidente de capacidade evitado", desc: "Auto Scaling absorveu pico de 8× no período de inscrições", tone: "warn" },
-        { id: "m6", date: "2024-11", label: "Desligamento do datacenter legado", tone: "danger" },
-        { id: "m7", date: "2025-03", label: "Modernização contínua com contêineres e serverless em toda a carteira de sistemas", desc: "Amazon EKS, AWS Lambda e esteiras de CI/CD padronizadas", tone: "success" },
-        { id: "m8", date: "2025-09", label: "FinOps", desc: "Savings Plans e rightsizing: redução de 31% no custo mensal", tone: "accent" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => `Linha do tempo ${doc.orientation === "vertical" ? "vertical" : "horizontal"} com ${(doc.events || []).length} eventos: ${(doc.events || []).map((e) => `${e.date} — ${e.label}${e.desc ? ` (${e.desc})` : ""}`).join("; ")}.`, "describe")
+  }), "empty")
 };
 var timeline_default = spec4;
 
@@ -3469,8 +3060,6 @@ var spec5 = {
     { from: "relations[].from", to: "entities[].id" },
     { from: "relations[].to", to: "entities[].id" }
   ],
-  // Reveal one entity per step; a relation appears once both ends are shown.
-  steps: /* @__PURE__ */ __name((doc) => (doc.entities || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Sistema de benefícios previdenciários") => ({
     kind: "er",
     title,
@@ -3542,37 +3131,7 @@ var spec5 = {
       { from: "requerimento", to: "documento", fromCard: "1", toCard: "1..*", label: "anexa" },
       { from: "requerimento", to: "analise", fromCard: "1", toCard: "0..1", label: "recebe" }
     ]
-  }), "empty"),
-  describe: /* @__PURE__ */ __name((doc) => {
-    const ents = doc.entities || [];
-    const name = /* @__PURE__ */ __name((id) => ents.find((e) => e.id === id)?.label || id, "name");
-    return `Diagrama entidade-relacionamento com ${ents.length} tabela(s): ${ents.map((e) => `${e.label} (${(e.columns || []).map((c) => c.name + (c.pk ? " PK" : "") + (c.fk ? " FK" : "")).join(", ")})`).join("; ")}. Relacionamentos: ${(doc.relations || []).map((r2) => `${name(r2.from)} ${r2.fromCard} — ${r2.toCard} ${name(r2.to)}${r2.label ? ` (${r2.label})` : ""}`).join("; ") || "nenhum"}.`;
-  }, "describe"),
-  samples: [
-    {
-      title: "Plataforma de atendimento com IA generativa — esquema completo",
-      direction: "TB",
-      entities: [
-        { id: "orgao", label: "orgao_publico", tone: "info", columns: [{ name: "id", type: "uuid", pk: true }, { name: "sigla", type: "varchar(16)" }, { name: "nome_completo_do_orgao", type: "varchar(255)" }] },
-        { id: "servidor", label: "servidor_responsavel_pelo_atendimento", tone: "neutral", columns: [{ name: "id", type: "uuid", pk: true }, { name: "orgao_id", type: "uuid", fk: true }, { name: "gestor_id", type: "uuid", fk: true, nullable: true, note: "autorrelacionamento hierárquico" }, { name: "matricula_siape", type: "char(7)" }] },
-        { id: "conversa", label: "conversa", tone: "accent", columns: [{ name: "id", type: "uuid", pk: true }, { name: "orgao_id", type: "uuid", fk: true }, { name: "servidor_id", type: "uuid", fk: true, nullable: true }, { name: "canal", type: "varchar(16)" }, { name: "iniciada_em", type: "timestamptz" }] },
-        { id: "mensagem", label: "mensagem", tone: "purple", columns: [{ name: "id", type: "bigint", pk: true }, { name: "conversa_id", type: "uuid", fk: true }, { name: "papel", type: "varchar(10)" }, { name: "conteudo", type: "text" }, { name: "tokens_entrada", type: "int" }, { name: "tokens_saida", type: "int" }] },
-        { id: "chamada", label: "chamada_ferramenta", tone: "teal", columns: [{ name: "id", type: "bigint", pk: true }, { name: "mensagem_id", type: "bigint", fk: true }, { name: "ferramenta", type: "varchar(64)" }, { name: "argumentos", type: "jsonb" }, { name: "latencia_ms", type: "int" }] },
-        { id: "avaliacao", label: "avaliacao", tone: "success", columns: [{ name: "conversa_id", type: "uuid", pk: true, fk: true }, { name: "nota", type: "smallint" }, { name: "comentario", type: "text", nullable: true }] },
-        { id: "fonte", label: "fonte_conhecimento", tone: "warn", columns: [{ name: "id", type: "uuid", pk: true }, { name: "orgao_id", type: "uuid", fk: true }, { name: "uri", type: "varchar(1024)", note: "Amazon Bedrock Knowledge Bases" }] }
-      ],
-      relations: [
-        { from: "orgao", to: "servidor", fromCard: "1", toCard: "1..*", label: "lota" },
-        { from: "servidor", to: "servidor", fromCard: "0..1", toCard: "0..*", label: "chefia" },
-        { from: "orgao", to: "conversa", fromCard: "1", toCard: "0..*", label: "atende" },
-        { from: "servidor", to: "conversa", fromCard: "0..1", toCard: "0..*", label: "assume" },
-        { from: "conversa", to: "mensagem", fromCard: "1", toCard: "1..*", label: "contém" },
-        { from: "mensagem", to: "chamada", fromCard: "1", toCard: "0..*", label: "aciona" },
-        { from: "conversa", to: "avaliacao", fromCard: "1", toCard: "0..1", label: "recebe" },
-        { from: "orgao", to: "fonte", fromCard: "1", toCard: "0..*", label: "publica" }
-      ]
-    }
-  ]
+  }), "empty")
 };
 var er_default = spec5;
 
@@ -3633,8 +3192,6 @@ var spec6 = {
     { from: "relations[].from", to: "classes[].id" },
     { from: "relations[].to", to: "classes[].id" }
   ],
-  // Reveal one class per step; a relation appears once both ends are shown.
-  steps: /* @__PURE__ */ __name((doc) => (doc.classes || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Agente com uso de ferramentas (tool use)") => ({
     kind: "class",
     title,
@@ -3655,38 +3212,7 @@ var spec6 = {
       { from: "abrirChamado", to: "ferramenta", type: "realization" },
       { from: "agente", to: "bedrock", type: "dependency", label: "chama" }
     ]
-  }), "empty"),
-  describe: /* @__PURE__ */ __name((doc) => {
-    const cls = doc.classes || [];
-    const name = /* @__PURE__ */ __name((id) => cls.find((c) => c.id === id)?.name || id, "name");
-    const pt = { inheritance: "herda de", realization: "implementa", association: "associa-se a", aggregation: "agrega", composition: "é composto de", dependency: "depende de" };
-    return `Diagrama de classes UML com ${cls.length} classe(s): ${cls.map((c) => `${c.stereotype ? `«${c.stereotype}» ` : ""}${c.name}${(c.attributes || []).length ? ` (atributos: ${(c.attributes || []).join(", ")})` : ""}${(c.methods || []).length ? ` (métodos: ${(c.methods || []).join(", ")})` : ""}`).join("; ")}. Relações: ${(doc.relations || []).map((r2) => `${name(r2.from)} ${pt[r2.type] || r2.type} ${name(r2.to)}${r2.label ? ` (${r2.label})` : ""}`).join("; ") || "nenhuma"}.`;
-  }, "describe"),
-  samples: [
-    {
-      title: "Domínio de concessão de benefícios — todas as relações",
-      classes: [
-        { id: "entidade", name: "EntidadeAuditavel", stereotype: "abstract", attributes: ["# criadoEm: Instant", "# atualizadoPor: string"], methods: ["+ registrarAuditoria(evento: EventoDominio): void"] },
-        { id: "requerimento", name: "RequerimentoDeBeneficioPrevidenciario", attributes: ["- protocolo: string", "- situacao: SituacaoRequerimento", "- solicitante: Cidadao"], methods: ["+ submeter(): void", "+ deferir(parecer: Parecer): void", "+ indeferir(motivo: string): void"] },
-        { id: "situacao", name: "SituacaoRequerimento", stereotype: "enum", attributes: ["RASCUNHO", "EM_ANALISE", "DEFERIDO", "INDEFERIDO"] },
-        { id: "cidadao", name: "Cidadao", attributes: ["- cpf: Cpf", "- nome: string"] },
-        { id: "parecer", name: "Parecer", attributes: ["- texto: string", "- confianca: float"] },
-        { id: "analisador", name: "AnalisadorAutomatico", stereotype: "interface", methods: ["+ analisar(r: Requerimento): Parecer"] },
-        { id: "analisadorIa", name: "AnalisadorBedrock", methods: ["+ analisar(r: Requerimento): Parecer"] },
-        { id: "tarefa", name: "Tarefa", attributes: ["- subtarefas: Tarefa[]"], methods: ["+ concluir(): void"] }
-      ],
-      relations: [
-        { from: "requerimento", to: "entidade", type: "inheritance" },
-        { from: "requerimento", to: "situacao", type: "association", toMult: "1" },
-        { from: "requerimento", to: "cidadao", type: "association", label: "solicitante", fromMult: "0..*", toMult: "1" },
-        { from: "requerimento", to: "parecer", type: "composition", fromMult: "1", toMult: "0..1" },
-        { from: "analisadorIa", to: "analisador", type: "realization" },
-        { from: "analisador", to: "requerimento", type: "dependency", label: "analisa" },
-        { from: "tarefa", to: "tarefa", type: "aggregation", label: "subtarefas", fromMult: "1", toMult: "0..*" },
-        { from: "requerimento", to: "tarefa", type: "aggregation", toMult: "0..*" }
-      ]
-    }
-  ]
+  }), "empty")
 };
 var class_default = spec6;
 
@@ -3744,8 +3270,6 @@ var spec7 = {
   },
   unique: ["columns[].id", "cards[].id"],
   refs: [{ from: "cards[].column", to: "columns[].id" }],
-  // Reveal one column (with its cards) per step, left → right.
-  steps: /* @__PURE__ */ __name((doc) => (doc.columns || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Sprint 14 — migração para a nuvem") => ({
     kind: "kanban",
     title,
@@ -3767,44 +3291,7 @@ var spec7 = {
       { id: "c9", column: "feito", title: "Conexão AWS Direct Connect com o datacenter", tags: ["rede"], owner: "Heitor Alves", tone: "success" },
       { id: "c10", column: "feito", title: "Contas e acesso via IAM Identity Center", tags: ["identidade"], owner: "Ana Souza" }
     ]
-  }), "empty"),
-  describe: /* @__PURE__ */ __name((doc) => {
-    const cards = doc.cards || [];
-    return `Quadro Kanban com ${(doc.columns || []).length} coluna(s): ${(doc.columns || []).map((c) => {
-      const cs = cards.filter((k) => k.column === c.id);
-      return `${c.label} (${cs.length}${c.limit != null ? ` de limite ${c.limit}` : ""} cartão(ões)${cs.length ? `: ${cs.map((k) => k.title + (k.blocked ? " [bloqueado]" : "") + (k.owner ? ` — ${k.owner}` : "")).join(", ")}` : ""})`;
-    }).join("; ")}.`;
-  }, "describe"),
-  samples: [
-    {
-      title: "Programa de modernização — quadro do portfólio com muitos itens",
-      columns: [
-        { id: "ideias", label: "Ideias", tone: "neutral" },
-        { id: "priorizado", label: "Priorizado para o próximo trimestre", limit: 4, tone: "teal" },
-        { id: "desenv", label: "Desenvolvimento", limit: 3, tone: "info" },
-        { id: "homolog", label: "Homologação", limit: 2, tone: "warn" },
-        { id: "producao", label: "Produção", tone: "success" },
-        { id: "vazio", label: "Descontinuado", tone: "danger" }
-      ],
-      cards: [
-        { id: "k1", column: "ideias", title: "Chatbot de primeiro atendimento ao cidadão com base de conhecimento oficial", tags: ["genai", "atendimento", "cidadão"], owner: "Marina" },
-        { id: "k2", column: "ideias", title: "Data lake de indicadores", tags: ["dados"] },
-        { id: "k3", column: "ideias", title: "OCR de documentos digitalizados", tags: ["textract"], owner: "Paulo Henrique Cardoso" },
-        { id: "k4", column: "priorizado", title: "Portal de serviços em React + gov.br", tags: ["frontend", "acessibilidade"], owner: "Luiza Campos" },
-        { id: "k5", column: "priorizado", title: "Observabilidade unificada", tags: ["cloudwatch"], owner: "Rafael" },
-        { id: "k6", column: "desenv", title: "API de consulta de benefícios", tags: ["api", "lambda"], owner: "Tiago Moura", tone: "info" },
-        { id: "k7", column: "desenv", title: "Migração de filas para Amazon SQS", tags: ["mensageria"], owner: "Vera Lúcia", blocked: true },
-        { id: "k8", column: "desenv", title: "Agente de triagem de processos", tags: ["genai", "agentes"], owner: "Wagner", tone: "purple" },
-        { id: "k9", column: "desenv", title: "Cache com Amazon ElastiCache", tags: ["performance"], owner: "Yara" },
-        { id: "k10", column: "homolog", title: "Revisão de acessibilidade WCAG 2.2", tags: ["a11y"], owner: "Zeca", blocked: true },
-        { id: "k11", column: "homolog", title: "Teste de carga com Distributed Load Testing", tags: ["carga"], owner: "Ana" },
-        { id: "k12", column: "homolog", title: "Pentest da API pública", tags: ["segurança"], owner: "Bruno", tone: "danger" },
-        { id: "k13", column: "producao", title: "Autenticação via gov.br", tags: ["identidade"], owner: "Carla" },
-        { id: "k14", column: "producao", title: "Backup com AWS Backup", owner: "Diego" },
-        { id: "k15", column: "producao", title: "WAF na borda", tags: ["segurança", "borda"] }
-      ]
-    }
-  ]
+  }), "empty")
 };
 var kanban_default = spec7;
 
@@ -3872,8 +3359,6 @@ var spec8 = {
   },
   unique: ["stages[].id", "steps[].id", "personas[].id"],
   refs: [{ from: "steps[].stage", to: "stages[].id" }],
-  // Reveal one stage (header + its steps) per step, left → right.
-  steps: /* @__PURE__ */ __name((doc) => (doc.stages || []).length, "steps"),
   empty: /* @__PURE__ */ __name((title = "Jornada do cidadão: solicitar benefício online") => ({
     kind: "journey",
     title,
@@ -3894,31 +3379,7 @@ var spec8 = {
       { id: "s6", stage: "analise", label: "Analisa e decide o pedido", actor: "srv", emotion: 1, opportunities: ["Resumo do processo por IA"] },
       { id: "s7", stage: "result", label: "Recebe a concessão e o 1º pagamento", actor: "cid", emotion: 2 }
     ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Story map: onboarding em plataforma de dados (casos extremos)",
-      stages: [
-        { id: "a", label: "Solicitação de acesso ao lago de dados corporativo" },
-        { id: "b", label: "Aprovação" },
-        { id: "c", label: "Primeira consulta" }
-      ],
-      steps: [
-        { id: "p1", stage: "a", label: "Abre chamado no portal de serviços pedindo acesso ao domínio de dados de benefícios previdenciários", actor: "Analista de dados", emotion: -2, pains: ["Não sabe qual domínio pedir", "Formulário sem ajuda contextual", "Precisa de aprovação do gestor e do dono do dado"], opportunities: ["Catálogo com busca semântica", "Amazon DataZone"] },
-        { id: "p2", stage: "b", label: "Aguarda aprovação", actor: "Analista de dados", emotion: -2, pains: ["Espera de 10 dias úteis"] },
-        { id: "p3", stage: "b", label: "Aprova com ressalvas", actor: "Dono do dado", emotion: -1, opportunities: ["Políticas com AWS Lake Formation"] },
-        { id: "p4", stage: "c", label: "Roda a primeira query", emotion: 1 },
-        { id: "p5", stage: "c", label: "Compartilha o painel", actor: "Analista de dados" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const stages = doc.stages || [], steps = doc.steps || [];
-    return `Jornada com ${stages.length} etapas e ${steps.length} passos. ` + stages.map((s) => {
-      const ss = steps.filter((p) => p.stage === s.id);
-      return `${s.label}: ${ss.map((p) => `${p.label}${p.emotion != null ? ` (emoção ${p.emotion})` : ""}${p.pains?.length ? `; dores: ${p.pains.join(", ")}` : ""}${p.opportunities?.length ? `; oportunidades: ${p.opportunities.join(", ")}` : ""}`).join(" | ") || "sem passos"}`;
-    }).join(". ") + ".";
-  }, "describe")
+  }), "empty")
 };
 var journey_default = spec8;
 
@@ -3982,8 +3443,6 @@ var spec9 = {
   },
   unique: ["layers[].id"],
   refs: [{ from: "sideRails[].span[]", to: "layers[].id" }],
-  // Reveal layers bottom → top (foundation first); side rails on the last step.
-  steps: /* @__PURE__ */ __name((doc) => (doc.layers || []).length + ((doc.sideRails || []).length ? 1 : 0), "steps"),
   empty: /* @__PURE__ */ __name((title = "Plataforma de IA generativa para o governo") => ({
     kind: "layers",
     title,
@@ -4000,33 +3459,13 @@ var spec9 = {
       { label: "Observabilidade", tone: "accent", span: ["app", "infra"] },
       { label: "Governança de IA", tone: "purple", span: ["app", "mod"] }
     ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Arquitetura de referência de dados (rótulos longos, muitos itens)",
-      layers: [
-        { id: "cons", label: "Consumo analítico e painéis de transparência pública", desc: "Painéis para gestores, órgãos de controle e sociedade; APIs de dados abertos com limites de uso", items: ["Amazon QuickSight", "Portal de dados abertos", "API Gateway", "Notebooks", "Relatórios regulatórios", "Exportação CSV"] },
-        { id: "proc", label: "Processamento", items: ["AWS Glue", "Amazon EMR Serverless", "Amazon Athena", "Amazon Redshift Serverless", "AWS Step Functions", "Amazon MWAA", "dbt", "Validação de qualidade", "Mascaramento de CPF", "Deduplicação", "Enriquecimento geográfico", "Particionamento por competência"] },
-        { id: "arm", label: "Armazenamento", desc: "Zonas bruta, refinada e curada", items: ["Amazon S3", "Apache Iceberg", "Amazon S3 Tables"] },
-        { id: "ing", label: "Ingestão" }
-      ],
-      sideRails: [
-        { label: "Catálogo, linhagem e controle de acesso com AWS Lake Formation", span: ["cons", "arm"] }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const ls = doc.layers || [];
-    const rails = doc.sideRails || [];
-    return `Pilha de ${ls.length} camadas, de cima para baixo: ${ls.map((l) => `${l.label}${l.items?.length ? ` (${l.items.join(", ")})` : ""}`).join("; ")}.` + (rails.length ? ` Trilhos transversais: ${rails.map((r2) => r2.label + (r2.span?.length === 2 ? ` (de ${ls.find((l) => l.id === r2.span?.[0])?.label || r2.span[0]} a ${ls.find((l) => l.id === r2.span?.[1])?.label || r2.span[1]})` : " (todas as camadas)")).join("; ")}.` : "");
-  }, "describe")
+  }), "empty")
 };
 var layers_default = spec9;
 
 // src/domain/typed/index.ts
 var SPECS = [swimlane_default, tree_default, gantt_default, timeline_default, er_default, class_default, kanban_default, journey_default, layers_default];
 var DIAGRAM_TYPES = Object.fromEntries(SPECS.map((s) => [s.kind, s]));
-var TYPED_KINDS = SPECS.map((s) => s.kind);
 var getDiagramType = /* @__PURE__ */ __name((kind) => own(DIAGRAM_TYPES, kind) || null, "getDiagramType");
 var kindOf = /* @__PURE__ */ __name((doc) => doc != null && typeof doc === "object" ? doc.kind : void 0, "kindOf");
 function validateTypedDiagram(doc) {
@@ -7108,7 +6547,6 @@ import { z as z12 } from "zod";
 
 // src/domain/schemas/schema-ids.ts
 var SCHEMA_BASE = "https://raw.githubusercontent.com/fedhinen/vela/main/schema/";
-var SPEC_SCHEMA_ID = `${SCHEMA_BASE}spec.schema.json`;
 
 // src/application/use-cases/contracts.ts
 var posix = {

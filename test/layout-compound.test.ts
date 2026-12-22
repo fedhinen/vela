@@ -4,7 +4,7 @@
 // engine gets (planCompoundLayout / planLayeredLayout) and the reading of its
 // answer, driven here with hand-written engine results.
 import { describe, it, expect } from 'vitest';
-import { planCompoundLayout, planLayeredLayout, isRadialLayout, radialCompoundLayout } from '#domain/layout/compound.ts';
+import { planCompoundLayout } from '#domain/layout/compound.ts';
 import { DEFAULT_GEOMETRY, elkGraphOptions } from '#domain/layout/geometry.ts';
 import type { LayoutGraph, LayoutGraphNode } from '#domain/layout/layout-graph.ts';
 
@@ -127,60 +127,5 @@ describe('planCompoundLayout — reading the engine answer', () => {
   it('a service the engine left out is placed at the origin', () => {
     const res = plan.read({ ...plan.graph, children: [] });
     expect(res.nodes.map((n) => [n.id, n.position])).toEqual(['a', 'b', 'c', 'd'].map((id) => [id, { x: 0, y: 0 }]));
-  });
-});
-
-describe('planLayeredLayout — the dagre fallback', () => {
-  it('reads node centers into top-left positions', () => {
-    const plan = planLayeredLayout(nodes.slice(0, 2), edges.slice(0, 1), {}, {});
-    const out = plan.read({ width: 0, height: 0, nodes: { a: { x: 100, y: 100, width: 180, height: 130 }, b: { x: 400, y: 100, width: 180, height: 130 } }, edges: [] });
-    expect(out).toEqual([{ id: 'a', position: { x: 10, y: 35 } }, { id: 'b', position: { x: 310, y: 35 } }]);
-  });
-  it('sizes groups as the bbox union of members (deepest first) with depth-aware padding', () => {
-    const plan = planLayeredLayout(nodes, edges, membership, { groups });
-    const centers = { acct: { x: 0, y: 0, width: 1, height: 1 }, vpc: { x: 0, y: 0, width: 1, height: 1 }, sub: { x: 0, y: 0, width: 1, height: 1 },
-      a: { x: 90, y: 65, width: 180, height: 130 }, b: { x: 400, y: 400, width: 180, height: 130 }, c: { x: 700, y: 400, width: 180, height: 130 }, d: { x: 1000, y: 400, width: 180, height: 130 } };
-    const out = plan.read({ width: 0, height: 0, nodes: centers, edges: [] });
-    const box = (id: string) => out.find((n) => n.id === id) as { position: { x: number; y: number }; style: { width: number; height: number } };
-    // sub (height 0): pad 40, padTop 56 around c..d (610..1090 × 335..465).
-    expect(box('sub').position).toEqual({ x: 570, y: 279 });
-    expect(box('sub').style).toMatchObject({ width: 560, height: 226 });
-    // vpc (height 1) wraps b and the sub box with 16 extra + one label step.
-    expect(box('vpc').position.x).toBeLessThan(box('sub').position.x);
-    expect(box('vpc').position.y).toBeLessThan(box('sub').position.y);
-    // Emitted outermost first, then the services.
-    expect(out.map((n) => n.id)).toEqual(['acct', 'vpc', 'sub', 'a', 'b', 'c', 'd']);
-  });
-  it('separates overlapping top-level groups (and moves their members)', () => {
-    const two = [{ id: 'g1', variant: 'vpc' }, { id: 'g2', variant: 'vpc' }];
-    const plan = planLayeredLayout([svc('p'), svc('q')], [], { p: 'g1', q: 'g2' }, { groups: two });
-    const out = plan.read({ width: 0, height: 0, nodes: { g1: { x: 0, y: 0, width: 1, height: 1 }, g2: { x: 0, y: 0, width: 1, height: 1 }, p: { x: 100, y: 100, width: 180, height: 130 }, q: { x: 150, y: 120, width: 180, height: 130 } }, edges: [] });
-    const g1 = out.find((n) => n.id === 'g1') as { position: { x: number; y: number }; style: { width: number; height: number } };
-    const g2 = out.find((n) => n.id === 'g2') as { position: { x: number; y: number }; style: { width: number; height: number } };
-    const dx = Math.min(g1.position.x + g1.style.width, g2.position.x + g2.style.width) - Math.max(g1.position.x, g2.position.x);
-    const dy = Math.min(g1.position.y + g1.style.height, g2.position.y + g2.style.height) - Math.max(g1.position.y, g2.position.y);
-    expect(dx <= 0 || dy <= 0).toBe(true);
-    const q = out.find((n) => n.id === 'q') as { position: { x: number; y: number } };
-    expect(q.position.x >= g2.position.x && q.position.y >= g2.position.y).toBe(true);
-  });
-  it('a service the layout did not place keeps no position', () => {
-    const plan = planLayeredLayout([svc('a')], [], {}, {});
-    expect(plan.read({ width: 0, height: 0, nodes: {}, edges: [] })).toEqual([{ id: 'a' }]);
-  });
-});
-
-describe('radial placement', () => {
-  it('applies to RADIAL with no groups and more than one node', () => {
-    expect(isRadialLayout(3, { direction: 'RADIAL' })).toBe(true);
-    expect(isRadialLayout(1, { direction: 'RADIAL' })).toBe(false);
-    expect(isRadialLayout(3, { direction: 'RADIAL', groups: [{ id: 'g' }] })).toBe(false);
-    expect(isRadialLayout(3, { direction: 'LR' })).toBe(false);
-  });
-  it('puts the most connected node at the center, the rest on a ring', () => {
-    const out = radialCompoundLayout(['h', 'x', 'y', 'z'].map(svc), [{ id: '1', source: 'h', target: 'x' }, { id: '2', source: 'h', target: 'y' }, { id: '3', source: 'z', target: 'h' }]);
-    const c = out[0];
-    expect(c.id).toBe('h');
-    const r = out.slice(1).map((n) => Math.hypot(n.position.x - c.position.x, n.position.y - c.position.y));
-    for (const d of r) expect(d).toBeCloseTo(260, 6);
   });
 });

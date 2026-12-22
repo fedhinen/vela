@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// er → .drawio. Table sizes from the React view (adapters/react/typed/er.tsx),
+// er → .drawio. Table sizes from the React view,
 // placed by the layered layout port (dagre, as in the view); each table is a
 // draw.io shape=table with one row per column (PK / FK, name, type), and each
 // relation an entityRelation edge with crow's-foot ends per cardinality.

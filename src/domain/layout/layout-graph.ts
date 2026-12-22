@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // The graphs a layout engine takes and returns (types only). Two shapes, one per
-// kind of engine the core drives (see ports.ts):
+// kind of engine the layout drives (see ports.ts):
 //
 //   • LayoutGraph — a COMPOUND graph: containers nest their children, edges
 //     connect leaves anywhere in the tree. The subset of the ELK JSON graph the

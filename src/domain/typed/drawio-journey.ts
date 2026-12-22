@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// journey → .drawio. Geometry ported from the React view (adapters/react/typed/journey.tsx):
+// journey → .drawio. Geometry ported from the React view:
 // columns = steps under stage chevrons; rows = step cards, the emotion curve
 // (one curved edge through a face per step), pains and opportunities chips.
 import type { JourneyDoc, JourneyStep } from "./index.ts";

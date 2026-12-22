@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // AWS4 official group styles, generated from the shared GROUP_VARIANTS table
-// (single source of truth in the core), the 12 AWS container types.
+// (providers/aws/groups.ts), the 12 AWS container types.
 /** Author text: a string or a per-language map (the drawio path interpolates it as-is). */
 type LangText = string | Partial<Record<string, string>>;
 import { escapeXml, htmlValue } from "#domain/shared/xml.ts";

@@ -93,8 +93,6 @@ const spec: TypedDiagramSpec<ErDoc> = {
     { from: 'relations[].from', to: 'entities[].id' },
     { from: 'relations[].to', to: 'entities[].id' },
   ],
-  // Reveal one entity per step; a relation appears once both ends are shown.
-  steps: (doc) => (doc.entities || []).length,
   empty: (title = 'Sistema de benefícios previdenciários') => ({
     kind: 'er', title, direction: 'LR',
     entities: [
@@ -155,35 +153,6 @@ const spec: TypedDiagramSpec<ErDoc> = {
       { from: 'requerimento', to: 'analise', fromCard: '1', toCard: '0..1', label: 'recebe' },
     ],
   }),
-  describe: (doc) => {
-    const ents = doc.entities || []
-    const name = (id: string) => ents.find(e => e.id === id)?.label || id
-    return `Diagrama entidade-relacionamento com ${ents.length} tabela(s): ${ents.map(e => `${e.label} (${(e.columns || []).map(c => c.name + (c.pk ? ' PK' : '') + (c.fk ? ' FK' : '')).join(', ')})`).join('; ')}. Relacionamentos: ${(doc.relations || []).map(r => `${name(r.from)} ${r.fromCard} — ${r.toCard} ${name(r.to)}${r.label ? ` (${r.label})` : ''}`).join('; ') || 'nenhum'}.`
-  },
-  samples: [
-    {
-      title: 'Plataforma de atendimento com IA generativa — esquema completo', direction: 'TB',
-      entities: [
-        { id: 'orgao', label: 'orgao_publico', tone: 'info', columns: [{ name: 'id', type: 'uuid', pk: true }, { name: 'sigla', type: 'varchar(16)' }, { name: 'nome_completo_do_orgao', type: 'varchar(255)' }] },
-        { id: 'servidor', label: 'servidor_responsavel_pelo_atendimento', tone: 'neutral', columns: [{ name: 'id', type: 'uuid', pk: true }, { name: 'orgao_id', type: 'uuid', fk: true }, { name: 'gestor_id', type: 'uuid', fk: true, nullable: true, note: 'autorrelacionamento hierárquico' }, { name: 'matricula_siape', type: 'char(7)' }] },
-        { id: 'conversa', label: 'conversa', tone: 'accent', columns: [{ name: 'id', type: 'uuid', pk: true }, { name: 'orgao_id', type: 'uuid', fk: true }, { name: 'servidor_id', type: 'uuid', fk: true, nullable: true }, { name: 'canal', type: 'varchar(16)' }, { name: 'iniciada_em', type: 'timestamptz' }] },
-        { id: 'mensagem', label: 'mensagem', tone: 'purple', columns: [{ name: 'id', type: 'bigint', pk: true }, { name: 'conversa_id', type: 'uuid', fk: true }, { name: 'papel', type: 'varchar(10)' }, { name: 'conteudo', type: 'text' }, { name: 'tokens_entrada', type: 'int' }, { name: 'tokens_saida', type: 'int' }] },
-        { id: 'chamada', label: 'chamada_ferramenta', tone: 'teal', columns: [{ name: 'id', type: 'bigint', pk: true }, { name: 'mensagem_id', type: 'bigint', fk: true }, { name: 'ferramenta', type: 'varchar(64)' }, { name: 'argumentos', type: 'jsonb' }, { name: 'latencia_ms', type: 'int' }] },
-        { id: 'avaliacao', label: 'avaliacao', tone: 'success', columns: [{ name: 'conversa_id', type: 'uuid', pk: true, fk: true }, { name: 'nota', type: 'smallint' }, { name: 'comentario', type: 'text', nullable: true }] },
-        { id: 'fonte', label: 'fonte_conhecimento', tone: 'warn', columns: [{ name: 'id', type: 'uuid', pk: true }, { name: 'orgao_id', type: 'uuid', fk: true }, { name: 'uri', type: 'varchar(1024)', note: 'Amazon Bedrock Knowledge Bases' }] },
-      ],
-      relations: [
-        { from: 'orgao', to: 'servidor', fromCard: '1', toCard: '1..*', label: 'lota' },
-        { from: 'servidor', to: 'servidor', fromCard: '0..1', toCard: '0..*', label: 'chefia' },
-        { from: 'orgao', to: 'conversa', fromCard: '1', toCard: '0..*', label: 'atende' },
-        { from: 'servidor', to: 'conversa', fromCard: '0..1', toCard: '0..*', label: 'assume' },
-        { from: 'conversa', to: 'mensagem', fromCard: '1', toCard: '1..*', label: 'contém' },
-        { from: 'mensagem', to: 'chamada', fromCard: '1', toCard: '0..*', label: 'aciona' },
-        { from: 'conversa', to: 'avaliacao', fromCard: '1', toCard: '0..1', label: 'recebe' },
-        { from: 'orgao', to: 'fonte', fromCard: '1', toCard: '0..*', label: 'publica' },
-      ],
-    },
-  ],
 }
 
 export default spec

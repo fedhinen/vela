@@ -1,9 +1,8 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Driven ports: the graph-layout engines the core orchestrates. The algorithm
-// that turns a diagram into a graph and the graph's result back into positioned
-// nodes lives in the core (domain/compoundLayout.ts, application/layout.ts); an
-// engine only places boxes. Adapters: adapters/layout/elk.ts, adapters/layout/dagre.ts.
+// The graph-layout engine ports. Turning a diagram into a graph and the
+// graph's result back into positioned nodes is compound.ts / engine.ts; an
+// engine only places boxes. Implementations: engines/elk.ts, engines/dagre.ts.
 import type { LayeredGraph, LayeredLayout, LayoutGraph } from "./layout-graph.ts";
 
 /** Compound (nested) graph layout, asynchronous — ELK's layered algorithm in

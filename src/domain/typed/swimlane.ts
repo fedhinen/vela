@@ -83,8 +83,6 @@ const spec: TypedDiagramSpec<SwimlaneDoc> = {
     { from: 'flows[].from', to: 'steps[].id' },
     { from: 'flows[].to', to: 'steps[].id' },
   ],
-  // One step per process step, revealed in column order.
-  steps: (doc) => (doc.steps || []).length,
   empty: (title = 'Solicitação de serviço pelo cidadão') => ({
     kind: 'swimlane', title,
     lanes: [
@@ -114,49 +112,6 @@ const spec: TypedDiagramSpec<SwimlaneDoc> = {
       { from: 's6', to: 's7' },
     ],
   }),
-  samples: [
-    {
-      title: 'Atendimento com IA generativa e retorno para correção (laços)',
-      lanes: [
-        { id: 'u', label: 'Servidor solicitante' },
-        { id: 'ag', label: 'Agente de IA (Amazon Bedrock AgentCore)' },
-        { id: 'kb', label: 'Base de conhecimento' },
-        { id: 'rev', label: 'Revisor humano' },
-      ],
-      steps: [
-        { id: 'a', lane: 'u', label: 'Envia pergunta', col: 0, type: 'start' },
-        { id: 'b', lane: 'ag', label: 'Classifica a intenção e aplica guardrails', col: 1 },
-        { id: 'c', lane: 'kb', label: 'Recupera trechos relevantes (RAG)', col: 2 },
-        { id: 'c2', lane: 'kb', label: 'Consulta normas vigentes', col: 2 },
-        { id: 'd', lane: 'ag', label: 'Gera resposta com citações', col: 3 },
-        { id: 'e', lane: 'ag', label: 'Confiança suficiente?', col: 4, type: 'decision' },
-        { id: 'f', lane: 'rev', label: 'Revisa e corrige a resposta', col: 5 },
-        { id: 'g', lane: 'rev', label: 'Aprovada?', col: 6, type: 'decision' },
-        { id: 'h', lane: 'u', label: 'Recebe a resposta final', col: 7, type: 'end' },
-      ],
-      flows: [
-        { from: 'a', to: 'b' },
-        { from: 'b', to: 'c' },
-        { from: 'b', to: 'c2' },
-        { from: 'c', to: 'd' },
-        { from: 'c2', to: 'd' },
-        { from: 'd', to: 'e' },
-        { from: 'e', to: 'h', label: 'Sim' },
-        { from: 'e', to: 'f', label: 'Não' },
-        { from: 'f', to: 'g' },
-        { from: 'g', to: 'h', label: 'Sim' },
-        { from: 'g', to: 'd', label: 'Refazer' },
-        { from: 'g', to: 'b', label: 'Fora do escopo' },
-      ],
-    },
-  ],
-  describe: (doc) => {
-    const lanes = new Map((doc.lanes || []).map(l => [l.id, l.label]))
-    const st = new Map((doc.steps || []).map(s => [s.id, s]))
-    const steps = [...(doc.steps || [])].sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
-    const flows = (doc.flows || []).map(f => `${st.get(f.from)?.label || f.from} → ${st.get(f.to)?.label || f.to}${f.label ? ` (${f.label})` : ''}`)
-    return `Diagrama de raias com ${lanes.size} raias (${[...lanes.values()].join(', ')}) e ${steps.length} etapas: ${steps.map(s => `${s.label} [${lanes.get(s.lane) || s.lane}${s.type && s.type !== 'task' ? `, ${s.type === 'decision' ? 'decisão' : s.type === 'start' ? 'início' : 'fim'}` : ''}]`).join('; ')}. Fluxos: ${flows.join('; ')}.`
-  },
 }
 
 export default spec

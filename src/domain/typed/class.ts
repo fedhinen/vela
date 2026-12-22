@@ -76,8 +76,6 @@ const spec: TypedDiagramSpec<ClassDoc> = {
     { from: 'relations[].from', to: 'classes[].id' },
     { from: 'relations[].to', to: 'classes[].id' },
   ],
-  // Reveal one class per step; a relation appears once both ends are shown.
-  steps: (doc) => (doc.classes || []).length,
   empty: (title = 'Agente com uso de ferramentas (tool use)') => ({
     kind: 'class', title,
     classes: [
@@ -98,37 +96,6 @@ const spec: TypedDiagramSpec<ClassDoc> = {
       { from: 'agente', to: 'bedrock', type: 'dependency', label: 'chama' },
     ],
   }),
-  describe: (doc) => {
-    const cls = doc.classes || []
-    const name = (id: string) => cls.find(c => c.id === id)?.name || id
-    const pt = { inheritance: 'herda de', realization: 'implementa', association: 'associa-se a', aggregation: 'agrega', composition: 'é composto de', dependency: 'depende de' }
-    return `Diagrama de classes UML com ${cls.length} classe(s): ${cls.map(c => `${c.stereotype ? `«${c.stereotype}» ` : ''}${c.name}${(c.attributes || []).length ? ` (atributos: ${(c.attributes || []).join(', ')})` : ''}${(c.methods || []).length ? ` (métodos: ${(c.methods || []).join(', ')})` : ''}`).join('; ')}. Relações: ${(doc.relations || []).map(r => `${name(r.from)} ${pt[r.type] || r.type} ${name(r.to)}${r.label ? ` (${r.label})` : ''}`).join('; ') || 'nenhuma'}.`
-  },
-  samples: [
-    {
-      title: 'Domínio de concessão de benefícios — todas as relações',
-      classes: [
-        { id: 'entidade', name: 'EntidadeAuditavel', stereotype: 'abstract', attributes: ['# criadoEm: Instant', '# atualizadoPor: string'], methods: ['+ registrarAuditoria(evento: EventoDominio): void'] },
-        { id: 'requerimento', name: 'RequerimentoDeBeneficioPrevidenciario', attributes: ['- protocolo: string', '- situacao: SituacaoRequerimento', '- solicitante: Cidadao'], methods: ['+ submeter(): void', '+ deferir(parecer: Parecer): void', '+ indeferir(motivo: string): void'] },
-        { id: 'situacao', name: 'SituacaoRequerimento', stereotype: 'enum', attributes: ['RASCUNHO', 'EM_ANALISE', 'DEFERIDO', 'INDEFERIDO'] },
-        { id: 'cidadao', name: 'Cidadao', attributes: ['- cpf: Cpf', '- nome: string'] },
-        { id: 'parecer', name: 'Parecer', attributes: ['- texto: string', '- confianca: float'] },
-        { id: 'analisador', name: 'AnalisadorAutomatico', stereotype: 'interface', methods: ['+ analisar(r: Requerimento): Parecer'] },
-        { id: 'analisadorIa', name: 'AnalisadorBedrock', methods: ['+ analisar(r: Requerimento): Parecer'] },
-        { id: 'tarefa', name: 'Tarefa', attributes: ['- subtarefas: Tarefa[]'], methods: ['+ concluir(): void'] },
-      ],
-      relations: [
-        { from: 'requerimento', to: 'entidade', type: 'inheritance' },
-        { from: 'requerimento', to: 'situacao', type: 'association', toMult: '1' },
-        { from: 'requerimento', to: 'cidadao', type: 'association', label: 'solicitante', fromMult: '0..*', toMult: '1' },
-        { from: 'requerimento', to: 'parecer', type: 'composition', fromMult: '1', toMult: '0..1' },
-        { from: 'analisadorIa', to: 'analisador', type: 'realization' },
-        { from: 'analisador', to: 'requerimento', type: 'dependency', label: 'analisa' },
-        { from: 'tarefa', to: 'tarefa', type: 'aggregation', label: 'subtarefas', fromMult: '1', toMult: '0..*' },
-        { from: 'requerimento', to: 'tarefa', type: 'aggregation', toMult: '0..*' },
-      ],
-    },
-  ],
 }
 
 export default spec

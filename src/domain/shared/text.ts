@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Text measuring and the categorical palette the typed diagrams lay out with —
-// shared by the React views and the server's .drawio generators (pure, no DOM).
+// Text measuring and the categorical palette the typed diagrams lay out with
+// (pure, no DOM).
 
 // Rough text width in px for layout (no DOM measuring — deterministic).
 export const textW = (s: unknown, size = 12): number => String(s || '').length * size * 0.56

@@ -1,15 +1,17 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // Every typed-diagram spec (domain/typed) against its own contract: the starter
-// document validates and describes itself, steps are a count, and each kind
+// document validates, and each kind
 // rejects the classic mistakes its schema / unique / refs declare. Plus the
 // generic checkers the specs share.
 import { describe, it, expect } from 'vitest';
 import {
-  DIAGRAM_TYPES, TYPED_KINDS, getDiagramType, validateTypedDiagram, describeTypedDiagram, exportTypeContracts,
+  DIAGRAM_TYPES, getDiagramType, validateTypedDiagram, exportTypeContracts,
   valuesAt, checkRefs, checkUnique, walkSchema, validateWithSpec,
 } from '#domain/typed/index.ts';
-import type { JsonSchema, TypedDocBase } from '#domain/typed/index.ts';
+import type { JsonSchema, TypedDocBase, TypedKind } from '#domain/typed/index.ts';
+
+const TYPED_KINDS = Object.keys(DIAGRAM_TYPES) as TypedKind[];
 
 type Obj = Record<string, unknown>;
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -54,12 +56,9 @@ describe('the typed registry', () => {
     expect(getDiagramType('nope')).toBeNull();
     expect(getDiagramType(undefined)).toBeNull();
   });
-  it('unknown kinds fail validation; describe never throws on garbage', () => {
+  it('unknown kinds fail validation', () => {
     expect(validateTypedDiagram({ kind: 'nope' })).toEqual({ valid: false, errors: ['kind: tipo de diagrama desconhecido "nope"'] });
     expect(validateTypedDiagram(null).valid).toBe(false);
-    for (const k of TYPED_KINDS) expect(typeof describeTypedDiagram({ kind: k, title: 'T' })).toBe('string');
-    expect(describeTypedDiagram({ kind: 'nope', title: 'Fallback' })).toBe('Fallback');
-    expect(describeTypedDiagram(42)).toBe('');
   });
   it('exportTypeContracts is plain JSON, one entry per kind, mirroring the specs', () => {
     const c = exportTypeContracts();
@@ -85,18 +84,6 @@ for (const kind of TYPED_KINDS) {
       expect(validateTypedDiagram(doc)).toEqual({ valid: true, errors: [] });
       expect(validateTypedDiagram(spec.empty())).toEqual({ valid: true, errors: [] });
       expect(spec.empty()).toEqual(spec.empty());
-    });
-    it('samples (if any) validate', () => {
-      for (const s of spec.samples || []) expect(validateTypedDiagram({ ...s, kind }).valid).toBe(true);
-    });
-    it('describe() is a non-empty plain-text summary; steps() a count', () => {
-      const doc = spec.empty();
-      const d = describeTypedDiagram(doc);
-      expect(d.length).toBeGreaterThan(10);
-      expect(d).not.toMatch(/undefined|\[object Object\]/);
-      const n = spec.steps(doc);
-      expect(Number.isInteger(n)).toBe(true);
-      expect(n).toBeGreaterThanOrEqual(0);
     });
     it('rejects an unknown top-level property', () => {
       if (spec.schema.additionalProperties === true) return;

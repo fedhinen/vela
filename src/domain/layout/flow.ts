@@ -69,10 +69,6 @@ export interface FlowLayout<N extends FlowLayoutNode = FlowLayoutNode, E extends
   backSet: Set<E>;
   bboxOf: (ids: Set<string> | null | undefined) => FlowBBox;
 }
-/** A walkthrough step as flowActiveSet reads it. */
-export interface FlowStepRef { nodes?: string[]; edges?: string[] }
-/** The pan/zoom that frames a step (or the whole diagram). */
-export interface FlowFrame { zoom: number; tx: number; ty: number }
 
 // Edge-label anchor: the point at HALF the arc length of the cubic Bézier (what
 // SVGPathElement.getPointAtLength(total / 2) returns), computed numerically so
@@ -275,30 +271,4 @@ export function layoutFlow<N extends FlowLayoutNode = FlowLayoutNode, E extends 
   }
 
   return { dir: DIR, nodes: NODES, nodeById, edges, M, X, Y, W, H, layer, backSet, bboxOf };
-}
-
-// The set of nodes lit for a walkthrough step: its explicit nodes PLUS the
-// endpoints of its highlighted edges (so an active edge always connects two
-// lit nodes).
-export function flowActiveSet(flow: FlowLayoutInput | null | undefined, step: FlowStepRef | null | undefined): Set<string> | null {
-  if (!step) return null;
-  const edgeById: Record<string, FlowLayoutEdge> = flowDictOf(((flow && flow.edges) || []).filter((e): e is FlowLayoutEdge => !!e && e.id != null).map(e => [e.id as string, e] as const));
-  const s = new Set<string>(step.nodes || []);
-  (step.edges || []).forEach(id => { const e = edgeById[id]; if (e) { s.add(e.from); s.add(e.to); } });
-  return s;
-}
-
-// Frame the active step (its lit nodes) with padding; the overview fits the
-// whole diagram. Returns the transform for a viewport of availW × availH placed
-// at (gx, gy).
-export function flowFrame(layout: Pick<FlowLayout, 'W' | 'H' | 'bboxOf'>, set: Set<string> | null | undefined, availW: number, availH: number, gx: number, gy: number): FlowFrame {
-  const { W, H } = layout;
-  if (!set || !set.size) {
-    const zoom = Math.max(0.25, Math.min(1, Math.min(availW / W, availH / H)));
-    return { zoom, tx: gx + (availW - W * zoom) / 2, ty: gy };
-  }
-  const b = layout.bboxOf(set), P2 = 46;
-  const bw = Math.max(1, (b.x1 - b.x0) + P2 * 2), bh = Math.max(1, (b.y1 - b.y0) + P2 * 2);
-  const zoom = Math.max(0.25, Math.min(3, Math.min(1.7, Math.min(availW / bw, availH / bh))));
-  return { zoom, tx: gx + (availW - bw * zoom) / 2 - (b.x0 - P2) * zoom, ty: gy + 8 + (availH - bh * zoom) / 2 - (b.y0 - P2) * zoom };
 }

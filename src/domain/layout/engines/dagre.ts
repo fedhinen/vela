@@ -1,10 +1,10 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Layout engines over dagre (synchronous Sugiyama layout). dagre is a
-// peerDependency (the consumer's bundler resolves it).
+// The layered engine over dagre (synchronous Sugiyama layout), used by the
+// typed ER and class diagrams.
 import dagre from "dagre";
-import type { LayeredGraph, LayeredLayout, LayeredNodeBox, LayoutGraph, LayoutGraphEdge, LayoutGraphNode } from "#domain/layout/layout-graph.ts";
-import type { LayeredLayoutEngine, LayoutEngine } from "#domain/layout/ports.ts";
+import type { LayeredGraph, LayeredLayout, LayeredNodeBox } from "#domain/layout/layout-graph.ts";
+import type { LayeredLayoutEngine } from "#domain/layout/ports.ts";
 
 type GraphLabel = dagre.GraphLabel;
 
@@ -52,59 +52,5 @@ export const dagreLayeredEngine: LayeredLayoutEngine = {
     });
     const gl = g.graph();
     return { width: gl.width, height: gl.height, nodes, edges };
-  },
-};
-
-// ── dagre as a compound LayoutEngine ────────────────────────────────────────
-// The compound layout uses ELK; this adapter answers the same port with dagre
-// (containers become compound parents) so a host can swap engines, and so the
-// port's contract suite runs against two real engines. Reads elk.direction
-// (RIGHT → LR, else TB), elk.spacing.nodeNode and
-// elk.layered.spacing.nodeNodeBetweenLayers from the root's options.
-const num = (v: string | undefined, d: number): number => { const n = Number(v); return v !== undefined && Number.isFinite(n) ? n : d; };
-
-export const dagreLayoutEngine: LayoutEngine = {
-  layout(graph: LayoutGraph): Promise<LayoutGraph> {
-    const o = graph.layoutOptions || {};
-    const nodes: LayeredGraph["nodes"] = [];
-    const visit = (n: LayoutGraphNode, parent: string | undefined) => {
-      for (const c of n.children || []) {
-        nodes.push({ id: c.id, width: c.width || 1, height: c.height || 1, ...(parent !== undefined ? { parent } : {}) });
-        visit(c, c.id);
-      }
-    };
-    visit(graph, undefined);
-    const known = new Set(nodes.map((n) => n.id));
-    const edges = (graph.edges || []).filter((e) => known.has(e.sources[0]) && known.has(e.targets[0]));
-    const res = dagreLayeredEngine.layout({
-      options: {
-        rankdir: o["elk.direction"] === "RIGHT" ? "LR" : "TB",
-        nodesep: num(o["elk.spacing.nodeNode"], 50),
-        ranksep: num(o["elk.layered.spacing.nodeNodeBetweenLayers"], 50),
-        marginx: 0, marginy: 0,
-      },
-      compound: true, multigraph: true,
-      nodes,
-      edges: edges.map((e) => ({ source: e.sources[0], target: e.targets[0], name: e.id })),
-    });
-    // Back to the port's frame: top-left corners relative to the parent.
-    const out = (n: LayoutGraphNode, ox: number, oy: number): LayoutGraphNode => {
-      const b = res.nodes[n.id];
-      const x = b ? b.x - b.width / 2 : 0, y = b ? b.y - b.height / 2 : 0;
-      return {
-        ...n, x: x - ox, y: y - oy, width: b ? b.width : n.width, height: b ? b.height : n.height,
-        ...(n.children ? { children: n.children.map((c) => out(c, x, y)) } : {}),
-      };
-    };
-    const routed: LayoutGraphEdge[] = (graph.edges || []).map((e) => {
-      const i = edges.indexOf(e);
-      const r = i >= 0 ? res.edges[i] : undefined;
-      if (!r || r.points.length < 2) return { ...e };
-      return { ...e, sections: [{ id: `${e.id}_s0`, startPoint: r.points[0], endPoint: r.points[r.points.length - 1], bendPoints: r.points.slice(1, -1) }] };
-    });
-    return Promise.resolve({
-      ...graph, x: 0, y: 0, width: res.width, height: res.height,
-      children: (graph.children || []).map((c) => out(c, 0, 0)), edges: routed,
-    });
   },
 };

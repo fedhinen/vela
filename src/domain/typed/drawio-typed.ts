@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// Typed diagrams → .drawio: validate a document with its kind's spec (the core's
-// typed registry), then dispatch to that kind's generator.
+// Typed diagrams → .drawio: validate a document with its kind's spec (the
+// registry in index.ts), then dispatch to that kind's generator.
 import { validateTypedDiagram } from "./index.ts";
 import type { TypedDocByKind } from "./index.ts";
 import { drawioFile, drawioModel, plainText, titleCell, TITLE_H } from "#domain/shared/drawio.ts";

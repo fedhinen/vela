@@ -1,7 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 import { dict } from "#domain/shared/own.ts";
-import type { ArchService, ArchGroup } from "#domain/schemas/documents/architecture.ts";
+
+type I18nText = string | Partial<Record<string, string>>;
+/** The service fields membership reads. */
+export interface ArchService { id: string; category?: string; parentId?: string; group?: string; subnet?: string; external?: boolean; [key: string]: unknown }
+/** A declared container. */
+export interface ArchGroup { id: string; label?: I18nText; parent?: string; variant?: string; icon?: string; pill?: I18nText; pillOverlay?: unknown; pillSide?: unknown; [key: string]: unknown }
 
 /** A resolved group (container) — explicit groups keep their header-badge fields. */
 export interface ResolvedGroup {
@@ -26,8 +31,7 @@ export interface GroupsAndMembership { groups: ResolvedGroup[]; membership: Memb
  *  2. Implicit (back-compat): no groups declared — derive the classic
  *     AWS Cloud → VPC → public/private subnet tree from the `subnet` field.
  *
- * `pill` is carried through in explicit mode for renderers that show a group
- * header badge (slides); renderers that don't (MCP) simply ignore it.
+ * `pill` is carried through in explicit mode (the .drawio generator ignores it).
  */
 export function resolveGroupsAndMembership(services: readonly ArchService[], declaredGroups?: readonly ArchGroup[] | null): GroupsAndMembership {
   const isExternal = (s: ArchService) =>

@@ -28,7 +28,6 @@ export function tool<S extends z.ZodRawShape>(name: string, description: string,
 }
 
 export const text = (t: string, written?: readonly WrittenFile[]): ToolOutput => (written ? { text: t, written } : { text: t });
-export const jsonText = (v: unknown): ToolOutput => ({ text: JSON.stringify(v, null, 2) });
 export const errorOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 export const toolError = (e: unknown): ToolOutput => ({ text: `Error: ${errorOf(e)}`, isError: true });
 export const failure = (t: string): ToolOutput => ({ text: t, isError: true });

@@ -1,7 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// The JSON Schema subset the core's document schemas use (architecture,
-// sequence, every typed-diagram spec). Types only — nothing here exists at
+// The JSON Schema subset the typed-diagram specs use. Types only — nothing here exists at
 // runtime, so it adds no module to any built entry.
 
 /** A JSON Schema primitive type name. */

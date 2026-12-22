@@ -9,7 +9,7 @@
 // Adding a type: create ./<kind>.ts following README.md and list it here.
 import { own } from '#domain/shared/own.ts'
 import { validateWithSpec } from './validate.ts'
-import type { TypedDiagramSpec, TypedDocBase } from './validate.ts'
+import type { TypedDiagramSpec } from './validate.ts'
 import type { JsonSchema, ValidationResult } from '#domain/shared/json-schema.ts'
 
 // The schema / refs / unique checkers, for editors that walk a document.
@@ -81,7 +81,6 @@ const SPECS: TypedDiagramSpec[] = [swimlane, tree, gantt, timeline, er, klass, k
 // Keyed by any string (hosts look a kind up from author data); TypedSpecMap is
 // the per-kind view of the same object.
 export const DIAGRAM_TYPES: Record<string, TypedDiagramSpec> = Object.fromEntries(SPECS.map(s => [s.kind, s]))
-export const TYPED_KINDS = SPECS.map(s => s.kind) as TypedKind[]
 // Lookup by an arbitrary (author-supplied) kind.
 export const getDiagramType = (kind: unknown): TypedDiagramSpec | null => own(DIAGRAM_TYPES, kind) || null
 
@@ -94,14 +93,7 @@ export function validateTypedDiagram(doc: unknown): ValidationResult {
   return validateWithSpec(spec, doc)
 }
 
-export function describeTypedDiagram(doc: unknown): string {
-  const spec = getDiagramType(kindOf(doc))
-  const title = (): string => (doc != null && typeof doc === 'object' ? (doc as TypedDocBase).title : undefined) || ''
-  // A spec's describe assumes a document of its kind; a malformed one may throw.
-  try { return spec?.describe ? spec.describe(doc as TypedDocBase) : title() } catch { return title() }
-}
-
-// What the Lambda / MCP need, JSON-serialisable (no functions).
+// What the MCP contracts need, JSON-serialisable (no functions).
 export function exportTypeContracts(): Record<TypedKind, TypedTypeContract> {
   return Object.fromEntries(SPECS.map(s => [s.kind, {
     label: s.label, description: s.description, category: s.category,

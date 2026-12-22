@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// kanban → .drawio. Geometry ported from the React view (adapters/react/typed/kanban.tsx):
+// kanban → .drawio. Geometry ported from the React view:
 // columns side by side (header with count / WIP limit, red when over it) as
 // draw.io swimlane containers, cards stacked inside (tags, owner, blocked mark).
 import type { KanbanCard, KanbanDoc } from "./index.ts";

@@ -76,8 +76,6 @@ const spec: TypedDiagramSpec<JourneyDoc> = {
   },
   unique: ['stages[].id', 'steps[].id', 'personas[].id'],
   refs: [{ from: 'steps[].stage', to: 'stages[].id' }],
-  // Reveal one stage (header + its steps) per step, left → right.
-  steps: (doc) => (doc.stages || []).length,
   empty: (title = 'Jornada do cidadão: solicitar benefício online') => ({
     kind: 'journey', title,
     personas: [{ id: 'cid', label: 'Cidadã (Maria, 62 anos)' }, { id: 'srv', label: 'Servidor do órgão' }],
@@ -98,30 +96,6 @@ const spec: TypedDiagramSpec<JourneyDoc> = {
       { id: 's7', stage: 'result', label: 'Recebe a concessão e o 1º pagamento', actor: 'cid', emotion: 2 },
     ],
   }),
-  samples: [
-    {
-      title: 'Story map: onboarding em plataforma de dados (casos extremos)',
-      stages: [
-        { id: 'a', label: 'Solicitação de acesso ao lago de dados corporativo' },
-        { id: 'b', label: 'Aprovação' },
-        { id: 'c', label: 'Primeira consulta' },
-      ],
-      steps: [
-        { id: 'p1', stage: 'a', label: 'Abre chamado no portal de serviços pedindo acesso ao domínio de dados de benefícios previdenciários', actor: 'Analista de dados', emotion: -2, pains: ['Não sabe qual domínio pedir', 'Formulário sem ajuda contextual', 'Precisa de aprovação do gestor e do dono do dado'], opportunities: ['Catálogo com busca semântica', 'Amazon DataZone'] },
-        { id: 'p2', stage: 'b', label: 'Aguarda aprovação', actor: 'Analista de dados', emotion: -2, pains: ['Espera de 10 dias úteis'] },
-        { id: 'p3', stage: 'b', label: 'Aprova com ressalvas', actor: 'Dono do dado', emotion: -1, opportunities: ['Políticas com AWS Lake Formation'] },
-        { id: 'p4', stage: 'c', label: 'Roda a primeira query', emotion: 1 },
-        { id: 'p5', stage: 'c', label: 'Compartilha o painel', actor: 'Analista de dados' },
-      ],
-    },
-  ],
-  describe: (doc) => {
-    const stages = doc.stages || [], steps = doc.steps || []
-    return `Jornada com ${stages.length} etapas e ${steps.length} passos. ` + stages.map(s => {
-      const ss = steps.filter(p => p.stage === s.id)
-      return `${s.label}: ${ss.map(p => `${p.label}${p.emotion != null ? ` (emoção ${p.emotion})` : ''}${p.pains?.length ? `; dores: ${p.pains.join(', ')}` : ''}${p.opportunities?.length ? `; oportunidades: ${p.opportunities.join(', ')}` : ''}`).join(' | ') || 'sem passos'}`
-    }).join('. ') + '.'
-  },
 }
 
 export default spec

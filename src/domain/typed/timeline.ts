@@ -51,8 +51,6 @@ const spec: TypedDiagramSpec<TimelineDoc> = {
   },
   unique: ['events[].id'],
   refs: [],
-  // One event per step.
-  steps: (doc) => (doc.events || []).length,
   empty: (title = 'Jornada de adoção de IA generativa') => ({
     kind: 'timeline', title, orientation: 'horizontal',
     events: [
@@ -64,22 +62,6 @@ const spec: TypedDiagramSpec<TimelineDoc> = {
       { id: 'e6', date: '2026', label: 'Escala', desc: 'Novos domínios e reaproveitamento da plataforma', tone: 'accent' },
     ],
   }),
-  samples: [
-    {
-      title: 'Marcos da migração para a nuvem (vertical)', orientation: 'vertical',
-      events: [
-        { id: 'm1', date: '2023-01', label: 'Avaliação de prontidão (MRA)', desc: 'Inventário de 420 aplicações e análise de dependências com o AWS Application Discovery Service', tone: 'neutral' },
-        { id: 'm2', date: '2023-04', label: 'Landing zone', desc: 'AWS Control Tower, contas por ambiente e rede híbrida com AWS Direct Connect', tone: 'info' },
-        { id: 'm3', date: '2023-08', label: 'Primeira onda', desc: 'Sistemas administrativos migrados com AWS Application Migration Service', tone: 'teal' },
-        { id: 'm4', date: '2024-02', label: 'Bancos de dados gerenciados', desc: 'Oracle e SQL Server para Amazon RDS e Amazon Aurora PostgreSQL com AWS DMS', tone: 'purple' },
-        { id: 'm5', date: '2024-07', label: 'Incidente de capacidade evitado', desc: 'Auto Scaling absorveu pico de 8× no período de inscrições', tone: 'warn' },
-        { id: 'm6', date: '2024-11', label: 'Desligamento do datacenter legado', tone: 'danger' },
-        { id: 'm7', date: '2025-03', label: 'Modernização contínua com contêineres e serverless em toda a carteira de sistemas', desc: 'Amazon EKS, AWS Lambda e esteiras de CI/CD padronizadas', tone: 'success' },
-        { id: 'm8', date: '2025-09', label: 'FinOps', desc: 'Savings Plans e rightsizing: redução de 31% no custo mensal', tone: 'accent' },
-      ],
-    },
-  ],
-  describe: (doc) => `Linha do tempo ${doc.orientation === 'vertical' ? 'vertical' : 'horizontal'} com ${(doc.events || []).length} eventos: ${(doc.events || []).map(e => `${e.date} — ${e.label}${e.desc ? ` (${e.desc})` : ''}`).join('; ')}.`,
 }
 
 export default spec

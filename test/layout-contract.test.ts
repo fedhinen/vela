@@ -5,7 +5,7 @@
 // and the in-memory fakes the application tests use. An engine that passes is
 // a drop-in for createCompoundLayout.
 import { describe, it, expect } from 'vitest';
-import { elkLayoutEngine, dagreLayoutEngine, dagreLayeredEngine } from '#domain/layout/engines/index.ts';
+import { elkLayoutEngine, dagreLayeredEngine } from '#domain/layout/engines/index.ts';
 import type { LayeredGraph, LayoutGraph, LayoutGraphNode } from '#domain/layout/layout-graph.ts';
 import type { LayeredLayoutEngine, LayoutEngine } from '#domain/layout/ports.ts';
 import { fakeLayeredEngine, fakeLayoutEngine } from './support/layout-fakes';
@@ -53,7 +53,6 @@ const overlap = (p: LayoutGraphNode, q: LayoutGraphNode) =>
 
 const ENGINES: [string, () => LayoutEngine][] = [
   ['elk adapter', () => elkLayoutEngine],
-  ['dagre adapter', () => dagreLayoutEngine],
   ['in-memory fake', () => fakeLayoutEngine().engine],
 ];
 
