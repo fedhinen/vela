@@ -4,10 +4,11 @@
 import { describe, it, expect } from 'vitest';
 import { generateFlowDrawio } from '#domain/flow/drawio-flow.ts';
 import type { FlowDrawioInput } from '#domain/flow/drawio-flow.ts';
-import { drawioCells, findAll } from './support/xml';
+import { drawioCells } from './support/xml';
+import { scoreDrawio } from './support/layout-score';
 
-const cellsOf = (input: FlowDrawioInput) => {
-  const cells = drawioCells(generateFlowDrawio(input));
+const cellsOf = async (input: FlowDrawioInput) => {
+  const cells = drawioCells(await generateFlowDrawio(input));
   const byId = Object.fromEntries(cells.map(c => [c.attrs.id, c]));
   return { cells, byId, style: (id: string) => byId[id].attrs.style };
 };
@@ -40,8 +41,8 @@ const DOCS: FlowDrawioInput[] = [
 
 describe('generateFlowDrawio', () => {
   for (const doc of DOCS) {
-    it(`${doc.type}: valid XML with one cell per node and per edge (+ title)`, () => {
-      const { cells } = cellsOf(doc);
+    it(`${doc.type}: valid XML with one cell per node and per edge (+ title)`, async () => {
+      const { cells } = await cellsOf(doc);
       expect(cells.filter(c => c.attrs.vertex && c.attrs.id.startsWith('n-'))).toHaveLength(doc.nodes.length);
       expect(cells.filter(c => c.attrs.edge)).toHaveLength(doc.edges.length);
       expect(cells.find(c => c.attrs.id === 'title')!.attrs.value).toContain(doc.title);
@@ -51,26 +52,26 @@ describe('generateFlowDrawio', () => {
     });
   }
 
-  it('gives each node kind its draw.io figure (default kind per type)', () => {
-    const wf = cellsOf(DOCS[0]);
+  it('gives each node kind its draw.io figure (default kind per type)', async () => {
+    const wf = await cellsOf(DOCS[0]);
     expect(wf.style('n-start')).toContain('ellipse;');
     expect(wf.style('n-end')).toContain('ellipse;');
     expect(wf.style('n-check')).toContain('rhombus;');
     expect(wf.style('n-sub')).toContain('shape=process;');
     expect(wf.style('n-wait')).toContain('shape=delay;');
     expect(wf.style('n-do')).toContain('rounded=1;'); // default task
-    const df = cellsOf(DOCS[1]);
+    const df = await cellsOf(DOCS[1]);
     expect(df.style('n-user')).toContain('rounded=0;strokeWidth=3;');
     expect(df.style('n-db')).toContain('shape=cylinder3;');
     expect(df.style('n-p')).toContain('rounded=1;');
-    const lc = cellsOf(DOCS[2]);
+    const lc = await cellsOf(DOCS[2]);
     expect(lc.style('n-i')).toMatch(/^.*ellipse;fillColor=#000000/);
     expect(lc.style('n-f')).toContain('shape=doubleEllipse;');
     expect(lc.style('n-c')).toContain('rhombus;');
   });
 
-  it('styles edges by kind: back dashed, async open arrow, flow/branch solid', () => {
-    const wf = cellsOf(DOCS[0]);
+  it('styles edges by kind: back dashed, async open arrow, flow/branch solid', async () => {
+    const wf = await cellsOf(DOCS[0]);
     expect(wf.style('e-e6')).toContain('dashed=1;');
     expect(wf.style('e-e4')).toContain('endArrow=open;');
     expect(wf.style('e-e1')).toContain('endArrow=block;');
@@ -78,24 +79,20 @@ describe('generateFlowDrawio', () => {
     expect(wf.byId['e-e2'].attrs.value).toBe('[ok]');
   });
 
-  it('routes back edges right and layer-skipping edges left, outside the nodes', () => {
-    const xml = generateFlowDrawio({
+  it('routes back and layer-skipping edges around the nodes, orthogonally', async () => {
+    const xml = await generateFlowDrawio({
       type: 'workflow', title: 'T',
       nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
       edges: [{ id: 'ab', from: 'a', to: 'b' }, { id: 'bc', from: 'b', to: 'c' }, { id: 'ac', from: 'a', to: 'c' }, { id: 'ca', from: 'c', to: 'a', kind: 'back' }],
     });
-    const cells = drawioCells(xml);
-    const boxes = cells.filter(c => c.attrs.id.startsWith('n-')).map(c => findAll(c, 'mxGeometry')[0].attrs);
-    const right = Math.max(...boxes.map(g => +g.x + +g.width)), left = Math.min(...boxes.map(g => +g.x));
-    const xs = (id: string) => findAll(cells.find(c => c.attrs.id === `e-${id}`)!, 'mxPoint').filter(p => !p.attrs.as).map(p => +p.attrs.x);
-    expect(xs('ca').length).toBe(2);
-    expect(Math.min(...xs('ca'))).toBeGreaterThan(right);
-    expect(Math.max(...xs('ac'))).toBeLessThan(left);
-    expect(xs('ab')).toEqual([]);
+    const score = scoreDrawio(xml);
+    expect(score.edgeThroughNode).toBe(0);
+    expect(score.diagonals).toBe(0);
+    expect(score.overlaps).toBe(0);
   });
 
-  it('skips edges to unknown nodes', () => {
-    const { cells } = cellsOf({ type: 'workflow', title: 'T', nodes: [{ id: 'a', label: 'A' }], edges: [{ id: 'x', from: 'a', to: 'ghost' }] });
+  it('skips edges to unknown nodes', async () => {
+    const { cells } = await cellsOf({ type: 'workflow', title: 'T', nodes: [{ id: 'a', label: 'A' }], edges: [{ id: 'x', from: 'a', to: 'ghost' }] });
     expect(cells.filter(c => c.attrs.edge)).toHaveLength(0);
   });
 });

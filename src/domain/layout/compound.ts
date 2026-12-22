@@ -148,8 +148,8 @@ export function planCompoundLayout<N extends LayoutNode>(serviceNodes: readonly 
   // A name drawn below the node is an outside label: ELK keeps room for it
   // (node margins) while edges still end on the node itself.
   const svcElk = (n: N): LayoutGraphNode => n.label
-    ? { id: n.id, width: nodeW, height: nodeH, labels: [{ text: n.id, ...n.label }], layoutOptions: { "elk.nodeLabels.placement": "OUTSIDE V_BOTTOM H_CENTER" } }
-    : { id: n.id, width: nodeW, height: nodeH };
+    ? { id: n.id, width: n.width ?? nodeW, height: n.height ?? nodeH, labels: [{ text: n.id, ...n.label }], layoutOptions: { "elk.nodeLabels.placement": "OUTSIDE V_BOTTOM H_CENTER" } }
+    : { id: n.id, width: n.width ?? nodeW, height: n.height ?? nodeH };
   // A collapsed group is a fixed-size leaf (no children); an expanded group
   // nests its still-visible services + subgroups.
   // Collapsed box sized to fit the compact header (icon + label + fold button)
@@ -170,11 +170,12 @@ export function planCompoundLayout<N extends LayoutNode>(serviceNodes: readonly 
   const elkEdges: LayoutGraphEdge[] = [];
   for (const e of edges) {
     const s = visibleServiceId(e.source), t = visibleServiceId(e.target);
-    if (s === t) continue;
+    // A self-loop the author drew stays (ELK routes it); one made by folding both ends into a collapsed group goes.
+    if (s === t && (s !== e.source || t !== e.target)) continue;
     const key = `${s}->${t}`;
     if (seenEdge.has(key)) continue;
     seenEdge.add(key);
-    elkEdges.push({ id: e.id, sources: [s], targets: [t] });
+    elkEdges.push({ id: e.id, sources: [s], targets: [t], ...(e.label ? { labels: [{ text: e.id, ...e.label }] } : {}) });
   }
 
   const graph: LayoutGraph = {

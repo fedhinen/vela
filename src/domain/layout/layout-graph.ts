@@ -40,6 +40,7 @@ export interface LayoutGraphEdge {
   id: string;
   sources: string[];
   targets: string[];
+  labels?: { text: string; width: number; height: number }[];
   /** Set by the engine. */
   sections?: LayoutEdgeSection[];
 }

@@ -1,16 +1,16 @@
 {
   "dataflow": {
     "overlaps": 0,
-    "edgeThroughNode": 1,
+    "edgeThroughNode": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
-    "bends": 26,
-    "jogs": 10,
-    "length": 3300,
-    "area": 207647,
-    "areaPerNode": 25956,
-    "aspect": 2.51
+    "bends": 18,
+    "jogs": 0,
+    "length": 2989,
+    "area": 388212,
+    "areaPerNode": 48527,
+    "aspect": 3.24
   },
   "event-driven": {
     "overlaps": 0,
@@ -40,16 +40,16 @@
   },
   "lifecycle": {
     "overlaps": 0,
-    "edgeThroughNode": 2,
+    "edgeThroughNode": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
-    "bends": 18,
-    "jogs": 6,
-    "length": 3064,
-    "area": 217592,
-    "areaPerNode": 24177,
-    "aspect": 3.91
+    "bends": 22,
+    "jogs": 2,
+    "length": 2780,
+    "area": 295120,
+    "areaPerNode": 32791,
+    "aspect": 4.8
   },
   "multi-account": {
     "overlaps": 0,
@@ -59,10 +59,10 @@
     "crossings": 0,
     "bends": 18,
     "jogs": 0,
-    "length": 5520,
-    "area": 1069710,
-    "areaPerNode": 97246,
-    "aspect": 3.63
+    "length": 5540,
+    "area": 1064280,
+    "areaPerNode": 96753,
+    "aspect": 3.61
   },
   "serverless": {
     "overlaps": 0,
@@ -83,12 +83,12 @@
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
-    "bends": 18,
+    "bends": 20,
     "jogs": 0,
-    "length": 5710,
-    "area": 1651650,
-    "areaPerNode": 127050,
-    "aspect": 2.3
+    "length": 6278,
+    "area": 1518660,
+    "areaPerNode": 116820,
+    "aspect": 2.58
   },
   "workflow": {
     "overlaps": 0,
@@ -96,11 +96,11 @@
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
-    "bends": 14,
-    "jogs": 5,
-    "length": 2076,
-    "area": 306762,
-    "areaPerNode": 27887,
-    "aspect": 4.93
+    "bends": 16,
+    "jogs": 2,
+    "length": 1905,
+    "area": 344760,
+    "areaPerNode": 31342,
+    "aspect": 5.1
   }
 }

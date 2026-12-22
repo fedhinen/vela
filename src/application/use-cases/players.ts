@@ -20,10 +20,10 @@ export function createPlayers(deps: AppDeps) {
       files.text(out, generateSequenceDrawio(input));
       return { written: files.list };
     },
-    writeFlow(outputPath: string, input: FlowDrawioInput): { written: WrittenFile[] } {
+    async writeFlow(outputPath: string, input: FlowDrawioInput): Promise<{ written: WrittenFile[] }> {
       const files = new WrittenFiles(ws);
       const out = ws.resolve(outputPath);
-      files.text(out, generateFlowDrawio(input));
+      files.text(out, await generateFlowDrawio(input));
       return { written: files.list };
     },
     /** A typed diagram: invalid documents write nothing and return the spec's messages. */

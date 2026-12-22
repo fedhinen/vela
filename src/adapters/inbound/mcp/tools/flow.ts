@@ -44,8 +44,8 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       nodes: z.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
       edges: z.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
     },
-      ({ title, subtitle, outputPath, direction, nodes, edges }) => {
-      const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
+      async ({ title, subtitle, outputPath, direction, nodes, edges }) => {
+      const { written } = await app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
       return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)\nOpen it in draw.io.`, written);
     }),
   ];
