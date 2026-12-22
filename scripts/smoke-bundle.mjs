@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Smoke test of the COMMITTED bundle with runtime dependencies only — what a
-// user gets from `npx github:aws-samples/sample-architecture-diagram-mcp-server`
+// user gets from `npx github:fedhinen/vela`
 // on any supported Node (package.json engines). Starts the stdio server, lists
 // the tools and renders one architecture and one sequence diagram (.drawio). Exits non-zero on any failure.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

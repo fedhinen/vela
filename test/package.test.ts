@@ -44,7 +44,7 @@ describe('the published MCP is self-contained', () => {
 
   it('the entry points are the shim and the bundle, and package.json points at them', () => {
     expect(readFileSync(join(root, 'mcp-server.js'), 'utf-8')).toBe('#!/usr/bin/env node\nimport "./dist/server/mcp-server.js";\n');
-    expect(pkg.bin['sample-architecture-diagram-mcp-server']).toBe('mcp-server.js');
+    expect(pkg.bin['vela-diagram-mcp']).toBe('mcp-server.js');
     expect(bundle).toEqual(expect.arrayContaining(['dist/server/mcp-server.js']));
     expect(readFileSync(join(root, 'dist/server/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
   });

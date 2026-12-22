@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/typed-diagram.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/typed-diagram.schema.json",
   "title": "Typed diagram",
   "description": "Input `diagram` of generate_typed_diagram: one of the typed diagram specs, selected by `kind`.",
   "type": "object",

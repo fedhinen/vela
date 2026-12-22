@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Editable draw.io diagrams over MCP: AWS architectures, UML sequences, flows and nine typed diagrams, plus the skill that drives the server.",
-    "version": "2.5.0"
+    "version": "3.0.0"
   },
   "plugins": [
     {
       "name": "vela-diagram",
       "description": "Editable draw.io diagrams over MCP: AWS architectures, UML sequences, flows and nine typed diagrams, plus the skill that drives the server.",
       "source": "./",
-      "version": "2.5.0",
+      "version": "3.0.0",
       "category": "productivity",
       "keywords": [
         "drawio",

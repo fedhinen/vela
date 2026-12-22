@@ -29,7 +29,7 @@ export function drawioFile(pages: readonly DrawioPage[]): string {
   const diagrams = pages.map((p, i) => `  <diagram name="${escapeXml(p.name)}" id="diagram-${i + 1}">
 ${p.model}
   </diagram>`);
-  return `<mxfile host="aws-architecture-diagram-mcp">
+  return `<mxfile host="vela-diagram-mcp">
 ${diagrams.join("\n")}
 </mxfile>`;
 }

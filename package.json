@@ -1,21 +1,24 @@
 {
-  "name": "sample-architecture-diagram-mcp-server",
-  "version": "2.5.0",
-  "description": "MCP server that generates self-contained interactive AWS architecture diagrams (HTML + draw.io), with IaC and neutral element-JSON handoff for downstream apps.",
+  "name": "vela-diagram-mcp",
+  "version": "3.0.0",
+  "description": "MCP server that writes editable draw.io diagrams: AWS architectures with native AWS4 shapes, UML sequences, flows and nine typed diagrams.",
   "type": "module",
   "license": "MIT-0",
   "keywords": [
     "mcp",
     "model-context-protocol",
+    "drawio",
+    "diagram",
     "aws",
     "architecture-diagram",
-    "diagram",
-    "drawio",
-    "well-architected"
+    "sequence-diagram"
   ],
-  "author": "Amazon.com, Inc. or its affiliates",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fedhinen/vela.git"
+  },
   "bin": {
-    "sample-architecture-diagram-mcp-server": "mcp-server.js"
+    "vela-diagram-mcp": "mcp-server.js"
   },
   "exports": {
     "./package.json": "./package.json"

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/typed/gantt.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/typed/gantt.schema.json",
   "title": "Gantt",
   "description": "Cronograma de tarefas com datas, seções, progresso, marcos e dependências.",
   "x-category": "planning",

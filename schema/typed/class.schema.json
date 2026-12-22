@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/typed/class.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/typed/class.schema.json",
   "title": "Classes UML",
   "description": "Diagrama de classes UML: atributos, métodos, estereótipos e relações (herança, realização, composição…).",
   "x-category": "software",

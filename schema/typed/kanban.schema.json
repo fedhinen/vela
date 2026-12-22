@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/typed/kanban.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/typed/kanban.schema.json",
   "title": "Kanban",
   "description": "Quadro Kanban: colunas com limite de WIP e cartões com etiquetas, responsável e bloqueios.",
   "x-category": "planning",

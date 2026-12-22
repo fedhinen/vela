@@ -2197,7 +2197,7 @@ function drawioFile(pages) {
   const diagrams = pages.map((p, i) => `  <diagram name="${escapeXml(p.name)}" id="diagram-${i + 1}">
 ${p.model}
   </diagram>`);
-  return `<mxfile host="aws-architecture-diagram-mcp">
+  return `<mxfile host="vela-diagram-mcp">
 ${diagrams.join("\n")}
 </mxfile>`;
 }
@@ -5215,7 +5215,7 @@ __name(createApplication, "createApplication");
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-var PACKAGE_NAME = "sample-architecture-diagram-mcp-server";
+var PACKAGE_NAME = "vela-diagram-mcp";
 function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, "utf-8"));
@@ -5997,7 +5997,7 @@ import { z as z12 } from "zod";
 import { z as z11 } from "zod";
 
 // server/domain/schemas/schema-ids.ts
-var SCHEMA_BASE = "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/";
+var SCHEMA_BASE = "https://raw.githubusercontent.com/fedhinen/vela/main/schema/";
 var SPEC_SCHEMA_ID = `${SCHEMA_BASE}spec.schema.json`;
 
 // server/application/use-cases/contracts.ts
@@ -6141,9 +6141,9 @@ function buildOpenApi(contractIds, tools, version) {
     openapi: "3.1.0",
     jsonSchemaDialect: "https://json-schema.org/draft/2020-12/schema",
     info: {
-      title: "AWS architecture diagram MCP server — contracts",
+      title: "vela-diagram-mcp — contracts",
       version,
-      description: "Contracts of the sample-architecture-diagram-mcp-server: the diagram, sequence, flow, typed-diagram, layout and component schemas, and one operation per MCP tool (operationId = tool name, requestBody = the tool input as announced in tools/list). There is NO HTTP server: the operations are carried by MCP over stdio (x-transport: mcp) and, where x-cli is given, by the CLI of the same package (x-transport: cli). Paths are nominal.",
+      description: "Contracts of vela-diagram-mcp: the diagram, sequence, flow and typed-diagram schemas, and one operation per MCP tool (operationId = tool name, requestBody = the tool input as announced in tools/list). There is NO HTTP server: the operations are carried by MCP over stdio (x-transport: mcp). Paths are nominal.",
       license: { name: "MIT-0", identifier: "MIT-0" }
     },
     servers: [],

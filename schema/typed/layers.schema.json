@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/typed/layers.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/typed/layers.schema.json",
   "title": "Camadas",
   "description": "Pilha de camadas (arquitetura, capacidades, OSI) com trilhos transversais como segurança e observabilidade.",
   "x-category": "structure",

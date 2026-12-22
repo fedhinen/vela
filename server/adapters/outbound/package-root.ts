@@ -1,13 +1,13 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // Where this package is installed: the first folder, walking up from a module,
-// whose package.json is named "sample-architecture-diagram-mcp-server". Works
+// whose package.json is named "vela-diagram-mcp". Works
 // from the sources (server/…), the bundle (dist/server/…) and an npm install.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const PACKAGE_NAME = "sample-architecture-diagram-mcp-server";
+export const PACKAGE_NAME = "vela-diagram-mcp";
 
 /** package.json fields read at startup. */
 export interface PackageJson {

@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/tools/lifecycle_add_nodes.input.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/tools/lifecycle_add_nodes.input.schema.json",
   "title": "lifecycle_add_nodes input",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",

@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/tools/diagram_create.input.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/tools/diagram_create.input.schema.json",
   "title": "diagram_create input",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",

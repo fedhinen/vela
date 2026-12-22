@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/typed/timeline.schema.json",
+  "$id": "https://raw.githubusercontent.com/fedhinen/vela/main/schema/typed/timeline.schema.json",
   "title": "Linha do tempo",
   "description": "Eventos em ordem cronológica sobre um eixo (horizontal ou vertical).",
   "x-category": "planning",

@@ -26,7 +26,7 @@ Requires Node.js 18+. The bundle in `dist/server/` is committed, so the runtime
 dependencies are all it needs:
 
 ```bash
-git clone <this-repo> vela && cd vela
+git clone https://github.com/fedhinen/vela.git && cd vela
 npm ci --omit=dev
 ```
 
@@ -54,7 +54,7 @@ The repo is a Claude Code plugin and its own marketplace: `.claude-plugin/`,
 request.
 
 ```
-/plugin marketplace add <owner>/<this-repo>
+/plugin marketplace add fedhinen/vela
 /plugin install vela-diagram@vela-diagram
 ```
 

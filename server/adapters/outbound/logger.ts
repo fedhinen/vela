@@ -3,7 +3,7 @@
 // Logger on stderr — never stdout, which is the stdio MCP protocol stream.
 import type { Logger } from "#application/ports/index.ts";
 
-export const LOG_PREFIX = "[aws-architecture-diagram]";
+export const LOG_PREFIX = "[vela-diagram]";
 
 export class StderrLogger implements Logger {
   info(message: string): void { console.error(`${LOG_PREFIX} ${message}`); }
