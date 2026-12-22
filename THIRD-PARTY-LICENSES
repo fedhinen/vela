@@ -25,35 +25,9 @@ at the end of this section):
     Copyright (c) 2020 Colin McDonnell
     https://github.com/colinhacks/zod
 
-  - @xyflow/react 12.11.1
-    Copyright (c) 2019-2025 webkid GmbH
-    https://github.com/xyflow/xyflow
-
   - dagre 0.8.5
     Copyright (c) 2012-2014 Chris Pettitt
     https://github.com/dagrejs/dagre
-
-  - framer-motion 12.42.2
-    Copyright (c) 2018 Framer B.V.
-    https://github.com/motiondivision/motion
-
-  - html-to-image 1.11.13
-    Copyright (c) 2017-2025 W.Y.
-    https://github.com/bubkoo/html-to-image
-
-  - react 19.2.7, react-dom 19.2.7
-    Copyright (c) Meta Platforms, Inc. and affiliates.
-    https://github.com/facebook/react
-
-  - tailwindcss 4.3.2 (its generated CSS is inlined in every HTML page this
-    project writes; the "tailwindcss v4.3.2 | MIT License" banner is kept)
-    Copyright (c) Tailwind Labs, Inc.
-    https://github.com/tailwindlabs/tailwindcss
-
-  - @tailwindcss/vite 4.3.2 (build tool only, used to compile that CSS; not
-    redistributed in the page)
-    Copyright (c) Tailwind Labs, Inc.
-    https://github.com/tailwindlabs/tailwindcss
 
 MIT License
 
