@@ -135,6 +135,6 @@ describe('every exported table and registry misses on prototype keys', () => {
       const want = typeof miss === 'function' ? k.toUpperCase() : miss;
       expect(fn(k), `${name}(${k})`).toEqual(want);
     }
-    expect(Object.keys(DIAGRAM_TYPES)).toHaveLength(15);
+    expect(Object.keys(DIAGRAM_TYPES)).toHaveLength(9);
   });
 });

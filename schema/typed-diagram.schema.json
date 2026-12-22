@@ -10,7 +10,6 @@
   "properties": {
     "kind": {
       "enum": [
-        "quadrant",
         "swimlane",
         "tree",
         "gantt",
@@ -19,19 +18,11 @@
         "class",
         "kanban",
         "journey",
-        "venn",
-        "layers",
-        "fishbone",
-        "wardley",
-        "flywheel",
-        "workflow"
+        "layers"
       ]
     }
   },
   "oneOf": [
-    {
-      "$ref": "./typed/quadrant.schema.json"
-    },
     {
       "$ref": "./typed/swimlane.schema.json"
     },
@@ -57,22 +48,7 @@
       "$ref": "./typed/journey.schema.json"
     },
     {
-      "$ref": "./typed/venn.schema.json"
-    },
-    {
       "$ref": "./typed/layers.schema.json"
-    },
-    {
-      "$ref": "./typed/fishbone.schema.json"
-    },
-    {
-      "$ref": "./typed/wardley.schema.json"
-    },
-    {
-      "$ref": "./typed/flywheel.schema.json"
-    },
-    {
-      "$ref": "./typed/workflow.schema.json"
     }
   ]
 }

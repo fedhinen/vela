@@ -93,9 +93,9 @@ describe('specs validate against the generated schemas', () => {
   });
   it('a typed tab is checked by its kind, and the layout/component schemas reject what the server rejects', () => {
     const base = { title: 't', services: [], connections: [] };
-    const venn = { kind: 'venn', sets: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] };
-    expect(validate('diagram', { ...base, tabs: [{ id: 'arch', kind: 'architecture' }, { id: 'v', kind: 'typed', diagram: venn }] }).ok).toBe(true);
-    expect(validate('diagram', { ...base, tabs: [{ id: 'v', kind: 'typed', diagram: { kind: 'venn', sets: [] } }] }).ok).toBe(false);
+    const tree = { kind: 'tree', nodes: [{ id: 'a', label: 'A' }] };
+    expect(validate('diagram', { ...base, tabs: [{ id: 'arch', kind: 'architecture' }, { id: 't', kind: 'typed', diagram: tree }] }).ok).toBe(true);
+    expect(validate('diagram', { ...base, tabs: [{ id: 't', kind: 'typed', diagram: { kind: 'tree' } }] }).ok).toBe(false);
     expect(validate('layout', { extends: 'cost', patch: [{ op: 'remove', slot: 'dock', component: 'dock.png' }] }).ok).toBe(true);
     expect(validate('layout', { theme: { light: { bg: 'red;}' } } }).ok).toBe(false);
     for (const t of ['workflow', 'dataflow', 'lifecycle']) {

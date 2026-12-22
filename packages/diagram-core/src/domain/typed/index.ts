@@ -20,7 +20,6 @@ export { textW, wrapText, PALETTE, paletteColor } from '#core/domain/typedText.t
 export { diagramToneColor, DIAGRAM_TONES } from '#core/domain/tones.ts'
 export type { TypedDiagramSpec, TypedDocBase, TypedRef, TypedCategory, TypedSpecContract } from './validate.ts'
 export type { JsonSchema, JsonSchemaType, ValidationResult } from '#core/domain/schemas/jsonSchema.ts'
-import quadrant from './quadrant.ts'
 import swimlane from './swimlane.ts'
 import tree from './tree.ts'
 import gantt from './gantt.ts'
@@ -29,14 +28,8 @@ import er from './er.ts'
 import klass from './class.ts'
 import kanban from './kanban.ts'
 import journey from './journey.ts'
-import venn from './venn.ts'
 import layers from './layers.ts'
-import fishbone from './fishbone.ts'
-import wardley from './wardley.ts'
-import flywheel from './flywheel.ts'
-import workflow from './workflow.ts'
 
-export type { QuadrantAxis, QuadrantItem, QuadrantDoc } from './quadrant.ts'
 export type { SwimlaneLane, SwimlaneStep, SwimlaneFlow, SwimlaneDoc } from './swimlane.ts'
 export type { TreeNode, TreeDoc } from './tree.ts'
 export type { GanttSection, GanttTask, GanttDoc } from './gantt.ts'
@@ -45,14 +38,8 @@ export type { ErColumn, ErEntity, ErRelation, ErDoc } from './er.ts'
 export type { ClassClass, ClassRelation, ClassDoc } from './class.ts'
 export type { KanbanColumn, KanbanCard, KanbanDoc } from './kanban.ts'
 export type { JourneyPersona, JourneyStage, JourneyStep, JourneyDoc } from './journey.ts'
-export type { VennSet, VennRegion, VennDoc } from './venn.ts'
 export type { LayersLayer, LayersSideRail, LayersDoc } from './layers.ts'
-export type { FishboneCause, FishboneCategory, FishboneDoc } from './fishbone.ts'
-export type { WardleyComponent, WardleyLink, WardleyAnnotation, WardleyDoc } from './wardley.ts'
-export type { FlywheelStage, FlywheelInput, FlywheelDoc } from './flywheel.ts'
-export type { WorkflowNode, WorkflowEdge, WorkflowProof, WorkflowStep, WorkflowDoc } from './workflow.ts'
 
-import type { QuadrantDoc } from './quadrant.ts'
 import type { SwimlaneDoc } from './swimlane.ts'
 import type { TreeDoc } from './tree.ts'
 import type { GanttDoc } from './gantt.ts'
@@ -61,15 +48,9 @@ import type { ErDoc } from './er.ts'
 import type { ClassDoc } from './class.ts'
 import type { KanbanDoc } from './kanban.ts'
 import type { JourneyDoc } from './journey.ts'
-import type { VennDoc } from './venn.ts'
 import type { LayersDoc } from './layers.ts'
-import type { FishboneDoc } from './fishbone.ts'
-import type { WardleyDoc } from './wardley.ts'
-import type { FlywheelDoc } from './flywheel.ts'
-import type { WorkflowDoc } from './workflow.ts'
 /** Document type of each typed kind. */
 export interface TypedDocByKind {
-  quadrant: QuadrantDoc
   swimlane: SwimlaneDoc
   tree: TreeDoc
   gantt: GanttDoc
@@ -78,12 +59,7 @@ export interface TypedDocByKind {
   class: ClassDoc
   kanban: KanbanDoc
   journey: JourneyDoc
-  venn: VennDoc
   layers: LayersDoc
-  fishbone: FishboneDoc
-  wardley: WardleyDoc
-  flywheel: FlywheelDoc
-  workflow: WorkflowDoc
 }
 /** A typed-diagram kind name. */
 export type TypedKind = keyof TypedDocByKind
@@ -101,7 +77,7 @@ export interface TypedTypeContract {
   refs: TypedDiagramSpec['refs']
 }
 
-const SPECS: TypedDiagramSpec[] = [quadrant, swimlane, tree, gantt, timeline, er, klass, kanban, journey, venn, layers, fishbone, wardley, flywheel, workflow]
+const SPECS: TypedDiagramSpec[] = [swimlane, tree, gantt, timeline, er, klass, kanban, journey, layers]
 
 // Keyed by any string (hosts look a kind up from author data); TypedSpecMap is
 // the per-kind view of the same object.

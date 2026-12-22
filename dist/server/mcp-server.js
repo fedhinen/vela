@@ -80,7 +80,7 @@ var DIAGRAM_TONES = {
 };
 var PLAYER_TONE_NAMES = ["accent", "info", "success", "warn", "danger", "neutral"];
 var PLAYER_TONES = Object.fromEntries(PLAYER_TONE_NAMES.map((k) => [k, DIAGRAM_TONES[k]]));
-var diagramToneColor = /* @__PURE__ */ __name((tone13, fallback = DIAGRAM_TONES.info) => tone13 && (pick(DIAGRAM_TONES, tone13) || (/^#[0-9a-f]{3,8}$/i.test(tone13) ? tone13 : null)) || fallback, "diagramToneColor");
+var diagramToneColor = /* @__PURE__ */ __name((tone9, fallback = DIAGRAM_TONES.info) => tone9 && (pick(DIAGRAM_TONES, tone9) || (/^#[0-9a-f]{3,8}$/i.test(tone9) ? tone9 : null)) || fallback, "diagramToneColor");
 
 // packages/diagram-core/src/domain/diagramTheme.ts
 var DIAGRAM_THEME = {
@@ -166,10 +166,10 @@ function resolveGroupsAndMembership(services, declaredGroups) {
   const membership = dict();
   if (declaredGroups && declaredGroups.length) {
     const groups2 = declaredGroups.map((g) => ({ id: g.id, label: g.label || g.id, parent: g.parent, variant: g.variant, icon: g.icon, pill: g.pill, pillOverlay: g.pillOverlay, pillSide: g.pillSide }));
-    const ids2 = new Set(groups2.map((g) => g.id));
+    const ids = new Set(groups2.map((g) => g.id));
     for (const s of services) {
       const p = s.parentId || s.group;
-      if (p && ids2.has(p)) membership[s.id] = p;
+      if (p && ids.has(p)) membership[s.id] = p;
     }
     return { groups: groups2, membership };
   }
@@ -1323,10 +1323,10 @@ function layoutFlow(flow, opts) {
     const label2 = e.label ? { x: mid.x, y: mid.y, w: String(e.label).length * 6.2 + 10 } : null;
     edges.push({ edge: e, id: e.id, isBack, d, label: label2 });
   });
-  function bboxOf(ids2) {
-    if (!ids2 || !ids2.size) return { x0: 0, y0: 0, x1: W, y1: H };
+  function bboxOf(ids) {
+    if (!ids || !ids.size) return { x0: 0, y0: 0, x1: W, y1: H };
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    ids2.forEach((id) => {
+    ids.forEach((id) => {
       const m = M6[id];
       if (!m) return;
       x0 = Math.min(x0, X[id] - m.w / 2);
@@ -1856,8 +1856,8 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
           const shift = { x: 0, y: 0 };
           if (dx < dy) shift.x = (b.x >= a.x ? 1 : -1) * (dx + GAP3);
           else shift.y = (b.y >= a.y ? 1 : -1) * (dy + GAP3);
-          const ids2 = /* @__PURE__ */ new Set([cur.gp.id, ...descendantsOf(cur.gp.id)]);
-          for (const gn of groupNodes) if (ids2.has(gn.id)) {
+          const ids = /* @__PURE__ */ new Set([cur.gp.id, ...descendantsOf(cur.gp.id)]);
+          for (const gn of groupNodes) if (ids.has(gn.id)) {
             gn.position.x += shift.x;
             gn.position.y += shift.y;
             const gb = boxById.get(gn.id);
@@ -1866,7 +1866,7 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
           }
           for (const n of positioned) {
             const p = own(membership, n.id);
-            if (p && (ids2.has(p) || ids2.has(n.id))) {
+            if (p && (ids.has(p) || ids.has(n.id))) {
               n.position.x += shift.x;
               n.position.y += shift.y;
             }
@@ -1970,8 +1970,8 @@ var resolveGroupsAndMembership2 = resolveGroupsAndMembership;
 var elkLayout2 = elkLayout;
 var SVC_W = DEFAULT_GEOMETRY.nodeW;
 var SVC_H = DEFAULT_GEOMETRY.nodeH;
-async function computeLayout(spec16) {
-  const { services, connections, region = "us-east-1", groups: declaredGroups } = spec16;
+async function computeLayout(spec10) {
+  const { services, connections, region = "us-east-1", groups: declaredGroups } = spec10;
   const isExternal = /* @__PURE__ */ __name((s) => s.external || s.id === "users", "isExternal");
   const coreServices = services.filter((s) => !isExternal(s));
   const { groups: resolvedGroups, membership } = resolveGroupsAndMembership2(coreServices, declaredGroups);
@@ -2389,7 +2389,7 @@ function validateDiagram(input, options = {}) {
   const steps = Array.isArray(input.steps) ? input.steps : [];
   const findings = [];
   const receipts = [];
-  const add = /* @__PURE__ */ __name((code, message, ids2) => findings.push({ code, severity: RULES[code]?.severity || "warning", message, ids: ids2 }), "add");
+  const add = /* @__PURE__ */ __name((code, message, ids) => findings.push({ code, severity: RULES[code]?.severity || "warning", message, ids }), "add");
   const receipt = /* @__PURE__ */ __name((code, action, detail) => receipts.push({ code, action, detail }), "receipt");
   const serviceIds = /* @__PURE__ */ new Set();
   for (const s of services) {
@@ -2670,12 +2670,12 @@ function generateFlowDrawio(input) {
     const style = BASE + FLOW_KIND_STYLE[n.kind] + (marker ? "labelPosition=right;align=left;" : "");
     cells.push(vertex(nodeId(n.id), label(n.label, n.sub), style, L.X[n.id] - m.w / 2, L.Y[n.id] - m.h / 2 + TITLE_H, m.w, m.h));
   }
-  const ids2 = new Set(nodes.map((n) => n.id));
+  const ids = new Set(nodes.map((n) => n.id));
   const isBack = new Map(L.edges.map((g) => [g.edge, g.isBack]));
   const TB = L.dir === "TB";
   const lanes = { right: 0, left: 0 };
   input.edges.forEach((e, i) => {
-    if (!ids2.has(e.from) || !ids2.has(e.to)) return;
+    if (!ids.has(e.from) || !ids.has(e.to)) return;
     const dashed = e.dashed || e.kind === "back";
     let style = EDGE + (dashed ? "dashed=1;" : "") + (e.kind === "async" ? "endArrow=open;endFill=0;" : "endArrow=block;endFill=1;");
     const ends = { source: nodeId(e.from), target: nodeId(e.to) };
@@ -2850,15 +2850,15 @@ function walkSchema(schema, value, path, errors) {
   }
 }
 __name(walkSchema, "walkSchema");
-function validateWithSpec(spec16, doc) {
+function validateWithSpec(spec10, doc) {
   const errors = [];
   if (!doc || typeof doc !== "object") return { valid: false, errors: ["diagram: must be an object"] };
   const body = { ...doc };
   delete body.kind;
-  walkSchema({ ...spec16.schema, properties: { ...spec16.schema.properties, title: { type: "string" }, subtitle: { type: "string" } } }, body, "diagram", errors);
-  errors.push(...checkUnique(doc, spec16.unique || []));
-  errors.push(...checkRefs(doc, spec16.refs || []));
-  if (typeof spec16.check === "function") errors.push(...spec16.check(doc) || []);
+  walkSchema({ ...spec10.schema, properties: { ...spec10.schema.properties, title: { type: "string" }, subtitle: { type: "string" } } }, body, "diagram", errors);
+  errors.push(...checkUnique(doc, spec10.unique || []));
+  errors.push(...checkRefs(doc, spec10.refs || []));
+  if (typeof spec10.check === "function") errors.push(...spec10.check(doc) || []);
   return { valid: errors.length === 0, errors };
 }
 __name(validateWithSpec, "validateWithSpec");
@@ -2883,84 +2883,9 @@ __name(wrapText, "wrapText");
 var PALETTE = ["#2f6fed", "#ff9900", "#1a7f37", "#8c4fff", "#11a5c3", "#dd344c", "#b7791f", "#5f6b7a"];
 var paletteColor = /* @__PURE__ */ __name((i) => PALETTE[i % PALETTE.length], "paletteColor");
 
-// packages/diagram-core/src/domain/typed/quadrant.ts
-var tone = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral"] };
-var spec = {
-  kind: "quadrant",
-  label: "Quadrante (matriz 2×2)",
-  description: "Itens posicionados em dois eixos (ex.: impacto × esforço).",
-  category: "business",
-  schema: {
-    type: "object",
-    required: ["xAxis", "yAxis", "items"],
-    additionalProperties: false,
-    properties: {
-      xAxis: {
-        type: "object",
-        required: ["low", "high"],
-        additionalProperties: false,
-        "x-label": "Eixo X",
-        properties: { label: { type: "string", description: "Nome do eixo" }, low: { type: "string", description: "Rótulo à esquerda" }, high: { type: "string", description: "Rótulo à direita" } }
-      },
-      yAxis: {
-        type: "object",
-        required: ["low", "high"],
-        additionalProperties: false,
-        "x-label": "Eixo Y",
-        properties: { label: { type: "string", description: "Nome do eixo" }, low: { type: "string", description: "Rótulo embaixo" }, high: { type: "string", description: "Rótulo em cima" } }
-      },
-      quadrants: {
-        type: "array",
-        maxItems: 4,
-        items: { type: "string" },
-        "x-label": "Quadrantes",
-        description: "Nomes dos quadrantes: superior-esquerdo, superior-direito, inferior-esquerdo, inferior-direito"
-      },
-      items: {
-        type: "array",
-        maxItems: 60,
-        "x-label": "Itens",
-        "x-item-title": "label",
-        items: {
-          type: "object",
-          required: ["id", "label", "x", "y"],
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            label: { type: "string", description: "Texto do item" },
-            x: { type: "number", description: "0 (esquerda) a 100 (direita)" },
-            y: { type: "number", description: "0 (embaixo) a 100 (em cima)" },
-            tone,
-            note: { type: "string", description: "Nota curta (aparece na legenda)" }
-          }
-        }
-      }
-    }
-  },
-  unique: ["items[].id"],
-  refs: [],
-  // Reveal one item per step in decks/articles.
-  steps: /* @__PURE__ */ __name((doc) => (doc.items || []).length, "steps"),
-  empty: /* @__PURE__ */ __name((title = "Matriz impacto × esforço") => ({
-    kind: "quadrant",
-    title,
-    xAxis: { label: "Esforço", low: "Baixo", high: "Alto" },
-    yAxis: { label: "Impacto", low: "Baixo", high: "Alto" },
-    quadrants: ["Ganhos rápidos", "Projetos estratégicos", "Preencher agenda", "Evitar"],
-    items: [
-      { id: "i1", label: "Prompt caching", x: 20, y: 80, tone: "success" },
-      { id: "i2", label: "Agente multi-etapas", x: 75, y: 85, tone: "accent" },
-      { id: "i3", label: "Ajuste de prompt", x: 25, y: 35 },
-      { id: "i4", label: "Fine-tuning próprio", x: 85, y: 30, tone: "danger" }
-    ]
-  }), "empty"),
-  describe: /* @__PURE__ */ __name((doc) => `Matriz 2×2: eixo X ${doc.xAxis?.label || ""} (${doc.xAxis?.low} → ${doc.xAxis?.high}), eixo Y ${doc.yAxis?.label || ""} (${doc.yAxis?.low} → ${doc.yAxis?.high}). Itens: ${(doc.items || []).map((i) => `${i.label} (x ${i.x}, y ${i.y})`).join("; ")}.`, "describe")
-};
-var quadrant_default = spec;
-
 // packages/diagram-core/src/domain/typed/swimlane.ts
-var tone2 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da raia (padrão: paleta)" };
-var spec2 = {
+var tone = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da raia (padrão: paleta)" };
+var spec = {
   kind: "swimlane",
   label: "Raias (swimlane)",
   description: "Processo atravessando raias (atores ou sistemas), com etapas, decisões e fluxos.",
@@ -2981,7 +2906,7 @@ var spec2 = {
           type: "object",
           required: ["id", "label"],
           additionalProperties: false,
-          properties: { id: { type: "string" }, label: { type: "string", description: "Nome da raia" }, tone: tone2 }
+          properties: { id: { type: "string" }, label: { type: "string", description: "Nome da raia" }, tone }
         }
       },
       steps: {
@@ -3103,11 +3028,11 @@ var spec2 = {
     return `Diagrama de raias com ${lanes.size} raias (${[...lanes.values()].join(", ")}) e ${steps.length} etapas: ${steps.map((s) => `${s.label} [${lanes.get(s.lane) || s.lane}${s.type && s.type !== "task" ? `, ${s.type === "decision" ? "decisão" : s.type === "start" ? "início" : "fim"}` : ""}]`).join("; ")}. Fluxos: ${flows.join("; ")}.`;
   }, "describe")
 };
-var swimlane_default = spec2;
+var swimlane_default = spec;
 
 // packages/diagram-core/src/domain/typed/tree.ts
-var tone3 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor do nó (padrão: cor do ramo)" };
-var spec3 = {
+var tone2 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor do nó (padrão: cor do ramo)" };
+var spec2 = {
   kind: "tree",
   label: "Árvore / organograma",
   description: "Hierarquia de nós (organograma, decomposição, taxonomia) com um único nó raiz.",
@@ -3135,7 +3060,7 @@ var spec3 = {
             label: { type: "string", description: "Texto principal" },
             sub: { type: "string", description: "Linha secundária (cargo, responsável, detalhe)" },
             parent: { type: "string", "x-ref": "nodes[].id", description: "Nó pai (vazio = raiz)" },
-            tone: tone3
+            tone: tone2
           }
         }
       }
@@ -3229,12 +3154,12 @@ var spec3 = {
     return `Árvore com ${nodes.length} nós${root ? `, raiz ${fmt(root)}` : ""}. ${lines2.join("; ")}.`;
   }, "describe")
 };
-var tree_default = spec3;
+var tree_default = spec2;
 
 // packages/diagram-core/src/domain/typed/gantt.ts
-var tone4 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da barra (padrão: cor da seção)" };
+var tone3 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da barra (padrão: cor da seção)" };
 var isoDate = { type: "string", description: "Data ISO AAAA-MM-DD" };
-var spec4 = {
+var spec3 = {
   kind: "gantt",
   label: "Gantt",
   description: "Cronograma de tarefas com datas, seções, progresso, marcos e dependências.",
@@ -3278,7 +3203,7 @@ var spec4 = {
             dependsOn: { type: "array", items: { type: "string", "x-ref": "tasks[].id" }, description: "Tarefas que precisam terminar antes (fim → início)" },
             progress: { type: "number", description: "Percentual concluído, 0 a 100" },
             milestone: { type: "boolean", description: "Marco (losango na data de início)" },
-            tone: tone4
+            tone: tone3
           }
         }
       }
@@ -3353,11 +3278,11 @@ var spec4 = {
     return `Gráfico de Gantt com ${(doc.tasks || []).length} tarefas${secs.size ? ` em ${secs.size} seções` : ""}. ${t.join("; ")}.`;
   }, "describe")
 };
-var gantt_default = spec4;
+var gantt_default = spec3;
 
 // packages/diagram-core/src/domain/typed/timeline.ts
-var tone5 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor semântica do evento" };
-var spec5 = {
+var tone4 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor semântica do evento" };
+var spec4 = {
   kind: "timeline",
   label: "Linha do tempo",
   description: "Eventos em ordem cronológica sobre um eixo (horizontal ou vertical).",
@@ -3384,7 +3309,7 @@ var spec5 = {
             date: { type: "string", description: "Rótulo de data (ex.: 2024, 2024-03, T1/2025)" },
             label: { type: "string", description: "Título do evento" },
             desc: { type: "string", "x-multiline": true, description: "Descrição curta (quebra em várias linhas)" },
-            tone: tone5
+            tone: tone4
           }
         }
       }
@@ -3425,12 +3350,12 @@ var spec5 = {
   ],
   describe: /* @__PURE__ */ __name((doc) => `Linha do tempo ${doc.orientation === "vertical" ? "vertical" : "horizontal"} com ${(doc.events || []).length} eventos: ${(doc.events || []).map((e) => `${e.date} — ${e.label}${e.desc ? ` (${e.desc})` : ""}`).join("; ")}.`, "describe")
 };
-var timeline_default = spec5;
+var timeline_default = spec4;
 
 // packages/diagram-core/src/domain/typed/er.ts
-var tone6 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"] };
+var tone5 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"] };
 var card = { type: "string", enum: ["1", "0..1", "1..*", "0..*"] };
-var spec6 = {
+var spec5 = {
   kind: "er",
   label: "Entidade-relacionamento (ER)",
   description: "Esquema de banco de dados: tabelas, colunas (PK/FK) e cardinalidades em notação pé-de-galinha.",
@@ -3454,7 +3379,7 @@ var spec6 = {
           properties: {
             id: { type: "string", description: "Identificador único da entidade" },
             label: { type: "string", description: "Nome da tabela" },
-            tone: { ...tone6, description: "Cor do cabeçalho" },
+            tone: { ...tone5, description: "Cor do cabeçalho" },
             columns: {
               type: "array",
               maxItems: 40,
@@ -3607,11 +3532,11 @@ var spec6 = {
     }
   ]
 };
-var er_default = spec6;
+var er_default = spec5;
 
 // packages/diagram-core/src/domain/typed/class.ts
 var relType = { type: "string", enum: ["inheritance", "realization", "association", "aggregation", "composition", "dependency"] };
-var spec7 = {
+var spec6 = {
   kind: "class",
   label: "Classes UML",
   description: "Diagrama de classes UML: atributos, métodos, estereótipos e relações (herança, realização, composição…).",
@@ -3721,11 +3646,11 @@ var spec7 = {
     }
   ]
 };
-var class_default = spec7;
+var class_default = spec6;
 
 // packages/diagram-core/src/domain/typed/kanban.ts
-var tone7 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"] };
-var spec8 = {
+var tone6 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"] };
+var spec7 = {
   kind: "kanban",
   label: "Kanban",
   description: "Quadro Kanban: colunas com limite de WIP e cartões com etiquetas, responsável e bloqueios.",
@@ -3749,7 +3674,7 @@ var spec8 = {
             id: { type: "string", description: "Identificador único da coluna" },
             label: { type: "string", description: "Nome da coluna" },
             limit: { type: "number", description: "Limite de WIP (cartões simultâneos); destaca quando excedido" },
-            tone: { ...tone7, description: "Cor da coluna" }
+            tone: { ...tone6, description: "Cor da coluna" }
           }
         }
       },
@@ -3768,7 +3693,7 @@ var spec8 = {
             title: { type: "string", description: "Título do cartão" },
             tags: { type: "array", maxItems: 6, items: { type: "string" }, "x-label": "Etiquetas", description: "Etiquetas curtas" },
             owner: { type: "string", description: "Responsável (nome; as iniciais aparecem no avatar)" },
-            tone: { ...tone7, description: "Cor da faixa lateral do cartão" },
+            tone: { ...tone6, description: "Cor da faixa lateral do cartão" },
             blocked: { type: "boolean", description: "Cartão bloqueado" }
           }
         }
@@ -3839,11 +3764,11 @@ var spec8 = {
     }
   ]
 };
-var kanban_default = spec8;
+var kanban_default = spec7;
 
 // packages/diagram-core/src/domain/typed/journey.ts
 var str = /* @__PURE__ */ __name((description) => ({ type: "string", description }), "str");
-var spec9 = {
+var spec8 = {
   kind: "journey",
   label: "Jornada / story map",
   description: "Jornada do usuário em etapas, com passos, curva de emoção, dores e oportunidades.",
@@ -3953,100 +3878,11 @@ var spec9 = {
     }).join(". ") + ".";
   }, "describe")
 };
-var journey_default = spec9;
-
-// packages/diagram-core/src/domain/typed/venn.ts
-var tone8 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor do conjunto" };
-var spec10 = {
-  kind: "venn",
-  label: "Diagrama de Venn",
-  description: "Dois ou três conjuntos sobrepostos, com itens nas áreas exclusivas e nas interseções.",
-  category: "business",
-  schema: {
-    type: "object",
-    required: ["sets"],
-    additionalProperties: false,
-    properties: {
-      sets: {
-        type: "array",
-        minItems: 2,
-        maxItems: 3,
-        "x-label": "Conjuntos",
-        "x-item-title": "label",
-        description: "2 ou 3 conjuntos (círculos)",
-        items: {
-          type: "object",
-          required: ["id", "label"],
-          additionalProperties: false,
-          properties: { id: { type: "string", description: "Identificador" }, label: { type: "string", description: "Nome do conjunto" }, tone: tone8 }
-        }
-      },
-      regions: {
-        type: "array",
-        maxItems: 7,
-        "x-label": "Regiões",
-        "x-item-title": "label",
-        description: "Conteúdo de cada área: um conjunto = área exclusiva; dois ou três = interseção",
-        items: {
-          type: "object",
-          required: ["sets"],
-          additionalProperties: false,
-          properties: {
-            sets: { type: "array", minItems: 1, maxItems: 3, items: { type: "string", "x-ref": "sets[].id" }, "x-label": "Conjuntos", description: "Conjuntos que formam a área" },
-            label: { type: "string", description: "Título da área (opcional)" },
-            items: { type: "array", maxItems: 8, items: { type: "string" }, "x-label": "Itens", description: "Itens listados na área" }
-          }
-        }
-      }
-    }
-  },
-  unique: ["sets[].id"],
-  refs: [{ from: "regions[].sets[]", to: "sets[].id" }],
-  // Reveal: one set per step (circle + its exclusive area), then each intersection.
-  steps: /* @__PURE__ */ __name((doc) => (doc.sets || []).length + new Set((doc.regions || []).filter((r2) => (r2.sets || []).length > 1).map((r2) => [...new Set(r2.sets)].sort().join("|"))).size, "steps"),
-  empty: /* @__PURE__ */ __name((title = "Onde nasce a IA confiável no setor público") => ({
-    kind: "venn",
-    title,
-    sets: [
-      { id: "ia", label: "IA generativa", tone: "purple" },
-      { id: "dados", label: "Dados", tone: "info" },
-      { id: "gov", label: "Governança", tone: "accent" }
-    ],
-    regions: [
-      { sets: ["ia"], items: ["Modelos de fundação", "Agentes", "Engenharia de prompt"] },
-      { sets: ["dados"], items: ["Lakehouse", "Qualidade de dados", "Dados abertos"] },
-      { sets: ["gov"], items: ["LGPD", "Gestão de riscos", "Auditoria"] },
-      { sets: ["ia", "dados"], label: "RAG", items: ["Bases de conhecimento"] },
-      { sets: ["ia", "gov"], label: "IA responsável", items: ["Guardrails"] },
-      { sets: ["dados", "gov"], label: "Catálogo", items: ["Linhagem"] },
-      { sets: ["ia", "dados", "gov"], label: "IA confiável" }
-    ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Modernização de legado × IA generativa (2 conjuntos, muitos itens)",
-      sets: [
-        { id: "leg", label: "Modernização de sistemas legados (COBOL, JSF/EJB)", tone: "teal" },
-        { id: "gen", label: "IA generativa aplicada ao desenvolvimento", tone: "pink" }
-      ],
-      regions: [
-        { sets: ["leg"], label: "Só modernização", items: ["Mainframe para contêineres", "Banco relacional gerenciado", "Testes de regressão", "Esteira CI/CD"] },
-        { sets: ["gen"], label: "Só IA generativa", items: ["Assistente para cidadão", "Resumo de processos", "Busca semântica", "Classificação de documentos"] },
-        { sets: ["leg", "gen"], label: "AWS Transform + Kiro", items: ["Documentação de código", "Conversão Java 8 → 21", "Geração de testes", "Especificação a partir do legado"] }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const sets = doc.sets || [];
-    const name = /* @__PURE__ */ __name((id) => sets.find((s) => s.id === id)?.label || id, "name");
-    return `Diagrama de Venn com ${sets.length} conjuntos: ${sets.map((s) => s.label).join(", ")}. ` + (doc.regions || []).map((r2) => `${(r2.sets || []).length > 1 ? "Interseção" : "Somente"} ${(r2.sets || []).map(name).join(" ∩ ")}${r2.label ? ` (${r2.label})` : ""}${r2.items?.length ? `: ${r2.items.join(", ")}` : ""}`).join(". ") + ".";
-  }, "describe")
-};
-var venn_default = spec10;
+var journey_default = spec8;
 
 // packages/diagram-core/src/domain/typed/layers.ts
-var tone9 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor" };
-var spec11 = {
+var tone7 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor" };
+var spec9 = {
   kind: "layers",
   label: "Camadas",
   description: "Pilha de camadas (arquitetura, capacidades, OSI) com trilhos transversais como segurança e observabilidade.",
@@ -4072,7 +3908,7 @@ var spec11 = {
             label: { type: "string", description: "Nome da camada" },
             desc: { type: "string", "x-multiline": true, description: "Descrição curta (abaixo do nome)" },
             items: { type: "array", maxItems: 16, items: { type: "string" }, "x-label": "Itens", description: "Componentes / serviços da camada" },
-            tone: tone9
+            tone: tone7
           }
         }
       },
@@ -4088,7 +3924,7 @@ var spec11 = {
           additionalProperties: false,
           properties: {
             label: { type: "string", description: "Nome (ex.: Segurança)" },
-            tone: tone9,
+            tone: tone7,
             span: {
               type: "array",
               minItems: 2,
@@ -4143,506 +3979,18 @@ var spec11 = {
     return `Pilha de ${ls.length} camadas, de cima para baixo: ${ls.map((l) => `${l.label}${l.items?.length ? ` (${l.items.join(", ")})` : ""}`).join("; ")}.` + (rails.length ? ` Trilhos transversais: ${rails.map((r2) => r2.label + (r2.span?.length === 2 ? ` (de ${ls.find((l) => l.id === r2.span?.[0])?.label || r2.span[0]} a ${ls.find((l) => l.id === r2.span?.[1])?.label || r2.span[1]})` : " (todas as camadas)")).join("; ")}.` : "");
   }, "describe")
 };
-var layers_default = spec11;
-
-// packages/diagram-core/src/domain/typed/fishbone.ts
-var cause = {
-  anyOf: [
-    { type: "string", description: "Causa" },
-    {
-      type: "object",
-      required: ["label"],
-      additionalProperties: false,
-      properties: {
-        label: { type: "string", description: "Causa" },
-        sub: { type: "array", maxItems: 4, items: { type: "string" }, description: "Subcausas (opcional)" }
-      }
-    }
-  ]
-};
-var spec12 = {
-  kind: "fishbone",
-  label: "Espinha de peixe (Ishikawa)",
-  description: "Diagrama de causa e efeito: categorias de causas convergindo para um problema.",
-  category: "business",
-  schema: {
-    type: "object",
-    required: ["problem", "categories"],
-    additionalProperties: false,
-    properties: {
-      problem: { type: "string", description: "Problema / efeito analisado (cabeça do peixe)", "x-label": "Problema", "x-multiline": true },
-      categories: {
-        type: "array",
-        minItems: 1,
-        maxItems: 8,
-        "x-label": "Categorias",
-        "x-item-title": "label",
-        description: "Espinhas (tipicamente 4 a 6: pessoas, processos, tecnologia, dados…). Alternam acima/abaixo da espinha central.",
-        items: {
-          type: "object",
-          required: ["id", "label", "causes"],
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            label: { type: "string", description: "Nome da categoria" },
-            causes: { type: "array", maxItems: 8, items: cause, "x-label": "Causas", description: "Texto da causa, ou { label, sub[] } com subcausas" }
-          }
-        }
-      }
-    }
-  },
-  unique: ["categories[].id"],
-  refs: [],
-  // Reveal one category (bone) per step.
-  steps: /* @__PURE__ */ __name((doc) => (doc.categories || []).length, "steps"),
-  empty: /* @__PURE__ */ __name((title = "Por que o atendimento do portal está lento?") => ({
-    kind: "fishbone",
-    title,
-    problem: "Atendimento lento no portal do cidadão",
-    categories: [
-      { id: "tec", label: "Tecnologia", causes: ["Banco de dados sem réplica de leitura", { label: "Sem cache de sessão", sub: ["Consultas repetidas ao legado"] }, "Servidores sem autoscaling"] },
-      { id: "proc", label: "Processos", causes: ["Validação manual de documentos", "Fila única para todos os serviços", "SLA não monitorado"] },
-      { id: "pes", label: "Pessoas", causes: ["Equipe reduzida em picos", "Pouco treinamento no sistema novo"] },
-      { id: "dados", label: "Dados", causes: [{ label: "Cadastros duplicados", sub: ["Sem chave única (CPF)"] }, "Integração batch noturna"] },
-      { id: "canal", label: "Canais", causes: ["Chatbot sem IA generativa", "App sem modo offline", "Formulários longos"] },
-      { id: "amb", label: "Ambiente", causes: ["Data center on-premises saturado", "Link único de internet"] }
-    ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Alucinações no assistente de IA generativa",
-      problem: "Respostas incorretas do assistente virtual baseado em LLM",
-      categories: [
-        { id: "dados", label: "Base de conhecimento", causes: [
-          { label: "Documentos desatualizados", sub: ["Sem sincronização automática", "Normas revogadas ainda indexadas"] },
-          { label: "Chunking inadequado", sub: ["Tabelas quebradas no meio"] },
-          "PDFs escaneados sem OCR"
-        ] },
-        { id: "modelo", label: "Modelo", causes: [
-          { label: "Temperatura alta", sub: ["Configuração padrão não revisada"] },
-          "Modelo pequeno para a tarefa",
-          "Prompt de sistema genérico"
-        ] },
-        { id: "busca", label: "Recuperação (RAG)", causes: [
-          { label: "Top-k baixo", sub: ["Contexto insuficiente", "Sem reranking"] },
-          "Embeddings só em inglês"
-        ] },
-        { id: "aval", label: "Avaliação", causes: [
-          "Sem conjunto de testes dourado",
-          { label: "Sem guardrails", sub: ["Amazon Bedrock Guardrails não habilitado"] },
-          "Feedback do cidadão ignorado"
-        ] }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => `Diagrama de espinha de peixe para o problema "${doc.problem || ""}". Categorias: ${(doc.categories || []).map((c) => `${c.label} (${(c.causes || []).map((x) => typeof x === "string" ? x : `${x.label}${x.sub?.length ? ` [${x.sub.join(", ")}]` : ""}`).join("; ")})`).join(". ")}.`, "describe")
-};
-var fishbone_default = spec12;
-
-// packages/diagram-core/src/domain/typed/wardley.ts
-var unit = /* @__PURE__ */ __name((d) => ({ type: "number", description: d }), "unit");
-var spec13 = {
-  kind: "wardley",
-  label: "Mapa de Wardley",
-  description: "Cadeia de valor posicionada por visibilidade ao usuário e estágio de evolução.",
-  category: "business",
-  schema: {
-    type: "object",
-    required: ["components", "links"],
-    additionalProperties: false,
-    properties: {
-      components: {
-        type: "array",
-        minItems: 1,
-        maxItems: 40,
-        "x-label": "Componentes",
-        "x-item-title": "label",
-        items: {
-          type: "object",
-          required: ["id", "label", "visibility", "evolution"],
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            label: { type: "string", description: "Nome do componente" },
-            visibility: unit("Visibilidade: 0 (invisível, base da cadeia) a 1 (visível ao usuário, topo)"),
-            evolution: unit("Evolução: 0 (gênese) → 0,17 sob medida → 0,4 produto → 0,7 commodity → 1"),
-            type: { type: "string", enum: ["component", "anchor", "market"], description: "component (padrão), anchor (usuário/necessidade, em negrito) ou market (mercado)" },
-            evolveTo: unit("Posição futura de evolução (0 a 1) — seta tracejada vermelha"),
-            note: { type: "string", description: "Nota curta exibida abaixo do rótulo" }
-          }
-        }
-      },
-      links: {
-        type: "array",
-        maxItems: 80,
-        "x-label": "Dependências",
-        "x-item-title": "from",
-        description: 'Cadeia de valor: "from" depende de "to" (de cima para baixo)',
-        items: {
-          type: "object",
-          required: ["from", "to"],
-          additionalProperties: false,
-          properties: {
-            from: { type: "string", "x-ref": "components[].id", description: "Componente que depende" },
-            to: { type: "string", "x-ref": "components[].id", description: "Componente do qual depende" }
-          }
-        }
-      },
-      annotations: {
-        type: "array",
-        maxItems: 12,
-        "x-label": "Anotações",
-        "x-item-title": "label",
-        items: {
-          type: "object",
-          required: ["x", "y", "label"],
-          additionalProperties: false,
-          properties: {
-            x: unit("Posição na evolução (0 a 1)"),
-            y: unit("Posição na visibilidade (0 a 1)"),
-            label: { type: "string", description: "Texto da anotação" }
-          }
-        }
-      }
-    }
-  },
-  unique: ["components[].id"],
-  refs: [
-    { from: "links[].from", to: "components[].id" },
-    { from: "links[].to", to: "components[].id" }
-  ],
-  // Reveal one component per step (links appear once both ends are shown).
-  steps: /* @__PURE__ */ __name((doc) => (doc.components || []).length, "steps"),
-  empty: /* @__PURE__ */ __name((title = "Mapa de Wardley — assistente de IA generativa ao cidadão") => ({
-    kind: "wardley",
-    title,
-    components: [
-      { id: "cidadao", label: "Cidadão", type: "anchor", visibility: 0.97, evolution: 0.58 },
-      { id: "portal", label: "Portal gov.br", visibility: 0.84, evolution: 0.66 },
-      { id: "assist", label: "Assistente virtual", visibility: 0.8, evolution: 0.3, evolveTo: 0.48 },
-      { id: "agentes", label: "Orquestração de agentes", visibility: 0.64, evolution: 0.2 },
-      { id: "rag", label: "Base de conhecimento (RAG)", visibility: 0.54, evolution: 0.36 },
-      { id: "guard", label: "Guardrails", visibility: 0.6, evolution: 0.55 },
-      { id: "llm", label: "LLM fundacional", visibility: 0.42, evolution: 0.52, evolveTo: 0.78 },
-      { id: "dados", label: "Dados de serviços públicos", visibility: 0.38, evolution: 0.12 },
-      { id: "vetor", label: "Banco vetorial", visibility: 0.33, evolution: 0.6 },
-      { id: "gpu", label: "GPU / aceleradores", visibility: 0.2, evolution: 0.66 },
-      { id: "nuvem", label: "Computação em nuvem", visibility: 0.14, evolution: 0.86 },
-      { id: "energia", label: "Energia", visibility: 0.04, evolution: 0.95 }
-    ],
-    links: [
-      { from: "cidadao", to: "portal" },
-      { from: "portal", to: "assist" },
-      { from: "cidadao", to: "assist" },
-      { from: "assist", to: "agentes" },
-      { from: "assist", to: "guard" },
-      { from: "agentes", to: "rag" },
-      { from: "agentes", to: "llm" },
-      { from: "rag", to: "dados" },
-      { from: "rag", to: "vetor" },
-      { from: "llm", to: "gpu" },
-      { from: "vetor", to: "nuvem" },
-      { from: "gpu", to: "nuvem" },
-      { from: "nuvem", to: "energia" }
-    ],
-    annotations: [
-      { x: 0.08, y: 0.25, label: "Diferencial: dados próprios do órgão" }
-    ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Plataforma de dados do governo — evolução planejada",
-      components: [
-        { id: "gestor", label: "Gestor público", type: "anchor", visibility: 0.97, evolution: 0.42 },
-        { id: "pesq", label: "Pesquisador", type: "anchor", visibility: 0.97, evolution: 0.74 },
-        { id: "painel", label: "Painéis de indicadores", visibility: 0.84, evolution: 0.5, evolveTo: 0.72, note: "migrar para Amazon Quick" },
-        { id: "api", label: "API de dados abertos", visibility: 0.78, evolution: 0.3, evolveTo: 0.55 },
-        { id: "ml", label: "Modelos preditivos", visibility: 0.66, evolution: 0.14, evolveTo: 0.34, note: "MLOps ainda manual" },
-        { id: "cat", label: "Catálogo de dados", visibility: 0.58, evolution: 0.4 },
-        { id: "mkt", label: "Marketplace de dados", type: "market", visibility: 0.62, evolution: 0.62 },
-        { id: "etl", label: "Pipelines ETL", visibility: 0.46, evolution: 0.32, evolveTo: 0.6 },
-        { id: "lake", label: "Data lake", visibility: 0.34, evolution: 0.55, evolveTo: 0.78 },
-        { id: "legado", label: "Bases legadas (mainframe)", visibility: 0.3, evolution: 0.08 },
-        { id: "s3", label: "Armazenamento de objetos", visibility: 0.14, evolution: 0.9 },
-        { id: "comp", label: "Computação", visibility: 0.08, evolution: 0.8 }
-      ],
-      links: [
-        { from: "gestor", to: "painel" },
-        { from: "gestor", to: "ml" },
-        { from: "pesq", to: "api" },
-        { from: "pesq", to: "mkt" },
-        { from: "painel", to: "cat" },
-        { from: "api", to: "cat" },
-        { from: "ml", to: "etl" },
-        { from: "mkt", to: "cat" },
-        { from: "cat", to: "lake" },
-        { from: "etl", to: "lake" },
-        { from: "etl", to: "legado" },
-        { from: "lake", to: "s3" },
-        { from: "lake", to: "comp" },
-        { from: "etl", to: "comp" }
-      ],
-      annotations: [
-        { x: 0.04, y: 0.5, label: "Inércia: contratos do legado" },
-        { x: 0.8, y: 0.5, label: "Serviços gerenciados AWS" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const byId = Object.fromEntries((doc.components || []).map((c) => [c.id, c.label]));
-    const comps = (doc.components || []).map((c) => `${c.label}${c.type === "anchor" ? " (âncora)" : c.type === "market" ? " (mercado)" : ""} — visibilidade ${c.visibility}, evolução ${c.evolution}${c.evolveTo != null ? ` → ${c.evolveTo}` : ""}`).join("; ");
-    const links = (doc.links || []).map((l) => `${own(byId, l.from) || l.from} → ${own(byId, l.to) || l.to}`).join("; ");
-    return `Mapa de Wardley (Y visibilidade, X evolução: gênese, sob medida, produto, commodity). Componentes: ${comps}. Dependências: ${links}.`;
-  }, "describe")
-};
-var wardley_default = spec13;
-
-// packages/diagram-core/src/domain/typed/flywheel.ts
-var tone10 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor do estágio (opcional)" };
-var spec14 = {
-  kind: "flywheel",
-  label: "Flywheel (ciclo virtuoso)",
-  description: "Estágios que se reforçam em ciclo, com aceleradores alimentando a roda.",
-  category: "business",
-  schema: {
-    type: "object",
-    required: ["center", "stages"],
-    additionalProperties: false,
-    properties: {
-      center: { type: "string", description: "Resultado no centro da roda (ex.: Crescimento)", "x-label": "Centro" },
-      stages: {
-        type: "array",
-        minItems: 3,
-        maxItems: 8,
-        "x-label": "Estágios",
-        "x-item-title": "label",
-        description: "Estágios em sentido horário, começando no topo",
-        items: {
-          type: "object",
-          required: ["id", "label"],
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            label: { type: "string", description: "Nome curto do estágio (dentro do círculo)" },
-            desc: { type: "string", description: "Descrição curta (fora da roda)", "x-multiline": true },
-            tone: tone10
-          }
-        }
-      },
-      inputs: {
-        type: "array",
-        maxItems: 8,
-        "x-label": "Aceleradores",
-        "x-item-title": "label",
-        description: "Entradas externas que aceleram um estágio",
-        items: {
-          type: "object",
-          required: ["label", "toStage"],
-          additionalProperties: false,
-          properties: {
-            label: { type: "string", description: "Texto do acelerador" },
-            toStage: { type: "string", "x-ref": "stages[].id", description: "Estágio alimentado" }
-          }
-        }
-      }
-    }
-  },
-  unique: ["stages[].id"],
-  refs: [{ from: "inputs[].toStage", to: "stages[].id" }],
-  // Reveal stages clockwise (arrows and inputs follow their stage).
-  steps: /* @__PURE__ */ __name((doc) => (doc.stages || []).length, "steps"),
-  empty: /* @__PURE__ */ __name((title = "Flywheel do serviço público digital") => ({
-    kind: "flywheel",
-    title,
-    center: "Confiança do cidadão",
-    stages: [
-      { id: "exp", label: "Melhor experiência", desc: "Jornadas simples no gov.br, com assistente de IA generativa", tone: "accent" },
-      { id: "uso", label: "Mais uso digital", desc: "Cidadãos migram do balcão para o canal digital", tone: "info" },
-      { id: "dados", label: "Mais dados", desc: "Feedback e telemetria mostram onde a jornada trava", tone: "teal" },
-      { id: "custo", label: "Menor custo por atendimento", desc: "Automação libera servidores para casos complexos", tone: "success" },
-      { id: "invest", label: "Reinvestimento", desc: "Economia financia novos serviços digitais", tone: "purple" }
-    ],
-    inputs: [
-      { label: "Nuvem AWS elástica", toStage: "custo" },
-      { label: "Amazon Bedrock", toStage: "exp" }
-    ]
-  }), "empty"),
-  samples: [
-    {
-      title: "Flywheel da plataforma de dados abertos",
-      center: "Valor público dos dados",
-      stages: [
-        { id: "s1", label: "Publicação", desc: "Órgãos publicam conjuntos no catálogo" },
-        { id: "s2", label: "Descoberta", desc: "Busca semântica encontra o dado certo" },
-        { id: "s3", label: "Uso", desc: "Pesquisadores e startups consomem via API" },
-        { id: "s4", label: "Aplicações", desc: "Novos apps e painéis para a sociedade" },
-        { id: "s5", label: "Feedback", desc: "Usuários apontam erros e lacunas" },
-        { id: "s6", label: "Qualidade", desc: "Curadoria contínua melhora os dados" },
-        { id: "s7", label: "Confiança", desc: "Mais órgãos confiam e aderem" },
-        { id: "s8", label: "Escala", desc: "Mais conjuntos, menor custo marginal" }
-      ],
-      inputs: [
-        { label: "Lei de Acesso à Informação", toStage: "s1" },
-        { label: "Amazon S3 + AWS Glue", toStage: "s8" },
-        { label: "Hackathons", toStage: "s4" }
-      ]
-    }
-  ],
-  describe: /* @__PURE__ */ __name((doc) => {
-    const byId = Object.fromEntries((doc.stages || []).map((s) => [s.id, s.label]));
-    const st = (doc.stages || []).map((s) => `${s.label}${s.desc ? ` (${s.desc})` : ""}`).join(" → ");
-    const ins = (doc.inputs || []).map((i) => `${i.label} → ${own(byId, i.toStage) || i.toStage}`).join("; ");
-    return `Flywheel em torno de "${doc.center || ""}". Ciclo em sentido horário: ${st} → volta ao início.${ins ? ` Aceleradores: ${ins}.` : ""}`;
-  }, "describe")
-};
-var flywheel_default = spec14;
-
-// packages/diagram-core/src/domain/typed/workflow.ts
-var tone11 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral"], description: "Cor de destaque" };
-var ids = /* @__PURE__ */ __name((ref, description) => ({ type: "array", items: { type: "string", "x-ref": ref }, description }), "ids");
-var spec15 = {
-  kind: "workflow",
-  label: "Fluxo (workflow / DFD / ciclo de vida)",
-  description: "Grafo dirigido com decisões, tarefas e fins, arestas rotuladas e passo a passo narrado — o mesmo fluxo do aws-live-diagram MCP.",
-  category: "process",
-  schema: {
-    type: "object",
-    required: ["nodes", "edges"],
-    additionalProperties: false,
-    properties: {
-      type: { type: "string", enum: ["workflow", "dataflow", "lifecycle"], "x-label": "Tipo", description: "workflow (padrão), dataflow (DFD) ou lifecycle (estados): define a forma padrão dos nós e a legenda" },
-      direction: { type: "string", enum: ["TB", "LR"], "x-label": "Direção", description: "TB: de cima para baixo (padrão); LR: da esquerda para a direita" },
-      nodes: {
-        type: "array",
-        minItems: 1,
-        maxItems: 160,
-        "x-label": "Nós",
-        "x-item-title": "label",
-        items: {
-          type: "object",
-          required: ["id", "label"],
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            label: { type: "string", description: "Texto do nó (pode ser vazio em initial/final)" },
-            sub: { type: "string", description: "Segunda linha, menor" },
-            kind: { type: "string", enum: ["box", "start", "task", "decision", "subprocess", "wait", "end", "external", "process", "datastore", "initial", "state", "choice", "final"], description: "Forma: start/end (cápsula), task, decision (losango), subprocess, wait, datastore (cilindro), initial/final (círculos)" },
-            service: { type: "string", description: "Nome do serviço AWS (informativo; o ícone vem de `icon`)" },
-            icon: { type: "string", description: "Ícone, ex.: Arch_Amazon-Elastic-Kubernetes-Service_48.png" },
-            tone: tone11
-          }
-        }
-      },
-      edges: {
-        type: "array",
-        maxItems: 320,
-        "x-label": "Arestas",
-        "x-item-title": "label",
-        items: {
-          type: "object",
-          required: ["id", "from", "to"],
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            from: { type: "string", "x-ref": "nodes[].id", description: "Nó de origem" },
-            to: { type: "string", "x-ref": "nodes[].id", description: "Nó de destino (igual à origem = laço)" },
-            label: { type: "string", description: "Condição ou dado, ex.: [sim]" },
-            kind: { type: "string", enum: ["flow", "branch", "back", "async"], description: "flow/branch: seta sólida; back: retorno tracejado; async: ponta aberta" },
-            dashed: { type: "boolean", description: "Força linha tracejada" },
-            tone: tone11
-          }
-        }
-      },
-      steps: {
-        type: "array",
-        maxItems: 60,
-        "x-label": "Passo a passo",
-        "x-item-title": "title",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            id: { type: "string" },
-            title: { type: "string", description: "Título do cartão" },
-            flow: { type: "string", description: "Linha pequena sob o título" },
-            desc: { type: "string", "x-multiline": true, description: "Descrição (**negrito**, `código`, *itálico*)" },
-            nodes: ids("nodes[].id", "Nós destacados"),
-            edges: ids("edges[].id", "Arestas destacadas"),
-            proof: {
-              anyOf: [
-                { type: "string" },
-                { type: "object", additionalProperties: false, properties: { repo: { type: "string" }, path: { type: "string" }, ref: { type: "string" }, lines: { anyOf: [{ type: "string" }, { type: "number" }, { type: "array", items: { type: "number" } }] }, url: { type: "string" }, text: { type: "string" } } }
-              ],
-              description: "Fonte: texto livre ou {repo, path, ref, lines, url, text}"
-            },
-            code: { type: "string", "x-multiline": true },
-            codeLabel: { type: "string" },
-            tone: tone11,
-            badge: { type: "string", enum: ["gate", "async", "sync", "phase", "fail", "start", "end"] }
-          }
-        }
-      },
-      autoplay: { type: "boolean", description: "Usado só no HTML do MCP" },
-      stepMs: { type: "number", description: "Usado só no HTML do MCP" }
-    }
-  },
-  unique: ["nodes[].id", "edges[].id"],
-  refs: [
-    { from: "edges[].from", to: "nodes[].id" },
-    { from: "edges[].to", to: "nodes[].id" },
-    { from: "steps[].nodes[]", to: "nodes[].id" },
-    { from: "steps[].edges[]", to: "edges[].id" }
-  ],
-  // One reveal step per walkthrough beat; after the last, the overview.
-  steps: /* @__PURE__ */ __name((doc) => (doc.steps || []).length, "steps"),
-  empty: /* @__PURE__ */ __name((title = "Solicitação de benefício com análise automática") => ({
-    kind: "workflow",
-    type: "workflow",
-    title,
-    direction: "LR",
-    nodes: [
-      { id: "s", label: "Pedido recebido", kind: "start", sub: "portal gov.br" },
-      { id: "v", label: "Validar identidade", sub: "login único" },
-      { id: "q", label: "Elegível?", kind: "decision", sub: "regras de negócio" },
-      { id: "a", label: "Análise automática", kind: "subprocess", sub: "AWS Step Functions", icon: "Arch_AWS-Step-Functions_48.png" },
-      { id: "h", label: "Análise humana", kind: "wait", sub: "fila de servidores" },
-      { id: "ok", label: "Benefício concedido", kind: "end", tone: "success" },
-      { id: "no", label: "Pedido indeferido", kind: "end", tone: "danger" }
-    ],
-    edges: [
-      { id: "e1", from: "s", to: "v" },
-      { id: "e2", from: "v", to: "q" },
-      { id: "e3", from: "q", to: "a", label: "[sim]", kind: "branch" },
-      { id: "e4", from: "q", to: "h", label: "[dúvida]", kind: "branch" },
-      { id: "e5", from: "q", to: "no", label: "[não]", kind: "branch" },
-      { id: "e6", from: "a", to: "ok" },
-      { id: "e7", from: "h", to: "ok", label: "[aprovado]" },
-      { id: "e8", from: "h", to: "no", label: "[negado]" }
-    ],
-    steps: [
-      { title: "Entrada", desc: "O cidadão envia o pedido pelo portal e valida a identidade.", nodes: ["s", "v"], edges: ["e1"] },
-      { title: "Decisão", desc: "As regras de negócio classificam o pedido: **sim**, **dúvida** ou **não**.", nodes: ["q"], edges: ["e2", "e3", "e4", "e5"], badge: "gate" },
-      { title: "Conclusão", desc: "A análise automática ou a humana conclui o pedido.", nodes: ["ok", "no"], edges: ["e6", "e7", "e8"], tone: "success" }
-    ]
-  }), "empty"),
-  describe: /* @__PURE__ */ __name((doc) => {
-    const nodes = doc.nodes || [], edges = doc.edges || [], steps = doc.steps || [];
-    const dec = nodes.filter((n) => n.kind === "decision" || n.kind === "choice").map((n) => n.label);
-    return `${doc.title || "Fluxo"}: ${nodes.length} nós e ${edges.length} arestas` + (dec.length ? `; decisões: ${dec.slice(0, 8).join("; ")}` : "") + (steps.length ? `; passo a passo em ${steps.length} etapas: ${steps.map((s) => s.title).filter(Boolean).join("; ")}` : "") + ".";
-  }, "describe")
-};
-var workflow_default = spec15;
+var layers_default = spec9;
 
 // packages/diagram-core/src/domain/typed/index.ts
-var SPECS = [quadrant_default, swimlane_default, tree_default, gantt_default, timeline_default, er_default, class_default, kanban_default, journey_default, venn_default, layers_default, fishbone_default, wardley_default, flywheel_default, workflow_default];
+var SPECS = [swimlane_default, tree_default, gantt_default, timeline_default, er_default, class_default, kanban_default, journey_default, layers_default];
 var DIAGRAM_TYPES = Object.fromEntries(SPECS.map((s) => [s.kind, s]));
 var TYPED_KINDS = SPECS.map((s) => s.kind);
 var getDiagramType = /* @__PURE__ */ __name((kind) => own(DIAGRAM_TYPES, kind) || null, "getDiagramType");
 var kindOf = /* @__PURE__ */ __name((doc) => doc != null && typeof doc === "object" ? doc.kind : void 0, "kindOf");
 function validateTypedDiagram(doc) {
-  const spec16 = getDiagramType(kindOf(doc));
-  if (!spec16) return { valid: false, errors: [`kind: tipo de diagrama desconhecido "${kindOf(doc)}"`] };
-  return validateWithSpec(spec16, doc);
+  const spec10 = getDiagramType(kindOf(doc));
+  if (!spec10) return { valid: false, errors: [`kind: tipo de diagrama desconhecido "${kindOf(doc)}"`] };
+  return validateWithSpec(spec10, doc);
 }
 __name(validateTypedDiagram, "validateTypedDiagram");
 function exportTypeContracts() {
@@ -4691,10 +4039,10 @@ __name(boxOf, "boxOf");
 function layoutTree(doc, minStack = 4) {
   const nodes = doc.nodes || [];
   const lr = doc.direction === "LR";
-  const ids2 = new Set(nodes.map((n) => n.id));
+  const ids = new Set(nodes.map((n) => n.id));
   const kids = new Map(nodes.map((n) => [n.id, []]));
-  for (const n of nodes) if (n.parent && n.parent !== n.id && ids2.has(n.parent)) kids.get(n.parent).push(n);
-  const roots = nodes.filter((n) => !n.parent || n.parent === n.id || !ids2.has(n.parent));
+  for (const n of nodes) if (n.parent && n.parent !== n.id && ids.has(n.parent)) kids.get(n.parent).push(n);
+  const roots = nodes.filter((n) => !n.parent || n.parent === n.id || !ids.has(n.parent));
   const info = /* @__PURE__ */ new Map();
   const seen = /* @__PURE__ */ new Set();
   const visit = /* @__PURE__ */ __name((n, d, branch) => {
@@ -5249,8 +4597,8 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
     const x0 = b.x0 - (i ? GAP2 / 2 : 0), x1 = b.x0 + b.w + GAP2 / 2 - 2;
     cells.push(vertex(`stage-${b.s.id}`, label(b.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
   });
-  const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone13, prefix) => {
-    const c = diagramToneColor(tone13);
+  const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone9, prefix) => {
+    const c = diagramToneColor(tone9);
     let yy = y0;
     list.forEach((t, k) => {
       cells.push(vertex(`${prefix}-${k}`, label(t), `${TEXT}rounded=1;arcSize=10;fillColor=${c};fillOpacity=13;strokeColor=${c};align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontSize=${CHIP};`, x, yy + dy, cw, hs[k]));
@@ -5467,8 +4815,8 @@ var ER_ARROW = { "1": "ERmandOne", "0..1": "ERzeroToOne", "1..*": "ERoneToMany",
 var CELL = "shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontFamily=Helvetica;";
 var erCells = /* @__PURE__ */ __name((doc, dy) => {
   const ents = doc.entities || [];
-  const ids2 = new Set(ents.map((e) => e.id));
-  const rels = (doc.relations || []).filter((r2) => ids2.has(r2.from) && ids2.has(r2.to));
+  const ids = new Set(ents.map((e) => e.id));
+  const rels = (doc.relations || []).filter((r2) => ids.has(r2.from) && ids.has(r2.to));
   const LR = (doc.direction || "LR") !== "TB";
   const loopExtra = /* @__PURE__ */ new Map();
   rels.forEach((r2) => {
@@ -5531,8 +4879,8 @@ var REL_STYLE = {
 var lines = /* @__PURE__ */ __name((list) => list.map((s) => htmlValue(s)).join("&lt;br&gt;"), "lines");
 var classCells = /* @__PURE__ */ __name((doc, dy) => {
   const cls = doc.classes || [];
-  const ids2 = new Set(cls.map((c) => c.id));
-  const rels = (doc.relations || []).filter((r2) => ids2.has(r2.from) && ids2.has(r2.to));
+  const ids = new Set(cls.map((c) => c.id));
+  const rels = (doc.relations || []).filter((r2) => ids.has(r2.from) && ids.has(r2.to));
   const upward = /* @__PURE__ */ __name((t) => t === "inheritance" || t === "realization", "upward");
   const loopExtra = /* @__PURE__ */ new Map();
   rels.forEach((r2) => {
@@ -5552,10 +4900,10 @@ var classCells = /* @__PURE__ */ __name((doc, dy) => {
   const cells = [];
   for (const c of cls) {
     const nd = g.nodes[c.id], mm = m.get(c.id);
-    const tone13 = c.stereotype ? diagramToneColor(STEREO_TONE[c.stereotype.toLowerCase()] ?? "neutral") : diagramToneColor("neutral");
+    const tone9 = c.stereotype ? diagramToneColor(STEREO_TONE[c.stereotype.toLowerCase()] ?? "neutral") : diagramToneColor("neutral");
     const cid = `class-${c.id}`;
     const head = (c.stereotype ? `&lt;span style=&quot;font-size:12px;font-weight:normal&quot;&gt;${htmlValue(`«${c.stereotype}»`)}&lt;/span&gt;&lt;br&gt;` : "") + label(c.name);
-    cells.push(vertex(cid, head, `swimlane;childLayout=stackLayout;horizontal=1;startSize=${mm.nameH};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontStyle=${c.stereotype === "abstract" ? 3 : 1};fillColor=${tone13}29;swimlaneFillColor=${BG};strokeColor=${tone13};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
+    cells.push(vertex(cid, head, `swimlane;childLayout=stackLayout;horizontal=1;startSize=${mm.nameH};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontStyle=${c.stereotype === "abstract" ? 3 : 1};fillColor=${tone9}29;swimlaneFillColor=${BG};strokeColor=${tone9};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
     const member = `${TEXT}text;align=left;verticalAlign=top;spacingLeft=${PADX2 - 4};spacingTop=2;fontFamily=Courier New;fontSize=12;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;`;
     cells.push(vertex(`${cid}-attributes`, lines(c.attributes || []), member, 0, mm.nameH, mm.w, mm.atH - 1, cid));
     cells.push(vertex(`${cid}-divider`, "", `line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=${LINE};`, 0, mm.nameH + mm.atH - 1, mm.w, 2, cid));
@@ -6043,7 +5391,7 @@ var displaySchema = z.union([exprSchema, z.object({ value: exprSchema, format: f
 var textSchema = z.union([langText, displaySchema]);
 var specDataSchema = z.record(dataKey, z.union([z.number(), z.string().max(500), z.boolean()])).describe("App-shell inputs: initial values a form card edits (bind) and formulas read ({ ref }).");
 var specMetricsSchema = z.record(dataKey, exprSchema).describe("App-shell formulas by name, e.g. { total: { op: 'sum', args: [{ ref: 'a' }, { ref: 'b' }] } }.");
-var tone12 = z.enum(["green", "accent", "orange", "blue", "purple", "muted", "text"]);
+var tone8 = z.enum(["green", "accent", "orange", "blue", "purple", "muted", "text"]);
 var icon = z.string().max(120).describe(`A glyph (${APP_GLYPH_NAMES.join(", ")}) or an AWS service name for its official icon.`);
 var option = z.object({ value: z.union([z.string().max(120), z.number(), z.boolean()]), label: langText, sub: langText.optional() }).strict();
 var fieldSchema = z.discriminatedUnion("kind", [
@@ -6053,8 +5401,8 @@ var fieldSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("meter"), label: langText.optional(), info: langText.optional(), caption: langText.optional(), value: exprSchema, max: exprSchema, display: displaySchema.optional(), legend: langText.optional(), right: displaySchema.optional() }).strict(),
   z.object({ kind: z.literal("note"), text: textSchema }).strict()
 ]);
-var kvRow = z.object({ label: langText, sub: langText.optional(), chip: z.string().max(12).optional(), value: displaySchema, tone: tone12.optional() }).strict();
-var totalRow = z.object({ label: langText, value: displaySchema, tone: tone12.optional() }).strict();
+var kvRow = z.object({ label: langText, sub: langText.optional(), chip: z.string().max(12).optional(), value: displaySchema, tone: tone8.optional() }).strict();
+var totalRow = z.object({ label: langText, value: displaySchema, tone: tone8.optional() }).strict();
 var BASE_COMPONENT_PROPS = {
   "sidebar.brand": z.object({ title: langText.optional(), subtitle: langText.optional(), icon: icon.optional(), themeToggle: z.boolean().optional() }).strict(),
   "sidebar.language": z.object({}).strict(),
@@ -6062,7 +5410,7 @@ var BASE_COMPONENT_PROPS = {
   "sidebar.summary": z.object({
     eyebrow: langText.optional(),
     value: displaySchema.optional(),
-    tone: tone12.optional(),
+    tone: tone8.optional(),
     context: displaySchema.optional(),
     select: z.object({ bind: dataKey, label: langText.optional(), options: z.array(option).min(1).max(50) }).strict().optional(),
     unit: langText.optional(),
@@ -6072,22 +5420,22 @@ var BASE_COMPONENT_PROPS = {
     collapsed: z.boolean().optional()
   }).strict(),
   "page.header": z.object({ eyebrow: langText.optional(), title: langText, subtitle: langText.optional(), icon: icon.optional() }).strict(),
-  "page.form": z.object({ title: langText, icon: icon.optional(), tone: tone12.optional(), info: langText.optional(), fields: z.array(fieldSchema).max(20) }).strict(),
+  "page.form": z.object({ title: langText, icon: icon.optional(), tone: tone8.optional(), info: langText.optional(), fields: z.array(fieldSchema).max(20) }).strict(),
   "page.result": z.object({
     title: langText,
     icon: icon.optional(),
-    tone: tone12.optional(),
-    kpis: z.array(z.object({ label: langText, value: displaySchema, tone: tone12.optional() }).strict()).max(8).optional(),
+    tone: tone8.optional(),
+    kpis: z.array(z.object({ label: langText, value: displaySchema, tone: tone8.optional() }).strict()).max(8).optional(),
     rows: z.array(kvRow).max(30).optional(),
     subtotal: totalRow.optional(),
     adjustments: z.array(totalRow).max(8).optional(),
     total: totalRow.optional(),
     callout: z.object({ text: textSchema, tone: z.enum(["warn", "info"]).optional() }).strict().optional()
   }).strict(),
-  "page.section": z.object({ title: langText, icon: icon.optional(), tone: tone12.optional(), about: langText.optional(), aboutLabel: langText.optional(), eyebrow: langText.optional() }).strict(),
+  "page.section": z.object({ title: langText, icon: icon.optional(), tone: tone8.optional(), about: langText.optional(), aboutLabel: langText.optional(), eyebrow: langText.optional() }).strict(),
   "page.services": z.object({
     columns: z.number().int().min(1).max(4).optional(),
-    items: z.array(z.object({ title: langText, service: z.string().max(120).optional(), tag: langText.optional(), value: displaySchema.optional(), tone: tone12.optional(), text: langText.optional() }).strict()).max(40)
+    items: z.array(z.object({ title: langText, service: z.string().max(120).optional(), tag: langText.optional(), value: displaySchema.optional(), tone: tone8.optional(), text: langText.optional() }).strict()).max(40)
   }).strict(),
   "page.text": z.object({ text: textSchema }).strict(),
   "page.architecture": z.object({ title: langText.optional(), icon: icon.optional(), height: z.string().max(40).regex(/^[0-9a-z%().+\-*/ ]+$/i).optional(), dock: z.boolean().optional() }).strict()

@@ -48,8 +48,8 @@ function breakRefAt(doc: unknown, path: string): boolean {
 }
 
 describe('the typed registry', () => {
-  it('lists 15 kinds, each registered under its own kind', () => {
-    expect(TYPED_KINDS).toHaveLength(15);
+  it('lists 9 kinds, each registered under its own kind', () => {
+    expect(TYPED_KINDS).toHaveLength(9);
     for (const k of TYPED_KINDS) { expect(DIAGRAM_TYPES[k].kind).toBe(k); expect(getDiagramType(k)).toBe(DIAGRAM_TYPES[k]); }
     expect(getDiagramType('nope')).toBeNull();
     expect(getDiagramType(undefined)).toBeNull();

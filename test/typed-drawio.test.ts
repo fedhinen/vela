@@ -108,7 +108,7 @@ describe('generateTypedDrawio', () => {
     });
   }
 
-  it('rejects a kind without a .drawio generator', () => {
+  it('rejects an unknown kind', () => {
     const r = generateTypedDrawio({ kind: 'venn', sets: [] });
     expect(r.ok).toBe(false);
   });
