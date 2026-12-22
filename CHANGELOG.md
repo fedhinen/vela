@@ -4,6 +4,18 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+- **Added — multicloud:** a service takes `provider` (`aws` default, `azure`,
+  `gcp`, `k8s`) and is drawn with the icons draw.io ships for it; providers mix
+  in one diagram. New container variants `azure-*`, `gcp-*`, `k8s-*`;
+  `list_shapes` takes `provider`; `MISSING_SHAPE` is checked per provider.
+- **Fixed — blank icons:** 51 AWS shapes named a stencil draw.io does not have
+  and rendered as empty boxes (SQS, SNS, IAM, ACM, X-Ray…). They now map to
+  the stencil draw.io has; the two with none were removed.
+- **Layout:** ELK's routes are drawn as computed (edge ends pinned), icon
+  names and edge labels are reserved as ELK labels, spacing is tighter
+  (area −37%, edge length −24% on the serverless scenario), and workflow /
+  dataflow / lifecycle are laid out with ELK too (orthogonal, no diagonals).
+  Top→bottom architectures put names right of the icons.
 - **Breaking — tools:** the 25 draft tools are gone (`diagram_*`,
   `sequence_*`, `workflow_*`, `dataflow_*`, `lifecycle_*` create/add/render);
   12 tools remain. `auto_generate_diagram` takes their place: `shape` is now

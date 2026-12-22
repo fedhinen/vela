@@ -1,8 +1,9 @@
 # vela — draw.io diagrams over MCP
 
 An [MCP](https://modelcontextprotocol.io/) server that turns a described system
-into an **editable [draw.io](https://www.drawio.com/) file**: AWS architectures
-with native AWS4 shapes, UML sequences, flows and nine typed diagrams. Every
+into an **editable [draw.io](https://www.drawio.com/) file**: cloud
+architectures with the native AWS, Azure, Google Cloud and Kubernetes icons
+(mixed in one diagram for multicloud), UML sequences, flows and nine typed diagrams. Every
 tool writes `.drawio` (one page per view); `export_diagram` turns one into
 PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
@@ -13,7 +14,7 @@ PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
 | Type | Tool | Example |
 |---|---|---|
-| AWS architecture | `auto_generate_diagram` (`generate_diagram` for manual x/y) | [↓](#architecture) |
+| Architecture (AWS, Azure, Google Cloud, Kubernetes, multicloud) | `auto_generate_diagram` (`generate_diagram` for manual x/y) | [↓](#architecture) |
 | UML sequence | `generate_sequence_diagram` (or `sequence` in `auto_generate_diagram`, as a second page) | [↓](#sequence) |
 | Workflow | `generate_workflow_diagram` | [↓](#workflow) |
 | Data flow (DFD) | `generate_dataflow_diagram` | [↓](#data-flow) |
@@ -68,12 +69,12 @@ dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 | `auto_generate_diagram` | Architecture `.drawio`, auto-laid-out (ELK) — the main one. `shape` may be omitted (deduced from the service name); `sequence` adds a UML sequence page |
 | `import_inventory` | Account inventory `.drawio` (grid) with relations, read from Terraform, CloudFormation/CDK, AWS Config or AWS CLI files |
 | `generate_diagram` | Architecture `.drawio` with manual x/y positions |
-| `validate_diagram` | Lint services / connections / groups: dangling endpoints, duplicate ids, missing AWS4 shapes, broken parents, group cycles (stable rule codes, optional auto-repair) |
+| `validate_diagram` | Lint services / connections / groups: dangling endpoints, duplicate ids, services with no drawable icon, broken parents, group cycles (stable rule codes, optional auto-repair) |
 | `generate_sequence_diagram` | UML sequence `.drawio` in one call |
 | `generate_workflow_diagram` · `generate_dataflow_diagram` · `generate_lifecycle_diagram` | Flows in one call |
 | `generate_typed_diagram` | One typed diagram; `diagram` follows `get_schema({ name: "typed/<kind>" })` and an invalid one is refused with the spec's messages |
 | `export_diagram` | `.drawio` → PNG / SVG / PDF (draw.io CLI) |
-| `list_shapes` | The AWS4 shape names |
+| `list_shapes` | The shape names of a provider (`aws`, `azure`, `gcp`, `k8s`) |
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
 12 tools in all. Every input is described by a
@@ -87,7 +88,12 @@ multi-account, AZs, on-prem): declare `groups` (`id`, `label`, `parent?`,
 `variant`) and point services at one with `parentId`. Variants: `aws-cloud`,
 `region`, `vpc`, `public-subnet`, `private-subnet`, `availability-zone`,
 `account`, `organization`, `auto-scaling-group`, `group`,
-`corporate-data-center`, `on-premises`. Third-party actors take
+`corporate-data-center`, `on-premises`; `azure-cloud`, `azure-subscription`,
+`azure-resource-group`, `azure-region`, `azure-vnet`, `azure-subnet`;
+`gcp-cloud`, `gcp-project`, `gcp-region`, `gcp-zone`, `gcp-vpc`; `k8s-cluster`,
+`k8s-namespace`, `k8s-node`. A service takes `provider` (`aws` by default,
+`azure`, `gcp`, `k8s`) and that vendor's service name (`"Azure Functions"`,
+`"Cloud Run"`, `"Deployment"`). Third-party actors take
 `external: true`; connections take a `type` (`network`, `iam`, `event`, `data`)
 that sets their colour and dash.
 

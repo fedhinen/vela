@@ -55,22 +55,52 @@ src/
 
 ## Providers
 
-A cloud provider lives in `src/domain/providers/<provider>/`. Today there is
-only `aws/`. To add Azure, GCP, Kubernetes or OCI, create its folder with the
-same pieces (service names → draw.io shapes, container variants, and an
-inventory if its infrastructure files are to be imported). There is no common
-`Provider` interface yet: extract it when the second provider lands, from what
-the two actually share.
+A service is drawn from the icon set of its `provider`: `aws` (default),
+`azure`, `gcp` or `k8s`. Each lives in `src/domain/providers/<provider>/` and
+exports one record (`providers/index.ts` → `Provider`):
 
-AWS is still assumed outside `providers/aws/` in a few places, which a second
-provider has to open up:
+* `resolve(name)` — a service name → shape key (`Azure Functions` →
+  `function_apps`, `Cloud Run` → `cloud_run`, `Deployment` → `deploy`);
+  aliases cover marketing names that differ from the icon name.
+* `drawable(key)` — whether draw.io has that icon. `iconKey()` combines the two
+  and is what `auto_generate_diagram` and `validate_diagram` use: an
+  undrawable service is refused / reported, never drawn as an empty box.
+* `iconStyle(key, category)` — the draw.io style: AWS4 `resourceIcon` on the
+  category colour, Azure `img/lib/azure2/…svg` images, `mxgraph.gcp2.<key>`,
+  `mxgraph.kubernetes.icon2;prIcon=<key>`.
+* `shapes()` — what `list_shapes({ provider })` returns.
 
-* `architecture/drawio-xml.ts` writes `mxgraph.aws4` styles (service icons,
-  users / external actors, group shapes).
-* `schemas/architecture.ts` lists the AWS group `variant`s and describes
-  `service` / `shape` as AWS names.
-* `architecture/validate.ts` (`MISSING_SHAPE`) and `layout/membership.ts` (the
-  implicit AWS Cloud → VPC → subnet tree) are AWS-shaped.
+The icon names come from draw.io itself: `stencils.generated.ts` in each
+folder is written by `node scripts/build-catalogs.mjs [app.asar]`, which reads
+an installed draw.io desktop (it decodes `stencils.min.js` and lists the
+`azure2` images). Re-run it after a draw.io upgrade and commit the result.
+AWS keeps its curated name tables (`service-icons.ts`, `shapes.ts`) and maps
+the shapes draw.io knows under an older name in `aws/stencils.ts`.
+
+Containers: the AWS4 group styles (`aws/groups.ts`), plus `azure-*`, `gcp-*`
+and `k8s-*` variants drawn as rectangles in the vendor's colour
+(`providerGroupStyle`). Still AWS-only: the implicit AWS Cloud → VPC → subnet
+tree from `subnet` (`layout/membership.ts`), users / external actors, and
+`import_inventory`. OCI has no icon set in draw.io yet.
+
+## Layout quality
+
+`test/support/layout-score.ts` reads a written `.drawio` and measures it:
+hard rules (overlapping icons or names, edges through icons, children outside
+their container, diagonal segments) and soft metrics (crossings, bends, edges
+through names, total edge length, area, aspect). `test/layout-quality.test.ts`
+renders every scenario of `test/fixtures/scenarios/` and fails when a metric
+gets worse than `baseline.json`. After a layout change:
+
+```bash
+node scripts/score-layouts.ts /tmp/out --png   # table + .drawio + PNG (draw.io CLI) to look at
+node scripts/score-layouts.ts --baseline        # accept the new scores
+```
+
+The architecture and the flows share one ELK compound layout
+(`layout/compound.ts`): icon names and edge labels are ELK labels (it keeps
+room for them), edge ends are pinned to ELK's route so draw.io draws that route
+as is, and cycles break against the author's order.
 
 ## Dependency rule and import convention
 

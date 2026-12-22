@@ -31,7 +31,11 @@ Unsure of a field → `get_schema({ name })`. Unsure of a shape → `list_shapes
 
 1. **Canonical service names** — `"Amazon Simple Storage Service"` or
    `"Amazon S3"`, spelled as the AWS docs spell it; the friendly name goes in
-   `label`. `validate_diagram` flags services with no AWS4 shape.
+   `label`. `validate_diagram` flags services with no drawable shape.
+   Azure, Google Cloud or Kubernetes → set `provider: "azure" | "gcp" | "k8s"`
+   and use that vendor's name (`"Azure Functions"`, `"Cloud Run"`,
+   `"Deployment"`); mix providers in one call for multicloud, each cloud in its
+   own container (`azure-cloud`, `gcp-cloud`, `k8s-cluster`…).
 2. **`category`** per service (compute/storage/database/networking/security/
    integration/analytics/ai/management/general).
 3. **Type the connections** — `network` / `iam` / `event` / `data`, so auth,

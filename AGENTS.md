@@ -9,7 +9,8 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
 ## Pick the right tool
 
 - **`auto_generate_diagram`** — the default for an architecture: one call,
-  auto layout, native AWS4 shapes. `shape` may be omitted (deduced from the
+  auto layout, native icons — AWS by default; Azure, Google Cloud and
+  Kubernetes through each service's `provider` (mix them for multicloud). `shape` may be omitted (deduced from the
   service name; a name that resolves to nothing is refused). `sequence` adds a
   UML sequence as a second page of the same file.
 - **`import_inventory`** — an existing account drawn from its infrastructure
@@ -36,7 +37,8 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
   rendering (stable rule codes, optional auto-repair).
 - **`export_diagram`** — rasterize an existing `.drawio` to PNG/SVG/PDF (needs
   the draw.io CLI installed).
-- **`list_shapes`** — the AWS4 shape names, when a service does not resolve.
+- **`list_shapes`** — the shape names of a provider (`provider: 'aws' |
+  'azure' | 'gcp' | 'k8s'`), when a service does not resolve.
 - **Schemas:** `get_schema({ name })` (or the `schema://<name>` resources)
   returns this server's own contract for any input — use it instead of
   guessing a field.
@@ -82,17 +84,39 @@ standalone `generate_sequence_diagram`.
 - Keep the two views CONSISTENT: every sequence participant should exist as a
   node (or group) in the architecture, using the same wording.
 
+## Providers (multicloud)
+
+Set `provider` on a service to draw it from that vendor's icons; AWS when
+omitted. Use the vendor's own service name and let the shape be deduced:
+
+- `azure`: `"Azure Functions"`, `"Azure Cosmos DB"`, `"Azure Service Bus"`,
+  `"Azure Kubernetes Service"`, `"Azure Front Door"`, `"Azure Key Vault"`…
+- `gcp`: `"Cloud Run"`, `"Cloud SQL"`, `"Pub/Sub"`, `"BigQuery"`,
+  `"Google Kubernetes Engine"`, `"Cloud Load Balancing"`…
+- `k8s`: `"Ingress"`, `"Service"`, `"Deployment"`, `"StatefulSet"`, `"Pod"`,
+  `"ConfigMap"`, `"Secret"`, `"Persistent Volume Claim"`, `"HPA"`…
+
+A name that resolves to no icon is refused with the services named: pass a
+`shape` from `list_shapes({ provider })`. For a multicloud view, give each
+cloud its own top-level container (`aws-cloud`, `azure-cloud`, `gcp-cloud`)
+and connect across them; label cross-cloud edges with what travels.
+
 ## Group variants
 
-`aws-cloud`, `region`, `vpc`, `public-subnet`, `private-subnet`,
+AWS: `aws-cloud`, `region`, `vpc`, `public-subnet`, `private-subnet`,
 `availability-zone`, `account`, `organization`, `auto-scaling-group`, `group`
 (generic logical), `corporate-data-center`, `on-premises`.
+Azure: `azure-cloud`, `azure-subscription`, `azure-resource-group`,
+`azure-region`, `azure-vnet`, `azure-subnet`. Google Cloud: `gcp-cloud`,
+`gcp-project`, `gcp-region`, `gcp-zone`, `gcp-vpc`. Kubernetes: `k8s-cluster`,
+`k8s-namespace`, `k8s-node`.
 
 ## Gotchas
 
 - Layout (`auto_generate_diagram`):
   - `layout: 'flow'` (default) — ELK by the connections, left→right
-    (`direction: 'LR'`; `'TB'` for top→bottom), with ELK's orthogonal routes.
+    (`direction: 'LR'`; `'TB'` for top→bottom, names then sit right of the
+    icons), with ELK's orthogonal routes.
     Users (only when a connection uses `users`) and `external` actors sit in
     the graph, outside every container.
   - `layout: 'grid'` — an account **inventory** (many resources, few
