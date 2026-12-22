@@ -6,7 +6,7 @@
 import { layoutSequence, sequenceHeadBoxW } from "@aws-sample-live-diagram/core";
 import type { SeqLayoutEvent, SeqLayoutFragment, SeqLayoutGroup, SeqLayoutParticipant, SeqLayoutText } from "@aws-sample-live-diagram/core";
 import { htmlValue } from "#domain/shared/xml.ts";
-import { drawioFile, drawioModel, edge, label, titleCell, TITLE_H, vertex } from "#domain/shared/drawio.ts";
+import { drawioFile, drawioModel, edge, label, plainText, titleCell, TITLE_H, vertex } from "#domain/shared/drawio.ts";
 
 /** What this generator reads: the standalone sequence input or an architecture sequence tab. */
 export interface SequenceDrawioInput {
@@ -19,8 +19,7 @@ export interface SequenceDrawioInput {
   autoActivate?: boolean;
 }
 
-// A per-language map draws its first language (no language switch here).
-const txt = (t: SeqLayoutText | null | undefined): string => (t == null ? "" : typeof t === "string" ? t : String(Object.values(t).find(v => v) ?? ""));
+const txt = plainText;
 
 const FONT = "html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;";
 const MSG = "html=1;verticalAlign=bottom;fontFamily=Helvetica;fontSize=11;endSize=8;strokeColor=#232F3E;";
@@ -82,7 +81,11 @@ export function sequenceCells(seq: SequenceDrawioInput, dy = 0): string[] {
   return cells;
 }
 
+/** The sequence page's <mxGraphModel>: title + diagram. */
+export function sequenceModel(seq: SequenceDrawioInput): string {
+  return drawioModel([titleCell(txt(seq.title), txt(seq.subtitle)), ...sequenceCells(seq, TITLE_H)]);
+}
+
 export function generateSequenceDrawio(seq: SequenceDrawioInput): string {
-  const cells = [titleCell(txt(seq.title), txt(seq.subtitle)), ...sequenceCells(seq, TITLE_H)];
-  return drawioFile([{ name: txt(seq.title) || "Sequence", model: drawioModel(cells) }]);
+  return drawioFile([{ name: txt(seq.title) || "Sequence", model: sequenceModel(seq) }]);
 }

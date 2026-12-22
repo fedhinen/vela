@@ -92,7 +92,7 @@ function compatible(base: Json, now: Json | undefined, path: string): string[] {
 }
 
 describe.skipIf(CAPTURE)('golden: MCP tools without new fields', () => {
-  it('example specs, a rich document and the builder path render as before', async () => {
+  it('example specs and a rich document render as before', async () => {
     const base = JSON.parse(readFileSync(join(FIX, 'examples.json'), 'utf-8')).examples;
     const now = await renderExamples(ROOT, [join(__dirname, 'golden', 'specs', 'rich-document.json')]);
     compareExamples(base, now);

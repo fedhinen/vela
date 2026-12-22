@@ -4,6 +4,10 @@
 // generator shares. Pure string building; values are escaped here.
 import { escapeXml, htmlValue } from "./xml.ts";
 
+/** Author text that may be a per-language map: the map draws its first non-empty language (no language switch in draw.io). */
+export const plainText = (t: unknown): string =>
+  t == null ? "" : typeof t === "object" ? String(Object.values(t as Record<string, unknown>).find(v => v) ?? "") : String(t);
+
 const r = (n: number): number => Math.round(n * 10) / 10;
 
 /** One page's <mxGraphModel>: the two root cells, then `cells` (already-rendered mxCell strings). */

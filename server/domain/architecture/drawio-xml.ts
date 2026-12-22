@@ -6,7 +6,7 @@
 /** Author text: a string or a per-language map (the drawio path interpolates it as-is). */
 type LangText = string | Partial<Record<string, string>>;
 import { escapeXml, htmlValue } from "#domain/shared/xml.ts";
-import { drawioFile, drawioModel } from "#domain/shared/drawio.ts";
+import { drawioFile, drawioModel, plainText } from "#domain/shared/drawio.ts";
 import { GROUP_VARIANTS as CORE_GROUP_VARIANTS, resolveVariant as coreResolveVariant, variantKey as coreVariantKey } from "@aws-sample-live-diagram/core";
 
 /** One container type of the shared GROUP_VARIANTS table. */
@@ -142,19 +142,21 @@ function edgeCell(id: string, source: string, target: string, dashed: boolean | 
         </mxCell>`;
 }
 
-// A per-language map draws its first language (this path has no language switch).
-const langText = (t: LangText | undefined): string => (typeof t === "string" ? t : Object.values(t ?? {})[0] ?? "");
-
 function groupCell(id: string, type: string | undefined, label: LangText | undefined, x: number, y: number, w: number, h: number, _parentId: string | undefined): string {
   // Resolve aliases (az → availability-zone, etc.) and fall back to the generic
   // 'group' style for anything unknown — never silently mislabel as aws-cloud.
   const style = GROUP_STYLES[variantKey(type)] || groupStyle(resolveVariant(type));
-  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(langText(label))}" style="${style}" vertex="1" parent="1">
+  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label))}" style="${style}" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 }
 
 export function generateDrawio(title: string, subtitle: string, services: readonly DrawioService[], connections: readonly DrawioConnection[], groups: readonly DrawioGroup[], options: DrawioOptions = {}): string {
+  return drawioFile([{ name: "Page-1", model: architectureModel(title, subtitle, services, connections, groups, options) }]);
+}
+
+/** The architecture page's <mxGraphModel> (to combine with other pages). */
+export function architectureModel(title: string, subtitle: string, services: readonly DrawioService[], connections: readonly DrawioConnection[], groups: readonly DrawioGroup[], options: DrawioOptions = {}): string {
   const { users, externals, steps } = options;
   const cells: string[] = [];
 
@@ -216,7 +218,7 @@ export function generateDrawio(title: string, subtitle: string, services: readon
     cells.push(legendPanel(steps, panelX, panelY));
   }
 
-  return drawioFile([{ name: "Page-1", model: drawioModel(cells) }]);
+  return drawioModel(cells);
 }
 
 

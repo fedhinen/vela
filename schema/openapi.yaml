@@ -134,7 +134,7 @@ paths:
     post:
       operationId: "diagram_create"
       summary: "Start an incremental diagram draft."
-      description: "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_steps in any order, then diagram_render to write the HTML. Use this when building a diagram in stages; use generate_html_diagram for a single-shot build."
+      description: "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_steps in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use generate_html_diagram for a single-shot build."
       x-transport:
         - "mcp"
       requestBody:
@@ -273,8 +273,8 @@ paths:
   /tools/diagram_render:
     post:
       operationId: "diagram_render"
-      summary: "Render an incremental draft to a self-contained HTML file, then discard the draft."
-      description: "Render an incremental draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep the draft for further edits."
+      summary: "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence tab — then discard the draft."
+      description: "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence tab — then discard the draft. Pass keep:true to keep the draft for further edits."
       x-transport:
         - "mcp"
       requestBody:

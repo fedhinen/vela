@@ -5,8 +5,8 @@
 // standalone validation pass.
 import { computeLayout } from "#domain/architecture/layout.ts";
 import type { DrawioLayout, LayoutConnectionInput, LayoutGroupInput, LayoutServiceInput } from "#domain/architecture/layout.ts";
-import { generateDrawio } from "#domain/architecture/drawio-xml.ts";
-import type { DrawioConnection, DrawioGroup, DrawioOptions, DrawioService } from "#domain/architecture/drawio-xml.ts";
+import { architectureModel, drawioFile, generateDrawio } from "#domain/architecture/drawio-xml.ts";
+import type { DrawioConnection, DrawioGroup, DrawioOptions, DrawioPage, DrawioService } from "#domain/architecture/drawio-xml.ts";
 import type { ValidationReport } from "#domain/architecture/validate.ts";
 import type { ResolvedTab } from "#domain/render/html.ts";
 import type { Connection, Group, Service, Step } from "#domain/schemas/architecture.ts";
@@ -29,6 +29,8 @@ export interface AutoDrawioInput {
   connections: LayoutConnectionInput[];
   groups?: LayoutGroupInput[];
   includeUsers: boolean;
+  /** More pages after the architecture (e.g. a draft's sequence tabs). */
+  pages?: DrawioPage[];
 }
 
 export interface ManualDrawioInput {
@@ -57,12 +59,12 @@ export function createArchitecture(deps: AppDeps, rendering: SpecRendering) {
       const out = ws.resolve(input.outputPath);
       const allServices: LayoutServiceInput[] = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
       const layout = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
-      const xml = generateDrawio(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups, {
+      const model = architectureModel(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups, {
         users: layout.users,
         externals: layout.externals,
         steps: layout.badges,
       });
-      files.text(out, xml);
+      files.text(out, drawioFile([{ name: "Architecture", model }, ...(input.pages || [])]));
       return { layout, written: files.list };
     },
 

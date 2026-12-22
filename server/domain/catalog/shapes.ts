@@ -4,6 +4,18 @@
 // per AWS official service categories. Every 48px architecture icon is
 // represented by its canonical shape key (aliases like `dms`, `iam`, `firehose`
 // also resolve — see the core SHAPE_ICONS).
+import { SHAPE_ICONS, iconForService } from "@aws-sample-live-diagram/core";
+
+// icon file → the first shape key naming it (the canonical one: aliases come later)
+const SHAPE_BY_ICON = new Map<string, string>();
+for (const [shape, file] of Object.entries(SHAPE_ICONS)) if (!SHAPE_BY_ICON.has(file)) SHAPE_BY_ICON.set(file, shape);
+
+/** The AWS4 shape of a service display name (via its icon), or undefined. */
+export function shapeForService(name: unknown): string | undefined {
+  const icon = iconForService(name as Parameters<typeof iconForService>[0]);
+  return icon ? SHAPE_BY_ICON.get(icon) : undefined;
+}
+
 export const DRAWIO_SHAPES: Readonly<Record<string, readonly string[]>> = {
   compute: ["ec2", "lambda", "fargate", "batch", "lightsail", "lightsail_for_research", "elastic_beanstalk", "outposts", "outposts_family", "outposts_servers", "parallel_computing_service", "parallel_cluster", "ec2_auto_scaling", "auto_scaling", "application_auto_scaling", "app_runner", "ec2_image_builder", "elastic_fabric_adapter", "nitro_enclaves", "bottlerocket", "elastic_vmware_service", "elastic_inference", "serverless_application_repository", "simspace_weaver", "nice_enginframe"],
   containers: ["ecs", "eks", "ecr", "red_hat_openshift", "eks_anywhere", "ecs_anywhere", "eks_cloud", "eks_distro"],

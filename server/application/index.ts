@@ -15,12 +15,13 @@ export type { AppDeps } from "#application/use-cases/deps.ts";
 export function createApplication(deps: AppDeps) {
   const rendering = createSpecRendering(deps);
   const players = createPlayers(deps);
+  const architecture = createArchitecture(deps, rendering);
   return {
     pkg: deps.pkg,
     rendering,
-    architecture: createArchitecture(deps, rendering),
+    architecture,
     players,
-    builders: createBuilders(deps, rendering, players),
+    builders: createBuilders(deps, architecture, players),
     export: createExport(deps),
     catalog: createCatalog(),
   };

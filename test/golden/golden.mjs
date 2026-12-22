@@ -37,18 +37,6 @@ export async function renderExamples(root, extraSpecs = []) {
       try { html = readFileSync(outputPath, 'utf-8'); } catch { /* the tool rejected the input */ }
       out[name] = html ? { archData: archDataOf(html), iconKeys: iconKeysOf(html), text } : { isError: !!res.isError, text };
     }
-    // The incremental builder path, same input as serverless-api.json.
-    const sv = JSON.parse(readFileSync(join(root, 'examples', 'serverless-api.json'), 'utf-8'));
-    const created = await client.callTool({ name: 'diagram_create', arguments: { title: sv.title, subtitle: sv.subtitle, direction: sv.direction } });
-    const draftId = created.content[0].text.match(/Created (d\d+)/)[1];
-    await client.callTool({ name: 'diagram_add_services', arguments: { draftId, services: sv.services } });
-    await client.callTool({ name: 'diagram_add_connections', arguments: { draftId, connections: sv.connections } });
-    if (sv.groups) await client.callTool({ name: 'diagram_add_groups', arguments: { draftId, groups: sv.groups } });
-    await client.callTool({ name: 'diagram_add_steps', arguments: { draftId, steps: [{ title: 'One', nodes: [sv.services[0].id] }] } });
-    const outputPath = join(tmp, 'draft.html');
-    const res = await client.callTool({ name: 'diagram_render', arguments: { draftId, outputPath } });
-    const html = readFileSync(outputPath, 'utf-8');
-    out['draft:serverless-api'] = { archData: archDataOf(html), iconKeys: iconKeysOf(html), text: res.content.map(c => c.text).join('\n').split(tmp).join('<tmp>') };
     const { tools } = await client.listTools();
     out.__tools = Object.fromEntries(tools.map(t => [t.name, t.inputSchema]));
   } finally {

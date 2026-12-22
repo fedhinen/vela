@@ -6061,6 +6061,7 @@ export {
   DEFAULT_GEOMETRY,
   SERVICE_ICONS,
   SHAPE_ICONS,
+  iconForService,
   layoutFlow,
   sequenceHeadBoxW,
   layoutSequence,

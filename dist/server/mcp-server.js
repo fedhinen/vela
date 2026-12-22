@@ -10,6 +10,7 @@ import {
   MemorySessionStore,
   NodePackageInfo,
   OPS,
+  SHAPE_ICONS,
   ViteBundleBuilder,
   __name,
   assertLocalCss,
@@ -22,6 +23,7 @@ import {
   createSequenceRenderer,
   exportTypeContracts,
   extName,
+  iconForService,
   layoutFlow,
   layoutSequence,
   messageOf,
@@ -31,7 +33,7 @@ import {
   resolveVariant,
   sequenceHeadBoxW,
   variantKey
-} from "./chunks/chunk-LV7NNWHH.js";
+} from "./chunks/chunk-BUL42AL7.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -2118,6 +2120,7 @@ var escapeXml = /* @__PURE__ */ __name((s) => String(s ?? "").replace(/[&<>"']/g
 var htmlValue = /* @__PURE__ */ __name((s) => escapeXml(escapeXml(s)), "htmlValue");
 
 // server/domain/shared/drawio.ts
+var plainText = /* @__PURE__ */ __name((t) => t == null ? "" : typeof t === "object" ? String(Object.values(t).find((v) => v) ?? "") : String(t), "plainText");
 var r = /* @__PURE__ */ __name((n) => Math.round(n * 10) / 10, "r");
 function drawioModel(cells) {
   return `    <mxGraphModel dx="2400" dy="1400" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1400" math="0" shadow="0">
@@ -2232,15 +2235,18 @@ function edgeCell(id, source, target, dashed, exitX, exitY, entryX, entryY, type
         </mxCell>`;
 }
 __name(edgeCell, "edgeCell");
-var langText4 = /* @__PURE__ */ __name((t) => typeof t === "string" ? t : Object.values(t ?? {})[0] ?? "", "langText");
 function groupCell(id, type, label2, x, y, w, h, _parentId) {
   const style = GROUP_STYLES[variantKey2(type)] || groupStyle(resolveVariant2(type));
-  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(langText4(label2))}" style="${style}" vertex="1" parent="1">
+  return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label2))}" style="${style}" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
 }
 __name(groupCell, "groupCell");
 function generateDrawio(title, subtitle, services, connections, groups, options = {}) {
+  return drawioFile([{ name: "Page-1", model: architectureModel(title, subtitle, services, connections, groups, options) }]);
+}
+__name(generateDrawio, "generateDrawio");
+function architectureModel(title, subtitle, services, connections, groups, options = {}) {
   const { users, externals, steps } = options;
   const cells = [];
   cells.push(`        <mxCell id="title-group" connectable="0" style="group;fontFamily=Helvetica;" value="" vertex="1" parent="1">
@@ -2297,9 +2303,9 @@ function generateDrawio(title, subtitle, services, connections, groups, options 
     const panelY = Number.isFinite(minY) ? Math.max(minY, 130) : 130;
     cells.push(legendPanel(steps, panelX, panelY));
   }
-  return drawioFile([{ name: "Page-1", model: drawioModel(cells) }]);
+  return drawioModel(cells);
 }
-__name(generateDrawio, "generateDrawio");
+__name(architectureModel, "architectureModel");
 function usersCell(x, y) {
   return `        <mxCell id="users-container" style="fillColor=#f5f5f5;strokeColor=light-dark(#666666,#D4D4D4);rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=12;fontColor=#333333;fontFamily=Helvetica;container=1;collapsible=0;shadow=1;strokeWidth=2;" value="Users" vertex="1" parent="1">
           <mxGeometry x="${x}" y="${y}" width="107" height="98" as="geometry" />
@@ -2372,12 +2378,12 @@ function createArchitecture(deps, rendering) {
       const out = ws.resolve(input.outputPath);
       const allServices = input.includeUsers ? [{ id: "users", service: "Users", shape: "users", category: "general" }, ...input.services] : input.services;
       const layout = await computeLayout({ services: allServices, connections: input.connections, region: input.region, groups: input.groups });
-      const xml = generateDrawio(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups, {
+      const model = architectureModel(input.title, input.subtitle || "", layout.services, layout.connections, layout.groups, {
         users: layout.users,
         externals: layout.externals,
         steps: layout.badges
       });
-      files.text(out, xml);
+      files.text(out, drawioFile([{ name: "Architecture", model }, ...input.pages || []]));
       return { layout, written: files.list };
     },
     /** generate_diagram: manual x/y → .drawio. */
@@ -2439,7 +2445,7 @@ function generateFlowDrawio(input) {
 __name(generateFlowDrawio, "generateFlowDrawio");
 
 // server/domain/sequence/drawio-sequence.ts
-var txt = /* @__PURE__ */ __name((t) => t == null ? "" : typeof t === "string" ? t : String(Object.values(t).find((v) => v) ?? ""), "txt");
+var txt = plainText;
 var FONT = "html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;";
 var MSG = "html=1;verticalAlign=bottom;fontFamily=Helvetica;fontSize=11;endSize=8;strokeColor=#232F3E;";
 var ARROW = { ah: "endArrow=block;endFill=1;", ao: "endArrow=open;endFill=0;", aor: "dashed=1;endArrow=open;endFill=0;" };
@@ -2492,9 +2498,12 @@ function sequenceCells(seq, dy = 0) {
   return cells;
 }
 __name(sequenceCells, "sequenceCells");
+function sequenceModel(seq) {
+  return drawioModel([titleCell(txt(seq.title), txt(seq.subtitle)), ...sequenceCells(seq, TITLE_H)]);
+}
+__name(sequenceModel, "sequenceModel");
 function generateSequenceDrawio(seq) {
-  const cells = [titleCell(txt(seq.title), txt(seq.subtitle)), ...sequenceCells(seq, TITLE_H)];
-  return drawioFile([{ name: txt(seq.title) || "Sequence", model: drawioModel(cells) }]);
+  return drawioFile([{ name: txt(seq.title) || "Sequence", model: sequenceModel(seq) }]);
 }
 __name(generateSequenceDrawio, "generateSequenceDrawio");
 
@@ -2518,6 +2527,43 @@ function createPlayers(deps) {
 }
 __name(createPlayers, "createPlayers");
 
+// server/domain/catalog/shapes.ts
+var SHAPE_BY_ICON = /* @__PURE__ */ new Map();
+for (const [shape, file] of Object.entries(SHAPE_ICONS)) if (!SHAPE_BY_ICON.has(file)) SHAPE_BY_ICON.set(file, shape);
+function shapeForService(name) {
+  const icon2 = iconForService(name);
+  return icon2 ? SHAPE_BY_ICON.get(icon2) : void 0;
+}
+__name(shapeForService, "shapeForService");
+var DRAWIO_SHAPES = {
+  compute: ["ec2", "lambda", "fargate", "batch", "lightsail", "lightsail_for_research", "elastic_beanstalk", "outposts", "outposts_family", "outposts_servers", "parallel_computing_service", "parallel_cluster", "ec2_auto_scaling", "auto_scaling", "application_auto_scaling", "app_runner", "ec2_image_builder", "elastic_fabric_adapter", "nitro_enclaves", "bottlerocket", "elastic_vmware_service", "elastic_inference", "serverless_application_repository", "simspace_weaver", "nice_enginframe"],
+  containers: ["ecs", "eks", "ecr", "red_hat_openshift", "eks_anywhere", "ecs_anywhere", "eks_cloud", "eks_distro"],
+  storage: ["s3", "s3_on_outposts", "elastic_block_store", "elastic_file_system", "fsx", "fsx_ontap", "fsx_lustre", "fsx_openzfs", "fsx_for_wfs", "file_cache", "backup", "storage_gateway", "glacier", "backint_agent"],
+  database: ["rds", "aurora", "dynamodb", "elasticache", "neptune", "documentdb_with_mongodb_compatibility", "memorydb_for_redis", "keyspaces", "redshift", "timestream", "qldb", "rds_on_vmware", "oracle_database_at_aws"],
+  networking: ["cloudfront", "route_53", "vpc", "elastic_load_balancing", "direct_connect", "global_accelerator", "transit_gateway", "vpc_lattice", "api_gateway", "privatelink", "cloud_map", "client_vpn", "site_to_site_vpn", "cloud_wan", "app_mesh", "local_zones", "wavelength", "private_5g", "telco_network_builder"],
+  security: ["cognito", "guardduty", "acm", "private_ca", "secrets_manager", "key_management_service", "waf", "shield", "security_hub", "inspector", "macie", "network_firewall", "iam", "iam_identity_center", "cloudhsm", "firewall_manager", "detective", "audit_manager", "directory_service", "verified_access", "verified_permissions", "signer", "security_incident_response", "payment_cryptography", "artifact", "cloud_directory", "security_lake"],
+  integration: ["simple_queue_service", "simple_notification_service", "eventbridge", "step_functions", "express_workflows", "mq", "appsync", "simple_email_service", "appflow", "b2b_data_interchange", "appconfig", "appfabric"],
+  analytics: ["athena", "kinesis", "kinesis_data_streams", "kinesis_video_streams", "firehose", "glue", "glue_databrew", "glue_elastic_views", "managed_streaming_for_apache_kafka", "managed_flink", "opensearch_service", "emr", "quicksight", "lake_formation", "datazone", "mwaa", "clean_rooms", "data_exchange", "finspace", "cloudsearch", "data_pipeline", "entity_resolution"],
+  ai: ["bedrock", "sagemaker", "sagemaker_ai", "sagemaker_ground_truth", "sagemaker_studio_lab", "amazon_q", "nova", "rekognition", "textract", "transcribe", "polly", "translate", "lex", "comprehend", "kendra", "personalize", "forecast", "fraud_detector", "augmented_ai_a2i", "codeguru", "codewhisperer", "devops_guru", "monitron", "lookout_for_equipment", "lookout_for_metrics", "lookout_for_vision", "panorama", "deep_learning_amis", "deep_learning_containers", "deepcomposer", "deeplens", "deepracer", "neuron", "elastic_transcoder"],
+  ml_frameworks: ["apache_mxnet_on_aws", "pytorch_on_aws", "tensorflow_on_aws"],
+  healthcare: ["healthlake", "healthimaging", "healthomics", "healthscribe", "comprehend_medical"],
+  developer_tools: ["codeartifact", "codebuild", "codecommit", "codedeploy", "codepipeline", "codestar", "codecatalyst", "cdk", "cloud9", "cloudshell", "command_line_interface", "x_ray", "corretto", "tools_and_sdks", "application_composer", "infrastructure_composer", "cloud_control_api"],
+  migration: ["dms", "datasync", "migration_hub", "application_migration_service", "application_discovery_service", "migration_evaluator", "elastic_disaster_recovery", "transfer_family", "snowball", "snowball_edge", "snowcone", "mainframe_modernization", "data_transfer_terminal", "transform"],
+  management: ["cloudwatch_2", "cloudtrail", "config", "systems_manager", "organizations", "cloudformation", "trusted_advisor", "control_tower", "service_catalog", "resource_access_manager", "well_architected_tool", "resilience_hub", "fault_injection_service", "compute_optimizer", "proton", "chatbot", "health_dashboard", "management_console", "console_mobile_application", "launch_wizard", "license_manager", "resource_explorer", "distro_for_opentelemetry", "user_notifications", "service_management_connector", "managed_services", "application_recovery_controller", "opsworks", "prometheus", "grafana"],
+  cost: ["cost_explorer", "budgets", "cost_and_usage_report", "billing_conductor", "savings_plans", "reserved_instance_reporting", "application_cost_profiler"],
+  iot: ["iot_core", "iot_greengrass", "iot_analytics", "iot_button", "iot_1_click", "iot_device_defender", "iot_device_management", "iot_events", "iot_expresslink", "iot_fleetwise", "iot_sitewise", "iot_twinmaker", "iot_roborunner", "freertos"],
+  media: ["elemental_appliances_and_software", "elemental_conductor", "elemental_delta", "elemental_link", "elemental_live", "elemental_mediaconnect", "elemental_mediaconvert", "elemental_medialive", "elemental_mediapackage", "elemental_mediastore", "elemental_mediatailor", "elemental_server", "interactive_video_service", "nimble_studio", "deadline_cloud", "thinkbox_deadline", "thinkbox_frost", "thinkbox_krakatoa", "thinkbox_sequoia", "thinkbox_stoke", "thinkbox_xmesh"],
+  business_apps: ["connect", "pinpoint", "pinpoint_apis", "chime", "chime_sdk", "workmail", "workdocs", "workdocs_sdk", "wickr", "supply_chain", "end_user_messaging", "alexa_for_business", "app_studio"],
+  end_user_computing: ["workspaces", "workspaces_thin_client", "appstream_2", "nice_dcv", "dcv"],
+  front_end: ["amplify", "device_farm", "location_service"],
+  game: ["gamelift", "gamelift_servers", "gamelift_streams", "gamesparks", "gamekit", "open_3d_engine"],
+  robotics: ["robomaker"],
+  satellite: ["ground_station"],
+  quantum: ["braket"],
+  blockchain: ["managed_blockchain"],
+  customer_enablement: ["activate", "iq", "marketplace", "professional_services", "support", "training_certification", "repost", "repost_private"]
+};
+
 // server/application/use-cases/builders.ts
 function draftOf(store, id, message) {
   const d = store.get(id);
@@ -2525,7 +2571,7 @@ function draftOf(store, id, message) {
   return d;
 }
 __name(draftOf, "draftOf");
-function createBuilders(deps, rendering, players) {
+function createBuilders(deps, architecture, players) {
   const { diagrams, sequences, flows } = deps.sessions;
   const getDraft = /* @__PURE__ */ __name((id) => draftOf(diagrams, id, `Unknown draftId "${id}". Call diagram_create first.`), "getDraft");
   const getSeqDraft = /* @__PURE__ */ __name((id) => draftOf(sequences, id, `Unknown sequenceId "${id}". Call sequence_create first.`), "getSeqDraft");
@@ -2573,13 +2619,34 @@ function createBuilders(deps, rendering, players) {
       tabs.push({ ...tab, id: tid, kind: "doc" });
       return { draft: d, tabId: tid };
     },
-    /** Render a draft (a draft IS a spec), then discard it unless `keep`. */
-    async renderDiagram(id, outputPath, { keep, layout, writeSpec }) {
+    /** Render a draft to .drawio (the auto-layout path, plus a page per sequence tab), then discard it unless `keep`. */
+    async renderDiagram(id, outputPath, { keep }) {
       const d = getDraft(id);
-      const spec = Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== void 0 && !(Array.isArray(v) && v.length === 0 && !["services", "connections"].includes(k))));
-      const r2 = await rendering.renderToFile(spec, outputPath, { layoutOverride: layout, writeSpec, sidecar: { title: d.title, subtitle: d.subtitle, direction: d.direction } });
+      const { report, repaired } = deps.domain.validator.validateDiagram({ services: d.services, connections: d.connections, groups: d.groups }, { repair: true });
+      const pages = (d.tabs || []).flatMap((t) => t.kind === "sequence" && t.sequence ? [{ name: plainText(t.label) || "Sequence", model: sequenceModel({ ...t.sequence, title: t.sequence.title || plainText(t.title) }) }] : []);
+      const { written } = await architecture.autoGenerateDrawio({
+        title: d.title,
+        subtitle: d.subtitle,
+        outputPath,
+        region: "us-east-1",
+        includeUsers: false,
+        services: repaired.services.map((s) => ({
+          id: s.id,
+          service: plainText(s.service),
+          shape: s.shape || shapeForService(s.service),
+          category: s.category,
+          label: plainText(s.label) || void 0,
+          parentId: s.parentId,
+          subnet: s.subnet,
+          external: s.external,
+          isApi: s.isApi
+        })),
+        connections: repaired.connections.map((c) => ({ id: c.id, source: c.source, target: c.target, label: plainText(c.label) || void 0, type: c.type, dashed: c.dashed })),
+        groups: repaired.groups.length ? repaired.groups.map((g) => ({ id: g.id, label: plainText(g.label), parent: g.parent, variant: g.variant })) : void 0,
+        pages
+      });
       if (!keep) diagrams.delete(id);
-      return { ...r2, draft: d };
+      return { draft: d, report, written };
     },
     // ── Sequence drafts ──
     createSequence(o) {
@@ -2664,36 +2731,6 @@ function createExport(deps) {
 }
 __name(createExport, "createExport");
 
-// server/domain/catalog/shapes.ts
-var DRAWIO_SHAPES = {
-  compute: ["ec2", "lambda", "fargate", "batch", "lightsail", "lightsail_for_research", "elastic_beanstalk", "outposts", "outposts_family", "outposts_servers", "parallel_computing_service", "parallel_cluster", "ec2_auto_scaling", "auto_scaling", "application_auto_scaling", "app_runner", "ec2_image_builder", "elastic_fabric_adapter", "nitro_enclaves", "bottlerocket", "elastic_vmware_service", "elastic_inference", "serverless_application_repository", "simspace_weaver", "nice_enginframe"],
-  containers: ["ecs", "eks", "ecr", "red_hat_openshift", "eks_anywhere", "ecs_anywhere", "eks_cloud", "eks_distro"],
-  storage: ["s3", "s3_on_outposts", "elastic_block_store", "elastic_file_system", "fsx", "fsx_ontap", "fsx_lustre", "fsx_openzfs", "fsx_for_wfs", "file_cache", "backup", "storage_gateway", "glacier", "backint_agent"],
-  database: ["rds", "aurora", "dynamodb", "elasticache", "neptune", "documentdb_with_mongodb_compatibility", "memorydb_for_redis", "keyspaces", "redshift", "timestream", "qldb", "rds_on_vmware", "oracle_database_at_aws"],
-  networking: ["cloudfront", "route_53", "vpc", "elastic_load_balancing", "direct_connect", "global_accelerator", "transit_gateway", "vpc_lattice", "api_gateway", "privatelink", "cloud_map", "client_vpn", "site_to_site_vpn", "cloud_wan", "app_mesh", "local_zones", "wavelength", "private_5g", "telco_network_builder"],
-  security: ["cognito", "guardduty", "acm", "private_ca", "secrets_manager", "key_management_service", "waf", "shield", "security_hub", "inspector", "macie", "network_firewall", "iam", "iam_identity_center", "cloudhsm", "firewall_manager", "detective", "audit_manager", "directory_service", "verified_access", "verified_permissions", "signer", "security_incident_response", "payment_cryptography", "artifact", "cloud_directory", "security_lake"],
-  integration: ["simple_queue_service", "simple_notification_service", "eventbridge", "step_functions", "express_workflows", "mq", "appsync", "simple_email_service", "appflow", "b2b_data_interchange", "appconfig", "appfabric"],
-  analytics: ["athena", "kinesis", "kinesis_data_streams", "kinesis_video_streams", "firehose", "glue", "glue_databrew", "glue_elastic_views", "managed_streaming_for_apache_kafka", "managed_flink", "opensearch_service", "emr", "quicksight", "lake_formation", "datazone", "mwaa", "clean_rooms", "data_exchange", "finspace", "cloudsearch", "data_pipeline", "entity_resolution"],
-  ai: ["bedrock", "sagemaker", "sagemaker_ai", "sagemaker_ground_truth", "sagemaker_studio_lab", "amazon_q", "nova", "rekognition", "textract", "transcribe", "polly", "translate", "lex", "comprehend", "kendra", "personalize", "forecast", "fraud_detector", "augmented_ai_a2i", "codeguru", "codewhisperer", "devops_guru", "monitron", "lookout_for_equipment", "lookout_for_metrics", "lookout_for_vision", "panorama", "deep_learning_amis", "deep_learning_containers", "deepcomposer", "deeplens", "deepracer", "neuron", "elastic_transcoder"],
-  ml_frameworks: ["apache_mxnet_on_aws", "pytorch_on_aws", "tensorflow_on_aws"],
-  healthcare: ["healthlake", "healthimaging", "healthomics", "healthscribe", "comprehend_medical"],
-  developer_tools: ["codeartifact", "codebuild", "codecommit", "codedeploy", "codepipeline", "codestar", "codecatalyst", "cdk", "cloud9", "cloudshell", "command_line_interface", "x_ray", "corretto", "tools_and_sdks", "application_composer", "infrastructure_composer", "cloud_control_api"],
-  migration: ["dms", "datasync", "migration_hub", "application_migration_service", "application_discovery_service", "migration_evaluator", "elastic_disaster_recovery", "transfer_family", "snowball", "snowball_edge", "snowcone", "mainframe_modernization", "data_transfer_terminal", "transform"],
-  management: ["cloudwatch_2", "cloudtrail", "config", "systems_manager", "organizations", "cloudformation", "trusted_advisor", "control_tower", "service_catalog", "resource_access_manager", "well_architected_tool", "resilience_hub", "fault_injection_service", "compute_optimizer", "proton", "chatbot", "health_dashboard", "management_console", "console_mobile_application", "launch_wizard", "license_manager", "resource_explorer", "distro_for_opentelemetry", "user_notifications", "service_management_connector", "managed_services", "application_recovery_controller", "opsworks", "prometheus", "grafana"],
-  cost: ["cost_explorer", "budgets", "cost_and_usage_report", "billing_conductor", "savings_plans", "reserved_instance_reporting", "application_cost_profiler"],
-  iot: ["iot_core", "iot_greengrass", "iot_analytics", "iot_button", "iot_1_click", "iot_device_defender", "iot_device_management", "iot_events", "iot_expresslink", "iot_fleetwise", "iot_sitewise", "iot_twinmaker", "iot_roborunner", "freertos"],
-  media: ["elemental_appliances_and_software", "elemental_conductor", "elemental_delta", "elemental_link", "elemental_live", "elemental_mediaconnect", "elemental_mediaconvert", "elemental_medialive", "elemental_mediapackage", "elemental_mediastore", "elemental_mediatailor", "elemental_server", "interactive_video_service", "nimble_studio", "deadline_cloud", "thinkbox_deadline", "thinkbox_frost", "thinkbox_krakatoa", "thinkbox_sequoia", "thinkbox_stoke", "thinkbox_xmesh"],
-  business_apps: ["connect", "pinpoint", "pinpoint_apis", "chime", "chime_sdk", "workmail", "workdocs", "workdocs_sdk", "wickr", "supply_chain", "end_user_messaging", "alexa_for_business", "app_studio"],
-  end_user_computing: ["workspaces", "workspaces_thin_client", "appstream_2", "nice_dcv", "dcv"],
-  front_end: ["amplify", "device_farm", "location_service"],
-  game: ["gamelift", "gamelift_servers", "gamelift_streams", "gamesparks", "gamekit", "open_3d_engine"],
-  robotics: ["robomaker"],
-  satellite: ["ground_station"],
-  quantum: ["braket"],
-  blockchain: ["managed_blockchain"],
-  customer_enablement: ["activate", "iq", "marketplace", "professional_services", "support", "training_certification", "repost", "repost_private"]
-};
-
 // server/application/use-cases/catalog.ts
 function createCatalog() {
   return {
@@ -2709,12 +2746,13 @@ __name(createCatalog, "createCatalog");
 function createApplication(deps) {
   const rendering = createSpecRendering(deps);
   const players = createPlayers(deps);
+  const architecture = createArchitecture(deps, rendering);
   return {
     pkg: deps.pkg,
     rendering,
-    architecture: createArchitecture(deps, rendering),
+    architecture,
     players,
-    builders: createBuilders(deps, rendering, players),
+    builders: createBuilders(deps, architecture, players),
     export: createExport(deps),
     catalog: createCatalog()
   };
@@ -2960,7 +2998,7 @@ function builderTools(app) {
   return [
     tool(
       "diagram_create",
-      "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_steps in any order, then diagram_render to write the HTML. Use this when building a diagram in stages; use generate_html_diagram for a single-shot build.",
+      "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_steps in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use generate_html_diagram for a single-shot build.",
       { title: z10.string(), subtitle: z10.string().optional(), caption: captionSchema.optional().describe("OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas."), direction: z10.enum(["LR", "TB"]).optional(), stepZoom: z10.boolean().optional(), stepFocus: z10.boolean().optional(), startStep: z10.number().int().optional().describe("Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat."), startCardScale: z10.number().int().min(0).max(3).optional().describe("Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card."), flowDots: z10.boolean().optional().describe("Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look."), lang: z10.string().optional(), languages: z10.array(z10.string()).optional().describe("Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }."), uiStrings: z10.record(z10.string(), z10.record(z10.string(), z10.string())).optional().describe("Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language."), langLabels: z10.record(z10.string(), z10.string()).optional().describe("Toolbar switch label per language, e.g. { ja: '日本語' }."), costUrl: htmlDiagramInputSchema.shape.costUrl, costLabel: htmlDiagramInputSchema.shape.costLabel, showTitle: htmlDiagramInputSchema.shape.showTitle, layout: htmlDiagramInputSchema.shape.layout },
       ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout }) => {
         const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout });
@@ -3023,19 +3061,17 @@ function builderTools(app) {
     ),
     tool(
       "diagram_render",
-      "Render an incremental draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep the draft for further edits.",
-      { draftId: z10.string(), outputPath: z10.string(), keep: z10.boolean().optional(), layout: htmlDiagramInputSchema.shape.layout.describe("Render with this layout instead of the one set on diagram_create."), writeSpec: z10.boolean().optional().describe("Also write <name>.spec.json (default true; false skips it).") },
-      async ({ draftId, outputPath, keep, layout, writeSpec }) => {
+      "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence tab — then discard the draft. Pass keep:true to keep the draft for further edits.",
+      { draftId: z10.string(), outputPath: z10.string().describe("Output .drawio file path"), keep: z10.boolean().optional() },
+      async ({ draftId, outputPath, keep }) => {
         const d = app.builders.getDraft(draftId);
         let r2;
         try {
-          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep, layout, writeSpec });
+          r2 = await app.builders.renderDiagram(draftId, outputPath, { keep });
         } catch (e) {
           return toolError(e);
         }
-        const { report, warnings } = r2;
-        return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${r2.layout ? ` (layout: ${r2.layout})` : ""}${r2.jsonPath ? `
-Elements JSON: ${r2.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r2.written);
+        return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(r2.report)}`, r2.written);
       }
     )
   ];
