@@ -1,0 +1,120 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Serverless orders",
+  "services": [
+   {
+    "id": "cf",
+    "service": "Amazon CloudFront",
+    "category": "networking"
+   },
+   {
+    "id": "web",
+    "service": "Amazon S3",
+    "category": "storage",
+    "label": "web assets"
+   },
+   {
+    "id": "api",
+    "service": "Amazon API Gateway",
+    "category": "networking"
+   },
+   {
+    "id": "cog",
+    "service": "Amazon Cognito",
+    "category": "security"
+   },
+   {
+    "id": "fn",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "label": "orders"
+   },
+   {
+    "id": "db",
+    "service": "Amazon DynamoDB",
+    "category": "database"
+   },
+   {
+    "id": "q",
+    "service": "Amazon SQS",
+    "category": "integration"
+   },
+   {
+    "id": "w",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "label": "worker"
+   },
+   {
+    "id": "s3",
+    "service": "Amazon S3",
+    "category": "storage",
+    "label": "receipts"
+   },
+   {
+    "id": "ses",
+    "service": "Amazon Simple Email Service",
+    "category": "integration"
+   }
+  ],
+  "connections": [
+   {
+    "id": "u1",
+    "source": "users",
+    "target": "cf"
+   },
+   {
+    "id": "a",
+    "source": "cf",
+    "target": "web"
+   },
+   {
+    "id": "b",
+    "source": "cf",
+    "target": "api"
+   },
+   {
+    "id": "c",
+    "source": "api",
+    "target": "cog",
+    "type": "iam"
+   },
+   {
+    "id": "d",
+    "source": "api",
+    "target": "fn",
+    "label": "invoke"
+   },
+   {
+    "id": "e",
+    "source": "fn",
+    "target": "db",
+    "type": "data"
+   },
+   {
+    "id": "f",
+    "source": "fn",
+    "target": "q",
+    "type": "event"
+   },
+   {
+    "id": "g",
+    "source": "q",
+    "target": "w",
+    "type": "event"
+   },
+   {
+    "id": "h",
+    "source": "w",
+    "target": "s3",
+    "type": "data"
+   },
+   {
+    "id": "i",
+    "source": "w",
+    "target": "ses"
+   }
+  ]
+ }
+}

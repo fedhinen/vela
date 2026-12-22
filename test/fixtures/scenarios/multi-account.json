@@ -1,0 +1,186 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Landing zone",
+  "groups": [
+   {
+    "id": "org",
+    "label": "Organization",
+    "variant": "organization"
+   },
+   {
+    "id": "net",
+    "label": "Network account",
+    "parent": "org",
+    "variant": "account"
+   },
+   {
+    "id": "prod",
+    "label": "Prod account",
+    "parent": "org",
+    "variant": "account"
+   },
+   {
+    "id": "shared",
+    "label": "Shared services",
+    "parent": "org",
+    "variant": "account"
+   },
+   {
+    "id": "nvpc",
+    "label": "Inspection VPC",
+    "parent": "net",
+    "variant": "vpc"
+   },
+   {
+    "id": "pvpc",
+    "label": "Prod VPC",
+    "parent": "prod",
+    "variant": "vpc"
+   },
+   {
+    "id": "svpc",
+    "label": "Shared VPC",
+    "parent": "shared",
+    "variant": "vpc"
+   },
+   {
+    "id": "dc",
+    "label": "Data center",
+    "variant": "corporate-data-center"
+   }
+  ],
+  "services": [
+   {
+    "id": "tgw",
+    "service": "AWS Transit Gateway",
+    "category": "networking",
+    "parentId": "net"
+   },
+   {
+    "id": "nfw",
+    "service": "AWS Network Firewall",
+    "category": "security",
+    "parentId": "nvpc"
+   },
+   {
+    "id": "igw",
+    "service": "Internet Gateway",
+    "category": "networking",
+    "parentId": "nvpc",
+    "shape": "internet_gateway"
+   },
+   {
+    "id": "dx",
+    "service": "AWS Direct Connect",
+    "category": "networking",
+    "parentId": "net"
+   },
+   {
+    "id": "eks",
+    "service": "Amazon EKS",
+    "category": "compute",
+    "parentId": "pvpc"
+   },
+   {
+    "id": "aur",
+    "service": "Amazon Aurora",
+    "category": "database",
+    "parentId": "pvpc"
+   },
+   {
+    "id": "ad",
+    "service": "AWS Directory Service",
+    "category": "security",
+    "parentId": "svpc"
+   },
+   {
+    "id": "ci",
+    "service": "AWS CodePipeline",
+    "category": "management",
+    "parentId": "shared"
+   },
+   {
+    "id": "ecr",
+    "service": "Amazon ECR",
+    "category": "compute",
+    "parentId": "shared"
+   },
+   {
+    "id": "onp",
+    "service": "Corporate servers",
+    "category": "general",
+    "parentId": "dc",
+    "shape": "traditional_server"
+   },
+   {
+    "id": "log",
+    "service": "Amazon S3",
+    "category": "storage",
+    "parentId": "shared",
+    "label": "central logs"
+   }
+  ],
+  "connections": [
+   {
+    "id": "a",
+    "source": "onp",
+    "target": "dx"
+   },
+   {
+    "id": "b",
+    "source": "dx",
+    "target": "tgw"
+   },
+   {
+    "id": "c",
+    "source": "tgw",
+    "target": "nfw"
+   },
+   {
+    "id": "d",
+    "source": "nfw",
+    "target": "igw"
+   },
+   {
+    "id": "e",
+    "source": "tgw",
+    "target": "eks"
+   },
+   {
+    "id": "f",
+    "source": "eks",
+    "target": "aur",
+    "type": "data"
+   },
+   {
+    "id": "g",
+    "source": "tgw",
+    "target": "ad"
+   },
+   {
+    "id": "h",
+    "source": "ci",
+    "target": "ecr"
+   },
+   {
+    "id": "i",
+    "source": "ecr",
+    "target": "eks",
+    "label": "pull"
+   },
+   {
+    "id": "j",
+    "source": "eks",
+    "target": "log",
+    "type": "data"
+   },
+   {
+    "id": "k",
+    "source": "eks",
+    "target": "ad",
+    "type": "iam"
+   }
+  ]
+ }
+}

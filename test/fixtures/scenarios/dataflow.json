@@ -1,0 +1,107 @@
+{
+ "tool": "generate_dataflow_diagram",
+ "args": {
+  "title": "Checkout data flow",
+  "nodes": [
+   {
+    "id": "cust",
+    "label": "Customer",
+    "kind": "external"
+   },
+   {
+    "id": "cart",
+    "label": "Cart service"
+   },
+   {
+    "id": "pay",
+    "label": "Payment"
+   },
+   {
+    "id": "psp",
+    "label": "Card processor",
+    "kind": "external"
+   },
+   {
+    "id": "ord",
+    "label": "Orders",
+    "kind": "datastore"
+   },
+   {
+    "id": "inv",
+    "label": "Inventory",
+    "kind": "datastore"
+   },
+   {
+    "id": "ful",
+    "label": "Fulfilment"
+   },
+   {
+    "id": "wh",
+    "label": "Warehouse",
+    "kind": "external"
+   }
+  ],
+  "edges": [
+   {
+    "id": "1",
+    "label": "cart",
+    "from": "cust",
+    "to": "cart"
+   },
+   {
+    "id": "2",
+    "label": "total",
+    "from": "cart",
+    "to": "pay"
+   },
+   {
+    "id": "3",
+    "label": "charge",
+    "from": "pay",
+    "to": "psp"
+   },
+   {
+    "id": "4",
+    "label": "auth",
+    "from": "psp",
+    "to": "pay"
+   },
+   {
+    "id": "5",
+    "label": "order",
+    "from": "pay",
+    "to": "ord"
+   },
+   {
+    "id": "6",
+    "label": "sku",
+    "from": "cart",
+    "to": "inv"
+   },
+   {
+    "id": "7",
+    "label": "order",
+    "from": "ord",
+    "to": "ful"
+   },
+   {
+    "id": "8",
+    "label": "pick list",
+    "from": "ful",
+    "to": "wh"
+   },
+   {
+    "id": "9",
+    "label": "stock",
+    "from": "ful",
+    "to": "inv"
+   },
+   {
+    "id": "10",
+    "label": "receipt",
+    "from": "pay",
+    "to": "cust"
+   }
+  ]
+ }
+}

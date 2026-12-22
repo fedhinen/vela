@@ -1,0 +1,210 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Three-tier web app",
+  "groups": [
+   {
+    "id": "cloud",
+    "label": "AWS Cloud",
+    "variant": "aws-cloud"
+   },
+   {
+    "id": "vpc",
+    "label": "VPC",
+    "parent": "cloud",
+    "variant": "vpc"
+   },
+   {
+    "id": "aza",
+    "label": "us-east-1a",
+    "parent": "vpc",
+    "variant": "availability-zone"
+   },
+   {
+    "id": "azb",
+    "label": "us-east-1b",
+    "parent": "vpc",
+    "variant": "availability-zone"
+   },
+   {
+    "id": "puba",
+    "label": "Public subnet",
+    "parent": "aza",
+    "variant": "public-subnet"
+   },
+   {
+    "id": "prva",
+    "label": "Private subnet",
+    "parent": "aza",
+    "variant": "private-subnet"
+   },
+   {
+    "id": "pubb",
+    "label": "Public subnet",
+    "parent": "azb",
+    "variant": "public-subnet"
+   },
+   {
+    "id": "prvb",
+    "label": "Private subnet",
+    "parent": "azb",
+    "variant": "private-subnet"
+   }
+  ],
+  "services": [
+   {
+    "id": "r53",
+    "service": "Amazon Route 53",
+    "category": "networking"
+   },
+   {
+    "id": "cf",
+    "service": "Amazon CloudFront",
+    "category": "networking",
+    "parentId": "cloud"
+   },
+   {
+    "id": "waf",
+    "service": "AWS WAF",
+    "category": "security",
+    "parentId": "cloud"
+   },
+   {
+    "id": "alb",
+    "service": "Elastic Load Balancing",
+    "category": "networking",
+    "parentId": "vpc",
+    "label": "ALB"
+   },
+   {
+    "id": "nata",
+    "service": "NAT Gateway",
+    "category": "networking",
+    "parentId": "puba"
+   },
+   {
+    "id": "natb",
+    "service": "NAT Gateway",
+    "category": "networking",
+    "parentId": "pubb"
+   },
+   {
+    "id": "ec2a",
+    "service": "Amazon EC2",
+    "category": "compute",
+    "parentId": "prva",
+    "label": "app"
+   },
+   {
+    "id": "ec2b",
+    "service": "Amazon EC2",
+    "category": "compute",
+    "parentId": "prvb",
+    "label": "app"
+   },
+   {
+    "id": "rdsa",
+    "service": "Amazon RDS",
+    "category": "database",
+    "parentId": "prva",
+    "label": "primary"
+   },
+   {
+    "id": "rdsb",
+    "service": "Amazon RDS",
+    "category": "database",
+    "parentId": "prvb",
+    "label": "standby"
+   },
+   {
+    "id": "cache",
+    "service": "Amazon ElastiCache",
+    "category": "database",
+    "parentId": "prva"
+   },
+   {
+    "id": "s3",
+    "service": "Amazon S3",
+    "category": "storage",
+    "parentId": "cloud",
+    "label": "static"
+   }
+  ],
+  "connections": [
+   {
+    "id": "c0",
+    "source": "users",
+    "target": "r53"
+   },
+   {
+    "id": "c1",
+    "source": "r53",
+    "target": "cf"
+   },
+   {
+    "id": "c2",
+    "source": "waf",
+    "target": "cf",
+    "type": "iam"
+   },
+   {
+    "id": "c3",
+    "source": "cf",
+    "target": "alb"
+   },
+   {
+    "id": "c3b",
+    "source": "cf",
+    "target": "s3",
+    "type": "data"
+   },
+   {
+    "id": "c4",
+    "source": "alb",
+    "target": "ec2a"
+   },
+   {
+    "id": "c5",
+    "source": "alb",
+    "target": "ec2b"
+   },
+   {
+    "id": "c6",
+    "source": "ec2a",
+    "target": "rdsa",
+    "type": "data",
+    "label": "5432"
+   },
+   {
+    "id": "c7",
+    "source": "ec2b",
+    "target": "rdsa",
+    "type": "data",
+    "label": "5432"
+   },
+   {
+    "id": "c8",
+    "source": "rdsa",
+    "target": "rdsb",
+    "type": "data",
+    "label": "sync"
+   },
+   {
+    "id": "c9",
+    "source": "ec2a",
+    "target": "cache",
+    "type": "data"
+   },
+   {
+    "id": "c10",
+    "source": "ec2a",
+    "target": "nata"
+   },
+   {
+    "id": "c11",
+    "source": "ec2b",
+    "target": "natb"
+   }
+  ]
+ }
+}

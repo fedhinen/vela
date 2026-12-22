@@ -1,0 +1,116 @@
+{
+ "tool": "generate_lifecycle_diagram",
+ "args": {
+  "title": "Order lifecycle",
+  "nodes": [
+   {
+    "id": "i",
+    "label": "",
+    "kind": "initial"
+   },
+   {
+    "id": "new",
+    "label": "New"
+   },
+   {
+    "id": "paid",
+    "label": "Paid"
+   },
+   {
+    "id": "c",
+    "label": "",
+    "kind": "choice"
+   },
+   {
+    "id": "ship",
+    "label": "Shipped"
+   },
+   {
+    "id": "del",
+    "label": "Delivered"
+   },
+   {
+    "id": "ret",
+    "label": "Returned"
+   },
+   {
+    "id": "can",
+    "label": "Cancelled"
+   },
+   {
+    "id": "f",
+    "label": "",
+    "kind": "final"
+   }
+  ],
+  "edges": [
+   {
+    "id": "1",
+    "from": "i",
+    "to": "new"
+   },
+   {
+    "id": "2",
+    "label": "pay",
+    "from": "new",
+    "to": "paid"
+   },
+   {
+    "id": "3",
+    "label": "cancel",
+    "from": "new",
+    "to": "can"
+   },
+   {
+    "id": "4",
+    "from": "paid",
+    "to": "c"
+   },
+   {
+    "id": "5",
+    "label": "[in stock]",
+    "from": "c",
+    "to": "ship"
+   },
+   {
+    "id": "6",
+    "label": "[none]",
+    "from": "c",
+    "to": "can"
+   },
+   {
+    "id": "7",
+    "label": "deliver",
+    "from": "ship",
+    "to": "del"
+   },
+   {
+    "id": "8",
+    "label": "return",
+    "from": "del",
+    "to": "ret"
+   },
+   {
+    "id": "9",
+    "label": "retry",
+    "from": "ship",
+    "to": "ship"
+   },
+   {
+    "id": "10",
+    "from": "del",
+    "to": "f"
+   },
+   {
+    "id": "11",
+    "from": "ret",
+    "to": "f"
+   },
+   {
+    "id": "12",
+    "from": "can",
+    "to": "f"
+   }
+  ]
+ }
+}

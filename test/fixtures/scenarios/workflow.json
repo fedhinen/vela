@@ -1,0 +1,127 @@
+{
+ "tool": "generate_workflow_diagram",
+ "args": {
+  "title": "Order approval",
+  "nodes": [
+   {
+    "id": "s",
+    "label": "Order received",
+    "kind": "start"
+   },
+   {
+    "id": "v",
+    "label": "Validate order"
+   },
+   {
+    "id": "d1",
+    "label": "Stock?",
+    "kind": "decision"
+   },
+   {
+    "id": "r",
+    "label": "Reserve stock"
+   },
+   {
+    "id": "bo",
+    "label": "Back-order",
+    "kind": "subprocess"
+   },
+   {
+    "id": "d2",
+    "label": "Amount > 1000?",
+    "kind": "decision"
+   },
+   {
+    "id": "ap",
+    "label": "Manager approval",
+    "kind": "wait"
+   },
+   {
+    "id": "p",
+    "label": "Charge card"
+   },
+   {
+    "id": "sh",
+    "label": "Ship"
+   },
+   {
+    "id": "e",
+    "label": "Done",
+    "kind": "end"
+   },
+   {
+    "id": "x",
+    "label": "Rejected",
+    "kind": "end"
+   }
+  ],
+  "edges": [
+   {
+    "id": "1",
+    "from": "s",
+    "to": "v"
+   },
+   {
+    "id": "2",
+    "from": "v",
+    "to": "d1"
+   },
+   {
+    "id": "3",
+    "label": "[yes]",
+    "from": "d1",
+    "to": "r"
+   },
+   {
+    "id": "4",
+    "label": "[no]",
+    "from": "d1",
+    "to": "bo"
+   },
+   {
+    "id": "5",
+    "from": "bo",
+    "to": "r"
+   },
+   {
+    "id": "6",
+    "from": "r",
+    "to": "d2"
+   },
+   {
+    "id": "7",
+    "label": "[yes]",
+    "from": "d2",
+    "to": "ap"
+   },
+   {
+    "id": "8",
+    "label": "[no]",
+    "from": "d2",
+    "to": "p"
+   },
+   {
+    "id": "9",
+    "label": "[approved]",
+    "from": "ap",
+    "to": "p"
+   },
+   {
+    "id": "10",
+    "label": "[rejected]",
+    "from": "ap",
+    "to": "x"
+   },
+   {
+    "id": "11",
+    "from": "p",
+    "to": "sh"
+   },
+   {
+    "id": "12",
+    "from": "sh",
+    "to": "e"
+   }
+  ]
+ }
+}

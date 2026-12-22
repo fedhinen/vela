@@ -1,0 +1,168 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Event-driven fulfilment",
+  "services": [
+   {
+    "id": "api",
+    "service": "Amazon API Gateway",
+    "category": "networking"
+   },
+   {
+    "id": "ing",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "label": "ingest"
+   },
+   {
+    "id": "bus",
+    "service": "Amazon EventBridge",
+    "category": "integration"
+   },
+   {
+    "id": "pay",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "label": "payments"
+   },
+   {
+    "id": "inv",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "label": "inventory"
+   },
+   {
+    "id": "ship",
+    "service": "AWS Step Functions",
+    "category": "integration",
+    "label": "shipping"
+   },
+   {
+    "id": "notif",
+    "service": "Amazon SNS",
+    "category": "integration"
+   },
+   {
+    "id": "mail",
+    "service": "Amazon Simple Email Service",
+    "category": "integration"
+   },
+   {
+    "id": "sms",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "label": "sms"
+   },
+   {
+    "id": "audit",
+    "service": "Amazon Kinesis Data Firehose",
+    "category": "analytics",
+    "shape": "firehose"
+   },
+   {
+    "id": "lake",
+    "service": "Amazon S3",
+    "category": "storage",
+    "label": "audit lake"
+   },
+   {
+    "id": "tbl",
+    "service": "Amazon DynamoDB",
+    "category": "database",
+    "label": "orders"
+   },
+   {
+    "id": "dlq",
+    "service": "Amazon SQS",
+    "category": "integration",
+    "label": "DLQ"
+   }
+  ],
+  "connections": [
+   {
+    "id": "a",
+    "source": "api",
+    "target": "ing"
+   },
+   {
+    "id": "b",
+    "source": "ing",
+    "target": "tbl",
+    "type": "data"
+   },
+   {
+    "id": "c",
+    "source": "ing",
+    "target": "bus",
+    "type": "event"
+   },
+   {
+    "id": "d",
+    "source": "bus",
+    "target": "pay",
+    "type": "event"
+   },
+   {
+    "id": "e",
+    "source": "bus",
+    "target": "inv",
+    "type": "event"
+   },
+   {
+    "id": "f",
+    "source": "bus",
+    "target": "ship",
+    "type": "event"
+   },
+   {
+    "id": "g",
+    "source": "bus",
+    "target": "audit",
+    "type": "event"
+   },
+   {
+    "id": "h",
+    "source": "audit",
+    "target": "lake",
+    "type": "data"
+   },
+   {
+    "id": "i",
+    "source": "pay",
+    "target": "notif",
+    "type": "event"
+   },
+   {
+    "id": "j",
+    "source": "ship",
+    "target": "notif",
+    "type": "event"
+   },
+   {
+    "id": "k",
+    "source": "notif",
+    "target": "mail",
+    "type": "event"
+   },
+   {
+    "id": "l",
+    "source": "notif",
+    "target": "sms",
+    "type": "event"
+   },
+   {
+    "id": "m",
+    "source": "inv",
+    "target": "tbl",
+    "type": "data"
+   },
+   {
+    "id": "n",
+    "source": "bus",
+    "target": "dlq",
+    "type": "event",
+    "label": "failed"
+   }
+  ]
+ }
+}

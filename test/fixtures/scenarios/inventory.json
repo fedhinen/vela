@@ -1,0 +1,9 @@
+{
+ "tool": "import_inventory",
+ "args": {
+  "title": "Inventory",
+  "paths": [
+   "test/fixtures/inventory"
+  ]
+ }
+}
