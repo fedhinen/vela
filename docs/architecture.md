@@ -12,10 +12,10 @@ server/
                                LocalFileReader, LayoutStore, ComponentSource, BundleCache, Hasher
     index.ts                   createDomain(ports) → icons, html, flow, sequence, validator, layouts, spec
     schemas/                   Zod contracts of every document (architecture spec, sequence, flow, layout, app) + inferred types
-    architecture/              compound layout (ELK), draw.io XML, validation + auto-repair, delta, contrast
+    architecture/              compound layout (ELK), draw.io XML, validation + auto-repair, contrast
     render/                    HTML renderers (architecture page, flow, sequence), icon resolver, spec → HTML
     layouts/                   component catalog, presets, layout resolution, theme CSS, warnings
-    catalog/                   service configs / registry / CloudFormation types, draw.io shape names
+    catalog/                   draw.io shape names
     shared/                    base64, JSON embedding, path helpers, the self-contained (no remote load) check
   application/                 use cases — orchestrate the domain through ports; no Node APIs
     ports/index.ts             driven ports (below)
@@ -23,38 +23,32 @@ server/
     use-cases/
       deps.ts, drafts.ts       AppDeps (domain + ports + sessions + DIAGRAM_SCHEMA_URL); the staged-builder drafts
       files.ts                 WrittenFiles (write through the Workspace, report WrittenFile[]), readJsonFile
-      render-spec.ts           spec → HTML + <name>.spec.json + elements JSON; render_from_spec / `render`; bundles on demand
-      architecture.ts          generate_html_diagram, diagram_delta, the .drawio paths, validate_diagram
+      render-spec.ts           spec → HTML + <name>.spec.json + elements JSON; the `render` CLI; bundles on demand
+      architecture.ts          generate_html_diagram, the .drawio paths, validate_diagram
       builders.ts              diagram_* / sequence_* / <flow>_* drafts on a SessionStore
       players.ts               the self-contained sequence and flow players
-      layouts.ts               components, layouts (create/update/delete/validate/show), preview, build_bundle
-      export.ts                .drawio → PNG/SVG/PDF; HTML → PNG / GIF / animated SVG
-      icons.ts                 resolve_icon, the icon-set check, setup_icons
-      handoff.ts               export_diagram_json, export_iac_json
-      catalog.ts               list_service_configs, list_shapes
+      export.ts                .drawio → PNG/SVG/PDF
+      catalog.ts               list_shapes
       contracts.ts             the document contracts (JSON Schema 2020-12) from the Zod schemas and the core's typed specs
   adapters/
     inbound/mcp/
       tool.ts                  ToolDef (name, description, Zod shape, handler → { text, isError?, written? })
-      tools/*.ts               the 57 tools, by area (architecture, layouts, export, catalog, builders, sequence, flow)
+      tools/*.ts               the 41 tools, by area (architecture, export, catalog, builders, sequence, flow)
       registry.ts              every tool in registration order + its Contracts
       contracts.ts             tool inputs (as tools/list announces them), openapi.yaml, get_schema
-      server.ts                createMcpServer: registerTool / registerResource (schema://<name>); optional embedder
+      server.ts                createMcpServer: registerTool / registerResource (schema://<name>)
       stdio.ts                 the stdio transport
-      http.ts                  stateless streamable HTTP (POST /mcp, GET /ping, 10 MB bodies, loopback default),
-                               embedWrittenFiles
-    inbound/cli/cli.ts         render / validate / layout … / components / component
+    inbound/cli/cli.ts         render / validate
     outbound/                  Node implementations of the ports
       (domain)                 PackageTemplateSource, FsIconSource, StderrDiagnostics, NodeLocalFileReader,
                                FsLayoutStore, FsComponentSource, FsBundleCache, NodeHasher → nodeDomainPorts({ env })
-      (application)            LocalWorkspace, SandboxedWorkspace, ConfinedFileReader, NodePackageInfo, StderrLogger,
-                               MemorySessionStore, ChromiumRasterizer, DrawioCliExporter, FetchIconsInstaller,
+      (application)            LocalWorkspace, NodePackageInfo, StderrLogger, MemorySessionStore, DrawioCliExporter,
                                ViteBundleBuilder
   main/                        composition roots — the only place that reads process.env / process.argv
-    compose.ts                 adapters → createDomain → createApplication → tool registry (local or sandboxed)
-    mcp-server.ts              CLI when argv[2] is a command; else stdio MCP; HTTP with --http / MCP_TRANSPORT=http
+    compose.ts                 adapters → createDomain → createApplication → tool registry
+    mcp-server.ts              CLI when argv[2] is a command; else stdio MCP
     render.ts                  the library facade behind exports["./render"]
-  assets/                      templates and data bundled into the build (JSON, HTML, generated inline scripts)
+  assets/                      templates bundled into the build (HTML, generated inline scripts)
 ```
 
 ## Dependency rule and import convention
@@ -86,40 +80,17 @@ Dependencies point inwards only. `test/architecture.test.ts` enforces it.
 
 | Port | What it does | Adapter |
 |---|---|---|
-| `Workspace` | every file read or written on the caller's behalf | `LocalWorkspace`, `SandboxedWorkspace` |
+| `Workspace` | every file read or written on the caller's behalf | `LocalWorkspace` |
 | `PackageInfo` | name, version, install root | `NodePackageInfo` |
 | `Logger` | diagnostics (stderr; never stdout) | `StderrLogger` |
 | `SessionStore<T>` | drafts of the staged builders (`d1`, `s1`, `f1`, …) | `MemorySessionStore` |
-| `Rasterizer` | HTML → PNG / GIF / animated SVG | `ChromiumRasterizer` (Playwright + ffmpeg, resolved at call time) |
 | `DrawioExporter` | .drawio → PNG / SVG / PDF | `DrawioCliExporter` (draw.io desktop; `xvfb-run` on headless Linux) |
-| `IconInstaller` | the AWS Architecture Icons install | `FetchIconsInstaller` (`scripts/fetch-icons.sh`) |
 | `BundleBuilder` | the page with a layout's custom components | `ViteBundleBuilder` (a clone with dev dependencies) |
 
 ## Composition
 
-`server/main/compose.ts` wires one composition per process:
-
-* **stdio and CLI** — `LocalWorkspace` (any path; relative to the working directory) and the domain's
-  `NodeLocalFileReader`. The stdio server prints the icon-missing hint on stderr.
-* **streamable HTTP** (Amazon Bedrock AgentCore Runtime, [agentcore.md](agentcore.md)) — a
-  `SandboxedWorkspace` rooted at **`MCP_OUTPUT_DIR`** (default: the working directory; `/tmp/diagrams` in
-  the image), and a `ConfinedFileReader` for the domain. One fresh `McpServer` + transport per request
-  (stateless); drafts live in the process.
-
-### The HTTP sandbox
-
-* Relative paths resolve under the root. Absolute paths are accepted only inside it.
-* `..` that climbs out of the root, and symlinks whose target leaves it, are rejected: the check resolves
-  the real path of the nearest existing ancestor, and a dangling symlink is rejected outright.
-* It applies to reads as well as writes: diagram inputs (`export_diagram_json`, `render_from_spec`,
-  `render_diagram_media`), spec-relative and layout assets (theme CSS, branding images — the domain's
-  `LocalFileReader`), icon packages handed to `setup_icons`.
-* The operator's own folders — saved layouts (`DIAGRAM_LAYOUTS_DIR`), custom components
-  (`DIAGRAM_COMPONENTS_DIR`) and built bundles (`DIAGRAM_BUNDLE_CACHE`) — stay readable to the domain.
-* A rejected path is a `WorkspaceAccessError` → a clean tool error (`path … is outside the allowed output
-  directory …`); nothing is written.
-* Each result embeds **only the files the use case reported in `written`** (≤ 8 MiB each; text types as
-  text, PNG/GIF/PDF as base64 blobs).
+`server/main/compose.ts` wires one composition per process, used by the stdio server and the CLI:
+`LocalWorkspace` (any path; relative to the working directory) and the domain's `NodeLocalFileReader`.
 
 ## The core package (`packages/diagram-core`)
 
@@ -161,5 +132,4 @@ HTML, DOM and screenshots (light/dark, per walkthrough beat) between two builds.
 * `exports["./render"]` (and `"."`): `generateHtml`, `diagramParts`, `resolveTabs`, `toDataUri`,
   `iconForService`, `iconForShape`, `iconResolutionReport`, `inlineIconRefs`, `SERVICE_ICONS`,
   `SHAPE_ICONS`, plus `generateSequenceHtml` / `generateFlowHtml` (`dist/server/render.js`).
-* `exports["./service-registry.json"]` → `server/assets/service-registry.json`.
-* The 57 MCP tools, their input schemas, their result text and the published contracts in `schema/`.
+* The 41 MCP tools, their input schemas, their result text and the published contracts in `schema/`.

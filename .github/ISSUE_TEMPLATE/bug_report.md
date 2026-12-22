@@ -17,7 +17,7 @@ What you expected to happen.
 **Environment**
 - Node version:
 - MCP client (Claude Code / Kiro / Cursor / other):
-- Icons installed via `fetch-icons.sh`? (yes/no)
+- Icons installed in `~/.aws-architecture-icons`? (yes/no)
 
 **Additional context**
 Screenshots of the diagram, console output, etc.

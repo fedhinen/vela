@@ -13,26 +13,8 @@ agent that turns a described architecture into a diagram.
 - **`generate_diagram`** — only when you need manual x/y control.
 - **`export_diagram`** — rasterize an existing `.drawio` to PNG/SVG/PDF (needs
   the draw.io CLI installed).
-- **`render_diagram_media`** — turn an interactive diagram HTML (from
-  `generate_html_diagram`/`diagram_render`) into a PNG figure, an animated GIF,
-  and/or an animated SVG, for embedding where JS can't run (blog/WordPress, PDF,
-  email, slide). Two GIF modes: `flow` (dots looping along the edges) and
-  `walkthrough` (one animated segment per `steps` beat, concatenated into a
-  looping tour). The **SVG** is vector + still animated (flow-dot SMIL kept) —
-  sharp/tiny, but the AWS Blog/WordPress **blocks SVG upload**, so use SVG for
-  your OWN site and **GIF for WordPress**. Needs Playwright
-  (`npx playwright install chromium`) and, for GIF, a full ffmpeg.
-  **For a seamless flow loop, pass the SAME seconds value as `flowPeriod` to
-  `generate_html_diagram` and as `period` to `render_diagram_media`.**
-- **`resolve_icon`** — check/lookup the icon filename for a service name.
-- **`list_service_configs`** — a service's IaC config fields.
-- **`export_iac_json`** — hand the diagram's architecture off to the official
-  AWS IaC MCP (resources + dependencies + per-node `config.iac`).
-- **`export_diagram_json`** — extract the diagram's elements as neutral JSON
-  (`title`, `services[]`, `connections[]`, `groups[]`, per-node `config`). Every
-  generated diagram also writes this as a sidecar `.json` next to the HTML.
 - **Pricing / cost:** this server does NOT price. Hand the diagram off — the
-  sidecar `.json` (or `export_diagram_json`) — to a cost app such as
+  sidecar `.json` written next to every generated HTML — to a cost app such as
   `aws-cost-app-mcp` (a separate MCP), which resolves calculator keys and prices
   via calculator.aws (no AWS credentials).
   If an estimate already exists, link it: top-level `costUrl` (+ `costLabel`)
@@ -46,39 +28,23 @@ agent that turns a described architecture into a diagram.
 ## Layouts, spec files and schemas
 
 - **Layout:** to change what the page shows or how it looks, pass `layout` — a
-  preset (`default`, `cost`), a saved name (`list_layouts`), or inline
-  `{ extends, patch, slots, theme, branding }`. Discover components with
-  `list_components` / `describe_component`; check with `validate_layout`; try
-  with `preview_layout`. Save reusable ones with `create_layout`. Omit `layout`
+  preset (`default`, `cost`), a saved name, or inline
+  `{ extends, patch, slots, theme, branding }`. Omit `layout`
   for the standard page. Read the "Layout notes" in the render result: they
   name spec fields the layout does not show.
 - **Re-render:** every render writes `<name>.spec.json`; to change a diagram
-  later, edit that file and call `render_from_spec` instead of rebuilding the
-  whole input. Pass `writeSpec: false` when the extra file is unwanted.
+  later, edit that file and re-render it with the `render` CLI instead of
+  rebuilding the whole input. Pass `writeSpec: false` when the extra file is unwanted.
 - **Schemas:** `get_schema({ name })` (or the `schema://<name>` resources)
   returns this server's own contract for any input — use it instead of
   guessing a field.
-
-## Making a diagram into media (GIF / PNG / SVG)
-
-1. `generate_html_diagram(..., flowPeriod: 4)` for a flow GIF, or add `steps`
-   (with `stepZoom: true`) for a walkthrough GIF.
-2. `render_diagram_media({ htmlPath, gifPath, mode: 'flow'|'walkthrough',
-   period: 4 })`. Add `pngPath` and/or `svgPath` for more formats in one call.
-3. `flow` → one seamless loop of the animated data flow. `walkthrough` → a tour
-   that holds `beatDuration` on each beat (with its zoom/highlight/card) and
-   loops back to the first.
-4. Pick the format by destination:
-   - **AWS Blog / WordPress** → **GIF** (animated) or **PNG** (static). SVG
-     upload is blocked there.
-   - **Your own site / embed** → **SVG** — vector, tiny, and still animated.
 
 ## Authoring a good `generate_html_diagram` call
 
 1. **Name services canonically.** Use the official AWS name (e.g. `"Amazon
    Simple Storage Service"` or `"Amazon S3"`). The icon is auto-resolved from
-   the name — do NOT guess an `icon` filename. If unsure a name resolves, call
-   `resolve_icon`.
+   the name — do NOT guess an `icon` filename. `validate_diagram` reports names
+   that do not resolve.
 2. **Set `category`** (compute/storage/database/networking/security/integration/
    analytics/ai/management/general) — it drives the node color.
 3. **Add `role`** to every service — one line on what it does. This is what makes
@@ -169,12 +135,9 @@ the spec's messages, so fix it and render again.
 
 ## Gotchas
 
-- Icons are not bundled. If a render result warns that the icon set is missing
-  (or a diagram comes out as letters), call **`setup_icons`** — it finds the
-  icon package zip (`Icon-package_<date>.zip`) in `~/Downloads` on its own and installs into the shared
-  `~/.aws-architecture-icons`, so it is needed once per machine, not once per
-  install. If it finds no zip it returns the download link: relay that to the
-  user, then call it again.
+- Icons are not bundled. If a diagram comes out as letters, the icon set is
+  missing: point the user to the icon setup in the README (copy the AWS icon
+  package into the shared `~/.aws-architecture-icons/icons`, once per machine).
 - Layouts: `LR` (default) or `TB` for the architecture canvas; flow diagrams
   default to `TB`.
 - Keep process/step detail in `connections[].label` and walkthrough beats, not as extra

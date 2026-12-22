@@ -5,8 +5,8 @@ services and connections into a **self-contained, interactive architecture
 diagram** — a single HTML file you can open in any browser or attach to an
 email. No server, no internet, no build step for the consumer.
 
-It also generates `.drawio` files and exports the diagram's elements as neutral
-JSON — a machine-readable handoff (sidecar `.json` + `export_diagram_json`) that
+It also generates `.drawio` files and writes the diagram's elements as neutral
+JSON — a machine-readable handoff (the sidecar `.json`) that
 downstream apps consume: the official [AWS IaC MCP](https://github.com/awslabs/mcp)
 for infrastructure, or a cost app such as `aws-cost-app-mcp` (a separate MCP) to
 price it. This server draws the diagram; it does not price or deploy.
@@ -64,7 +64,7 @@ decisions, converging branches, loop-backs and a narrated walkthrough:
 - **Multi-tab documents** — pass `sequence` (or an explicit `tabs[]`) and the same
   single HTML file becomes a small document with a tab rail: the architecture canvas,
   the **animated UML sequence player** (the same renderer as the standalone
-  `render_diagram_media` sequence output — play/step/keyboard, activation bars,
+  `generate_sequence_diagram` output — play/step/keyboard, activation bars,
   `alt`/`opt`/`loop`/`par` fragments, participant groups, notes, tone/badge
   narration cards with source `proof` links, PNG/SVG export), and free-form
   `doc` tabs (sections, bullets, code), and `typed` tabs — any of 15 typed
@@ -82,7 +82,7 @@ decisions, converging branches, loop-backs and a narrated walkthrough:
   says what it is, its version and its owner. In a tabbed document it frames every tab.
 - **Validation before render** — `validate_diagram` reports unresolved icons,
   dangling connection endpoints and orphaned `parentId`/step references;
-  `generate_html_diagram`, `diagram_render` and `diagram_delta` run the same check
+  `generate_html_diagram` and `diagram_render` run the same check
   and list what they found.
 - **Accessible** — the architecture canvas and the sequence player render as a
   figure with a generated text summary for screen readers (`describe={false}`
@@ -99,12 +99,9 @@ decisions, converging branches, loop-backs and a narrated walkthrough:
   `.drawio` file (native AWS4 shapes) using the same ELK compound engine as the
   HTML, so it supports arbitrary group nesting and typed connections too;
   `export_diagram` converts it to PNG/SVG/PDF (needs the `drawio` CLI).
-- **IaC handoff** — exports a structured spec + instruction so an agent can
-  generate production IaC via the official AWS IaC MCP (no re-implementation).
 - **Elements JSON handoff** — every generated diagram writes a sidecar `.json`
-  next to the HTML, and `export_diagram_json` extracts the same neutral payload
-  (`title`, `services[]`, `connections[]`, `groups[]`, per-node `config`) from an
-  existing file. This is the contract a downstream cost app (e.g. `aws-cost-app-mcp`)
+  next to the HTML with a neutral payload
+  (`title`, `services[]`, `connections[]`, `groups[]`, per-node `config`). This is the contract a downstream cost app (e.g. `aws-cost-app-mcp`)
   or inventory/docs tool consumes. This server makes no pricing calls itself.
 - **Cost estimate links** — `costUrl` (+ `costLabel`) adds a toolbar button that
   opens an existing estimate (e.g. an AWS Pricing Calculator share link) in a new
@@ -139,24 +136,19 @@ git clone <this-repo>
 cd sample-architecture-diagram-mcp-server
 npm install
 
-# Icons, once per MACHINE. Fetch the current package straight from AWS:
-./scripts/fetch-icons.sh --latest
-# ...or download Icon-package_<date>.zip from
-# https://aws.amazon.com/architecture/icons/ (leave it in ~/Downloads), then:
-./scripts/fetch-icons.sh
+# Icons, once per MACHINE (only the interactive HTML uses them): download
+# Icon-package_<date>.zip from https://aws.amazon.com/architecture/icons/, then
+# copy its 48px PNGs (plus the 32px group icons) flat into the shared cache:
+mkdir -p ~/.aws-architecture-icons/icons /tmp/aws-icons
+unzip -qo ~/Downloads/Icon-package_*.zip -d /tmp/aws-icons
+find /tmp/aws-icons -type f \( -name 'Arch_*_48.png' -o -name 'Res_*_48.png' \
+  -o -name 'Arch-Category_*_48.png' -o -name 'Res_User*_48_Light.png' \
+  -o \( -path '*Architecture-Group-Icons*' -name '*_32.png' \) \) \
+  -exec cp {} ~/.aws-architecture-icons/icons/ \;
 ```
 
-With no argument the script picks up the newest `Icon-package*.zip` (or an
-older `Asset-Package*.zip`) in `~/Downloads` (or `~/Desktop`, or the current
-directory); `--latest` downloads it from aws.amazon.com instead. Re-running with
-a newer package overwrites the official icons, so the cache never goes stale. It installs ~810
-official icons (services + group containers) into **`~/.aws-architecture-icons`**
-— a shared cache that every copy of this server reads, so a plugin install, an
-`npx` run and a clone all see the same icons and reinstalling never means
-downloading the zip again. Pass `--dest assets` to fill this checkout instead.
-
-Or let the agent do it: **ask it to run the `setup_icons` tool** — same script,
-no shell, and it reports the download link back if it can't find a zip.
+**`~/.aws-architecture-icons`** is a shared cache that every copy of this server
+reads, so a plugin install, an `npx` run and a clone all see the same icons.
 
 Lookup order is: `AWS_DIAGRAM_ICON_ROOT` → this package's `assets/` (if
 populated) → `~/.aws-architecture-icons`. An icon root holds `icons/` plus,
@@ -182,18 +174,16 @@ Clone this repo, run `npm install`, then point your MCP client at
 ```
 
 > Icons are not bundled (AWS Terms of Use). On first run without them, diagrams
-> render category-colored initials; add them with `./scripts/fetch-icons.sh`
-> (or the `setup_icons` tool) after downloading the Asset Package from
-> https://aws.amazon.com/architecture/icons/. They install to the shared
-> `~/.aws-architecture-icons`, so this is a one-time, per-machine step.
+> render category-colored initials; copy them into the shared
+> `~/.aws-architecture-icons/icons` as shown in [Setup](#setup) — a one-time,
+> per-machine step.
 
 ### As a Claude Code plugin
 
 This repo is also a Claude Code plugin: it ships `.claude-plugin/plugin.json`,
 the `.mcp.json` above (resolved via `${CLAUDE_PLUGIN_ROOT}`, so no absolute path
 to edit), and `skills/aws-architecture-diagram/` — a skill that teaches the
-agent when to reach for an architecture view versus a sequence, a walkthrough or
-a delta, and the authoring rules that make the output look right.
+agent when to reach for an architecture view versus a sequence or a walkthrough, and the authoring rules that make the output look right.
 
 The repo doubles as its own single-plugin marketplace
 (`.claude-plugin/marketplace.json`), so it installs in two commands:
@@ -206,8 +196,7 @@ The repo doubles as its own single-plugin marketplace
 Installing a plugin clones the repo; it does not install dependencies. Run
 `npm install` in the installed plugin directory before the server will start.
 Icons need no extra step per install — the plugin reads the shared
-`~/.aws-architecture-icons` cache, and if it is empty just ask the agent to run
-`setup_icons`. Other MCP clients can read
+`~/.aws-architecture-icons` cache (see [Setup](#setup)). Other MCP clients can read
 `skills/aws-architecture-diagram/SKILL.md` as plain guidance.
 
 ## Tools
@@ -224,7 +213,6 @@ Icons need no extra step per install — the plugin reads the shared
 | `diagram_add_doc_tab` | Add a prose tab (sections / bullets / code) to a draft |
 | `diagram_render` | Render an incremental draft to a self-contained HTML file |
 | `validate_diagram` | Lint a diagram payload before rendering: unresolved icons, dangling connection endpoints, orphaned `parentId`/step references |
-| `diagram_delta` | Diff two diagram JSONs into a Before/Delta/After payload |
 | `generate_sequence_diagram` | Standalone animated UML sequence player (no architecture canvas) |
 | `sequence_create` | Start an incremental sequence draft; returns a `draftId` |
 | `sequence_add_participants` | Append lifelines to a sequence draft |
@@ -239,24 +227,13 @@ Icons need no extra step per install — the plugin reads the shared
 | `workflow_create` · `dataflow_create` · `lifecycle_create` | Start an incremental flow draft; returns a `flowId` |
 | `<type>_add_nodes` · `<type>_add_edges` · `<type>_add_steps` | Append nodes, edges and walkthrough beats to a flow draft (`<type>` = `workflow`, `dataflow` or `lifecycle`) |
 | `<type>_render` | Render a flow draft to a self-contained HTML file |
-| `render_diagram_media` | Screenshot/record a generated HTML diagram to PNG, animated GIF or animated SVG |
 | `auto_generate_diagram` | Fully auto-laid-out `.drawio` file |
 | `generate_diagram` | `.drawio` with manual x/y positioning |
 | `export_diagram` | Convert `.drawio` → PNG/SVG/PDF (needs `drawio` CLI) |
-| `resolve_icon` | Resolve a service name to its icon filename (or list all) |
-| `setup_icons` | Install the AWS Architecture Icons into the shared per-machine cache (auto-detects the Asset Package zip in `~/Downloads`) |
 | `list_shapes` | AWS4 drawio shape names (for the `.drawio` path) |
-| `list_service_configs` | IaC config fields per service |
-| `export_iac_json` | Extract an AWS IaC MCP handoff payload (resources + dependencies) from a diagram |
-| `export_diagram_json` | Extract the diagram's elements as neutral JSON (title, services, connections, groups) for downstream apps |
-
-| `render_from_spec` | Re-render a diagram from a spec file (the `<name>.spec.json` written next to every HTML) |
-| `list_components` · `describe_component` | The component catalog a layout can mount, with each component's props schema |
-| `list_layouts` · `create_layout` · `update_layout` · `validate_layout` · `preview_layout` | Presets and saved layouts: create, patch, check, and preview with a generic diagram |
-| `build_bundle` | Build the page for a layout with custom components (clone only) |
 | `get_schema` | Any published contract of the running server (also served as `schema://…` resources) |
 
-That is 57 tools in all: the flow rows above stand for 18 (three types × six tools).
+That is 41 tools in all: the flow rows above stand for 18 (three types × six tools).
 
 For a diagram built up in stages (e.g. as an agent reasons through an
 architecture), use the **incremental builder**: `diagram_create` →
@@ -469,16 +446,16 @@ tokens, a CSS file and branding. Pass it as `layout` in any spec:
   rendered exactly as before layouts existed.
 - **Patch ops:** `add`, `remove`, `move` (`before` / `after` / `index`),
   `replace` (`with`), `props`. `slots` replaces a whole slot list.
-- **Catalog:** `list_components` / `describe_component` (CLI: `components`,
-  `component <id>`). Every slot entry and its props are validated; a spec field
+- **Catalog:** every slot entry and its props are validated; a spec field
   that no component of the layout renders (e.g. `costUrl` without `dock.cost`)
   is reported as a layout note.
 - **Theme and branding** are applied at render time, with no build: tokens are
   the canvas CSS custom properties (`bg`, `surface`, `node-bg`, `txt`,
   `txt-muted`, `border`, `card-bg`, `dock-bg`, …). Logo, favicon and CSS are
   local files, inlined; URLs are rejected, so the HTML stays self-contained.
-- **Saved layouts:** `create_layout` / `update_layout` write
-  `~/.aws-architecture-diagram/layouts/<name>.json` (or `DIAGRAM_LAYOUTS_DIR`).
+- **Saved layouts:** a layout saved as
+  `~/.aws-architecture-diagram/layouts/<name>.json` (or under `DIAGRAM_LAYOUTS_DIR`)
+  can be referenced by name.
   Presets are read-only: extend them instead.
 - **Custom components:** put `<file>.jsx` plus `<file>.component.json`
   (`{ "id": "my.badge", "slot": "dock", "file": "badge.jsx", "props": <JSON Schema> }`)
@@ -486,26 +463,22 @@ tokens, a CSS file and branding. Pass it as `layout` in any spec:
   use the id in a layout. A dock component receives its props plus `ctx`
   (title, lang, dark, …); a step-card part receives `step`, `lang`, `color`; a
   node-modal section receives `node`, `color`. They need a page that bundles
-  them: `build_bundle` (CLI `layout build <name>`) runs Vite on this repo's
-  `standalone/` sources and caches the page by a hash of the components, the
-  base page and the package version; rendering builds it on demand when it is
-  missing. This needs a clone with `npm install`; the npm package does not ship
+  them: rendering runs Vite on this repo's `standalone/` sources when that page
+  is missing, and caches it by a hash of the components, the base page and the
+  package version. This needs a clone with `npm install`; the npm package does not ship
   the build toolchain.
 
 ## Spec files and the CLI
 
 Every architecture render also writes `<name>.spec.json` (opt out with
 `writeSpec: false`): the validated input, with `"$schema"` pointing at
-`schema/spec.schema.json`. Re-render it with `render_from_spec` or the CLI —
+`schema/spec.schema.json`. Re-render it with the CLI —
 the same binary, with a command as its first argument (with no arguments it is
 still the stdio MCP server; nothing listens on a port):
 
 ```bash
 npx sample-architecture-diagram-mcp-server render diagram.spec.json --layout cost --out diagram.html
-npx sample-architecture-diagram-mcp-server layout list
-npx sample-architecture-diagram-mcp-server layout validate my-layout.json
-npx sample-architecture-diagram-mcp-server layout preview cost --out /tmp/preview.html
-npx sample-architecture-diagram-mcp-server components --slot dock
+npx sample-architecture-diagram-mcp-server validate diagram.spec.json
 ```
 
 ## Contracts
@@ -539,19 +512,7 @@ schema can never disagree with the running version:
 - **OpenAPI:** `schema/openapi.yaml` has every contract in
   `components/schemas` and one operation per tool (`operationId` = tool name,
   request body = the tool input). There is no HTTP server: `x-transport` says
-  the operation is carried by MCP, and `x-cli` gives the CLI command when one
-  exists.
-
-## Running on Amazon Bedrock AgentCore Runtime
-
-`node mcp-server.js --http` serves the tools as a stateless streamable-HTTP MCP
-server on `127.0.0.1:8000` (`POST /mcp`); the `Dockerfile` builds the ARM64
-image AgentCore Runtime expects (`0.0.0.0:8000` inside the container, nothing
-published). The runtime authenticates every caller (IAM SigV4 or a JWT
-authorizer). Every path a call names is confined to `MCP_OUTPUT_DIR` (absolute
-paths outside it, `..` and escaping symlinks are rejected), and each result
-embeds exactly the files that call wrote (the self-contained HTML, its spec and
-elements JSON). Icons are not in the image. See [docs/agentcore.md](docs/agentcore.md).
+  the operation is carried by MCP.
 
 ## Development
 
@@ -622,8 +583,7 @@ consistent.
 ```
 
 Remaining limit: services
-without a mapped icon render as a category-colored initial (350+ services mapped;
-run `resolve_icon` to check coverage).
+without a mapped icon render as a category-colored initial (350+ services mapped).
 
 ## License
 

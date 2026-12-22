@@ -1,6 +1,6 @@
 ---
 name: aws-architecture-diagram
-description: Produce an interactive AWS architecture diagram, an animated UML sequence diagram, a guided walkthrough, or a before/after delta — as one self-contained HTML file (also .drawio, PNG/GIF/SVG). Use when the user asks for an architecture diagram, a solution topology, a visual of an AWS design, a request/auth/provisioning flow, or a diagram for an email, wiki, blog, slide, or PDF.
+description: Produce an interactive AWS architecture diagram, an animated UML sequence diagram, or a guided walkthrough — as one self-contained HTML file (also .drawio, and PNG/SVG/PDF from it). Use when the user asks for an architecture diagram, a solution topology, a visual of an AWS design, a request/auth/provisioning flow, or a diagram for an email, wiki, blog, slide, or PDF.
 ---
 
 # AWS architecture diagrams
@@ -17,7 +17,6 @@ not enough.
 |---|---|
 | What the system **is** — services, VPCs, accounts, data paths | Architecture diagram |
 | What the system **does, in order** — an auth handshake, a vend/provisioning flow, a saga, a pipeline run | Architecture **+ a sequence tab** (same file, tab rail) |
-| A **change** — what this migration/refactor adds, removes, keeps | Architecture with `delta` |
 | Just the interaction, no topology | Standalone `generate_sequence_diagram` |
 
 An ordering question answered with topology alone under-serves it: when the ask
@@ -43,7 +42,7 @@ that otherwise show up as silent blanks in the browser.
 
 1. **Canonical service names** — `"Amazon Simple Storage Service"` or
    `"Amazon S3"`, spelled as the AWS docs spell it. The icon resolves from the
-   name; never guess an `icon` filename. Unsure → `resolve_icon`.
+   name; never guess an `icon` filename. Unsure → `validate_diagram`.
 2. **`category`** per service (compute/storage/database/networking/security/
    integration/analytics/ai/management/general) — it drives the node colour.
 3. **`role`** on every service, one line on what it does there. This is what
@@ -104,21 +103,7 @@ never inline begin/else/end events. Narrate the beats that matter (`title`,
 Keep the two views consistent: every participant should exist as a node or
 group in the architecture, worded the same way.
 
-## Delta (before / after)
-
-Mark `delta` on the services/connections/groups that change (added / removed /
-unchanged) and pass `delta: true`; the viewer gets a Before / Delta / After
-toggle in one file. `diagram_delta` computes the marks from two diagram JSONs
-when you have both states. This is the right answer to "show me the migration",
-not two separate diagrams.
-
 ## Getting it out of the browser
-
-`render_diagram_media({ htmlPath, pngPath?, gifPath?, svgPath?, mode, period })`
-for places JS cannot run. Pick by destination: **AWS Blog / WordPress → GIF or
-PNG** (SVG upload is blocked there); **your own site → SVG** (vector, tiny,
-still animated). For a seamless flow loop pass the same seconds value as
-`flowPeriod` when generating and as `period` when rendering.
 
 `.drawio` when the user needs to edit it themselves: `auto_generate_diagram`
 (auto layout) or `generate_diagram` (manual x/y). The HTML also exports
@@ -126,18 +111,16 @@ still animated). For a seamless flow loop pass the same seconds value as
 
 ## Handoffs — this server does not price or deploy
 
-Every generated diagram writes a neutral `.json` sidecar (also
-`export_diagram_json`). Infrastructure: `export_iac_json` → the official
-`awslabs.aws-iac-mcp-server`. Cost: hand the sidecar to a pricing MCP. Do not
+Every generated diagram writes a neutral `.json` sidecar. Cost: hand the
+sidecar to a pricing MCP. Do not
 ask this server for IaC or prices.
 
 ## Gotchas
 
 - **Letters instead of icons** means the AWS Architecture Icons were never
-  installed — they are not bundled (Terms of Use). Call `setup_icons`: it picks
-  up the Asset Package zip from `~/Downloads` by itself and installs to the
-  shared `~/.aws-architecture-icons` (once per machine, survives reinstalls). No
-  zip there → it hands back the download link for you to relay to the user.
+  installed — they are not bundled (Terms of Use). Point the user to the icon
+  setup in the README: copy the AWS icon package into the shared
+  `~/.aws-architecture-icons/icons` (once per machine, survives reinstalls).
 - Layouts are `TB` (default), `LR`, `RADIAL`; radial is flat hub-and-spoke only
   and ignores groups.
 - Multi-language: pass `languages: ['en','pt',…]` and author any text field as a
