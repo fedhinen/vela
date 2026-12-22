@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Post-generation validation pass over the diagram IR (services + connections +
-// groups + steps). Zod (schemas.js) only checks the SHAPE of the tool input;
+// groups). Zod (schemas.js) only checks the SHAPE of the tool input;
 // this pass checks that the model is well-formed and renderable: dangling
 // connection endpoints, duplicate ids, orphan nodes, services with no AWS4 shape, broken
-// parent references, group cycles, and unreachable/dangling walkthrough steps.
+// parent references and group cycles.
 //
 // Every finding carries a STABLE rule code (see RULES) so downstream tooling can
 // match on it. Where a fix is unambiguous and non-destructive to intent, the
@@ -26,30 +26,27 @@ export interface ValidationReport {
   receipts: Receipt[];
 }
 /** The fields of the IR the pass reads (any extra field is carried through untouched). */
-export interface VService { id: string; service?: LangText; shape?: string; icon?: string; external?: boolean; parentId?: string; [field: string]: unknown }
+export interface VService { id: string; service?: LangText; shape?: string; external?: boolean; parentId?: string; [field: string]: unknown }
 export interface VConnection { id: string; source: string; target: string; [field: string]: unknown }
 export interface VGroup { id: string; parent?: string; [field: string]: unknown }
-export interface VStep { title?: LangText; eyebrow?: LangText; nodes?: string[]; edges?: string[]; groups?: string[]; zoom?: string[]; [field: string]: unknown }
 /** Tolerated holes in the IR arrays (the pass skips them). */
 type Maybe<T> = T | null | undefined;
-export interface ValidateInput<S, C, G, St> {
+export interface ValidateInput<S, C, G> {
   services?: readonly S[];
   connections?: readonly C[];
   groups?: readonly G[];
-  steps?: readonly St[];
 }
 /** The (possibly rewritten) IR — the very input arrays when nothing changed. */
-export interface RepairedIR<S, C, G, St> {
+export interface RepairedIR<S, C, G> {
   services: readonly S[];
   connections: readonly C[];
   groups: readonly G[];
-  steps: readonly St[];
 }
-export interface ValidateResult<S, C, G, St> { report: ValidationReport; repaired: RepairedIR<S, C, G, St> }
+export interface ValidateResult<S, C, G> { report: ValidationReport; repaired: RepairedIR<S, C, G> }
 
 
 // Stable rule codes. Keep these strings frozen — they are a public contract.
-export const RULES: Record<"DANGLING_ENDPOINT" | "DUP_SERVICE_ID" | "DUP_CONNECTION_ID" | "DUP_GROUP_ID" | "ORPHAN_NODE" | "MISSING_SHAPE" | "BAD_PARENT" | "GROUP_CYCLE" | "SELF_LOOP" | "STEP_BAD_REF" | "UNREACHABLE_STEP", { severity: Severity; repairable: boolean }> = {
+export const RULES: Record<"DANGLING_ENDPOINT" | "DUP_SERVICE_ID" | "DUP_CONNECTION_ID" | "DUP_GROUP_ID" | "ORPHAN_NODE" | "MISSING_SHAPE" | "BAD_PARENT" | "GROUP_CYCLE" | "SELF_LOOP", { severity: Severity; repairable: boolean }> = {
   DANGLING_ENDPOINT: { severity: "error", repairable: true },
   DUP_SERVICE_ID:    { severity: "error", repairable: false },
   DUP_CONNECTION_ID: { severity: "warning", repairable: true },
@@ -59,24 +56,21 @@ export const RULES: Record<"DANGLING_ENDPOINT" | "DUP_SERVICE_ID" | "DUP_CONNECT
   BAD_PARENT:        { severity: "warning", repairable: true },
   GROUP_CYCLE:       { severity: "error", repairable: true },
   SELF_LOOP:         { severity: "info", repairable: false },
-  STEP_BAD_REF:      { severity: "warning", repairable: true },
-  UNREACHABLE_STEP:  { severity: "warning", repairable: false },
 };
 
 const IMPLICIT_NODE_IDS = new Set<string>(["users"]);
 
 // Validate + (optionally) auto-repair a diagram IR.
-//   input  : { services, connections, groups?, steps? }
+//   input  : { services, connections, groups? }
 //   options: { repair?: boolean = true }
 // returns  : { report, repaired }
 //   report  : { ok, summary, findings:[{code,severity,message,ids}], receipts:[{code,action,detail}] }
 //   repaired: the (possibly rewritten) IR — identical arrays when nothing changed.
-export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConnection>, G extends Maybe<VGroup>, St extends Maybe<VStep>>(input: ValidateInput<S, C, G, St>, options: { repair?: boolean } = {}): ValidateResult<S, C, G, St> {
+export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConnection>, G extends Maybe<VGroup>>(input: ValidateInput<S, C, G>, options: { repair?: boolean } = {}): ValidateResult<S, C, G> {
   const repair = options.repair !== false;
   const services: readonly S[] = Array.isArray(input.services) ? input.services : [];
   const connections: readonly C[] = Array.isArray(input.connections) ? input.connections : [];
   const groups: readonly G[] = Array.isArray(input.groups) ? input.groups : [];
-  const steps: readonly St[] = Array.isArray(input.steps) ? input.steps : [];
 
   const findings: Finding[] = [];
   const receipts: Receipt[] = [];
@@ -189,40 +183,6 @@ export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConn
     add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}) resolves to NO AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
   }
 
-  // ── Walkthrough steps: bad refs + unreachable beats ───────────────────────
-  const validEdgeIds = new Set<string | undefined>(repairedConnections.map(c => c?.id).filter(Boolean));
-  let repairedSteps = steps;
-  let stepsMutated = false;
-  const outSteps = steps.map((st, i) => {
-    if (!st) return st;
-    let step: NonNullable<St> = st, changed = false;
-    const label = st.title || st.eyebrow || `#${i + 1}`;
-    const filterRefs = (key: "nodes" | "edges" | "groups" | "zoom", valid: ReadonlySet<string | undefined>, kind: string) => {
-      const arr = st[key];
-      if (!Array.isArray(arr)) return;
-      const bad = arr.filter(id => !valid.has(id));
-      if (!bad.length) return;
-      add("STEP_BAD_REF", `Step ${i + 1} ("${typeof label === "string" ? label : "step"}") references missing ${kind}: ${bad.map(x => `"${x}"`).join(", ")}.`, bad);
-      if (repair) {
-        step = { ...step, [key]: arr.filter(id => valid.has(id)) };
-        changed = true;
-        receipt("STEP_BAD_REF", "dropped-step-refs", `step ${i + 1}: removed missing ${kind} ${bad.map(x => `"${x}"`).join(", ")}`);
-      }
-    };
-    filterRefs("nodes", nodeIds, "node id(s)");
-    filterRefs("edges", validEdgeIds, "edge id(s)");
-    filterRefs("groups", validGroupIds, "group id(s)");
-    filterRefs("zoom", new Set<string | undefined>([...nodeIds, ...validGroupIds]), "zoom target(s)");
-    if (changed) stepsMutated = true;
-    // Unreachable: after cleanup, the beat highlights/frames nothing at all.
-    const src = repair ? step : st;
-    const nothing = !(src.nodes?.length) && !(src.edges?.length) && !(src.groups?.length) && !(Array.isArray(src.zoom) ? src.zoom.length : false);
-    if (nothing && (Array.isArray(st.nodes) || Array.isArray(st.edges) || Array.isArray(st.groups) || Array.isArray(st.zoom))) {
-      add("UNREACHABLE_STEP", `Step ${i + 1} ("${typeof label === "string" ? label : "step"}") highlights/frames no valid element — the beat is a no-op focus. Add at least one node/edge/group, or an intro beat (cardSide:'full').`, []);
-    }
-    return step;
-  });
-  if (stepsMutated) repairedSteps = outSteps;
 
   // ── Summary ───────────────────────────────────────────────────────────────
   const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
@@ -234,11 +194,10 @@ export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConn
     findings,
     receipts,
   };
-  const repaired: RepairedIR<S, C, G, St> = {
+  const repaired: RepairedIR<S, C, G> = {
     services: repairedServices,
     connections: repairedConnections,
     groups: repairedGroups,
-    steps: repairedSteps,
   };
   return { report, repaired };
 }

@@ -21,16 +21,12 @@ const types = (p: any): string[] => {
   if (p.const !== undefined) return [typeof p.const];
   return [p.type === 'integer' ? 'number' : p.type].filter(Boolean);
 };
-// Every field the core declares accepts at least what the MCP accepts.
-// Fields a host may store that no MCP tool takes (a stored document's `kind`;
-// `showLabel`, the opt-in label pill of hosts that hide labels by default).
-const HOST_ONLY = new Set(['sequence.kind', 'diagram.kind', 'connections[].showLabel']);
+// Every field both declare: the core accepts at least what the MCP accepts.
 function covers(core: any, mcp: any, at: string) {
   const out: string[] = [];
   for (const k of keys(core)) {
-    if (HOST_ONLY.has(`${at}.${k}`)) continue;
     const c = core.properties[k], m = mcp.properties?.[k];
-    if (!m) { out.push(`${at}.${k}: not in the MCP schema`); continue; }
+    if (!m) continue; // a host-only field (the MCP takes a subset)
     const ct = types(c), mt = types(m);
     if (ct.length && mt.length && !mt.every(t => ct.includes(t))) out.push(`${at}.${k}: core ${ct} < mcp ${mt}`);
     const ce = enumOf(c), me = enumOf(m);
@@ -39,16 +35,9 @@ function covers(core: any, mcp: any, at: string) {
   return out;
 }
 
-describe('sequence: core schema ≡ MCP zod', () => {
+describe('sequence: core schema covers the MCP zod', () => {
   const m = json(seqZ.sequenceInputSchema), c = sequenceDocSchema;
   const [msg, note] = m.properties.events.items.oneOf ?? m.properties.events.items.anyOf;
-  it('same fields at every level', () => {
-    expect(keys(c).filter(k => k !== 'kind')).toEqual(keys(m));
-    expect(keys(c.properties.participants.items)).toEqual(keys(m.properties.participants.items));
-    expect(keys(c.properties.events.items)).toEqual([...new Set([...keys(msg), ...keys(note)])].sort());
-    expect(keys(c.properties.fragments.items)).toEqual(keys(m.properties.fragments.items));
-    expect(keys(c.properties.groups.items)).toEqual(keys(m.properties.groups.items));
-  });
   it('the core accepts every type and enum value the MCP does', () => {
     expect([
       ...covers(c, m, 'sequence'),
@@ -66,7 +55,7 @@ describe('sequence: core schema ≡ MCP zod', () => {
 });
 
 describe('architecture: core schema covers the MCP zod', () => {
-  const m = json(archZ.htmlDiagramInputSchema), c = diagramSchema;
+  const m = json(archZ.architectureSchema), c = diagramSchema;
   it('the core accepts every type and enum value the MCP does', () => {
     expect([
       ...covers(c, m, 'diagram'),

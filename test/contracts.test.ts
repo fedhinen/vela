@@ -55,7 +55,7 @@ describe('the running server serves the same contracts', () => {
     const { resources } = await client.listResources();
     const uris = resources.map(r => r.uri).sort();
     expect(uris).toEqual(schemaNames().map((n: string) => `schema://${n}`).sort());
-    for (const name of ['diagram', 'typed/er', 'layout', 'openapi', 'tools/auto_generate_diagram']) {
+    for (const name of ['diagram', 'typed/er', 'openapi', 'tools/auto_generate_diagram']) {
       const r = await client.readResource({ uri: `schema://${name}` });
       const key = name === 'openapi' ? 'openapi.yaml' : name.startsWith('tools/') ? `${name}.input.schema.json` : `${name}.schema.json`;
       expect((r.contents[0] as { text: string }).text, name).toBe(files[key]);
@@ -85,19 +85,11 @@ describe('specs validate against the generated schemas', () => {
   };
   const spec = (f: string) => { const s = JSON.parse(readFileSync(f, 'utf-8')); delete s.outputPath; return s; };
 
-  it('examples/*.json: valid, except event-bus-radial (RADIAL is not a direction, the server rejects it too)', () => {
-    for (const f of readdirSync(join(ROOT, 'examples')).filter(x => x.endsWith('.json'))) {
-      const r = validate('diagram', spec(join(ROOT, 'examples', f)));
-      expect(r.ok, `${f}: ${JSON.stringify(r.errors)}`).toBe(f !== 'event-bus-radial.json');
-    }
-  });
-  it('a typed tab is checked by its kind, and the layout/component schemas reject what the server rejects', () => {
-    const base = { title: 't', services: [], connections: [] };
-    const tree = { kind: 'tree', nodes: [{ id: 'a', label: 'A' }] };
-    expect(validate('diagram', { ...base, tabs: [{ id: 'arch', kind: 'architecture' }, { id: 't', kind: 'typed', diagram: tree }] }).ok).toBe(true);
-    expect(validate('diagram', { ...base, tabs: [{ id: 't', kind: 'typed', diagram: { kind: 'tree' } }] }).ok).toBe(false);
-    expect(validate('layout', { extends: 'cost', patch: [{ op: 'remove', slot: 'dock', component: 'dock.png' }] }).ok).toBe(true);
-    expect(validate('layout', { theme: { light: { bg: 'red;}' } } }).ok).toBe(false);
+  it('the diagram, typed and flow schemas accept and reject what the server does', () => {
+    expect(validate('diagram', { title: 't', services: [{ id: 'a', service: 'AWS Lambda', category: 'compute' }], connections: [] }).ok).toBe(true);
+    expect(validate('diagram', { title: 't', services: [{ id: 'a' }], connections: [] }).ok).toBe(false);
+    expect(validate('typed-diagram', { kind: 'tree', nodes: [{ id: 'a', label: 'A' }] }).ok).toBe(true);
+    expect(validate('typed-diagram', { kind: 'tree' }).ok).toBe(false);
     for (const t of ['workflow', 'dataflow', 'lifecycle']) {
       expect(validate(`flow-${t}`, { type: t, title: 'x', nodes: [{ id: 'a', label: 'A' }], edges: [] }).ok, t).toBe(true);
     }

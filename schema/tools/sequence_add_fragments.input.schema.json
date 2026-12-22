@@ -59,18 +59,6 @@
                 "label"
               ]
             }
-          },
-          "tone": {
-            "description": "Accent color for the fragment frame and tab (default neutral).",
-            "type": "string",
-            "enum": [
-              "accent",
-              "info",
-              "success",
-              "warn",
-              "danger",
-              "neutral"
-            ]
           }
         },
         "required": [

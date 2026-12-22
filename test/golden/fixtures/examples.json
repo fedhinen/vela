@@ -101,7 +101,7 @@
                   "type": "string"
                 },
                 "type": {
-                  "description": "Connection semantics, styled distinctly (matches the HTML): network (blue), iam (red dashed), event (pink dotted), data (green).",
+                  "description": "Connection semantics, styled distinctly: network (blue), iam (red dashed), event (pink dotted), data (green).",
                   "type": "string",
                   "enum": [
                     "network",
@@ -434,14 +434,10 @@
                       }
                     }
                   ],
-                  "description": "Canonical AWS service name — THIS DRIVES ICON RESOLUTION, so keep it a clean service name, NOT a free-text label. Use the official full name (e.g. 'Amazon Simple Storage Service', 'Amazon SageMaker', 'NAT Gateway'); short forms ('Amazon S3', 'Amazon EC2') are fine. Do NOT bury it in prose or a component nickname ('Frontend Next.js (ECS Fargate)', 'aigov_lexml_v2 runtime') — that fails to resolve and the node renders as a bare initial. Put the human-readable name in `label` and the description in `role`. For non-AWS/self-hosted components with no AWS icon (vLLM, a model, a 3rd-party app), pass an explicit `icon` (e.g. 'tech-icons/x.svg'). Every node must be labeled."
+                  "description": "Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
                 },
                 "shape": {
-                  "description": "Optional AWS4 shape name (see list_shapes). Only used as an icon fallback when `service` is free text; the .drawio tools are the ones that really key off shapes.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides name-based resolution. Bare name resolves under icons/ (e.g. 'Arch_Amazon-RDS_48.png'), prefixed path used as-is (e.g. 'aws-icons/custom.svg', 'tech-icons/postgresql.svg'). Set this whenever `service` is free-text or non-AWS so the node still gets a real icon instead of an initial. Call resolve_icon to discover valid names/filenames.",
+                  "description": "AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`.",
                   "type": "string"
                 },
                 "category": {
@@ -460,24 +456,7 @@
                   ]
                 },
                 "label": {
-                  "description": "Short human-readable display name shown under the node icon (e.g. 'Frontend Next.js', 'Runtime LexML'). Use this for the friendly/custom name so `service` can stay a clean, icon-resolvable AWS service name. Falls back to `service` when omitted.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "role": {
-                  "description": "What this component DOES (the WHY). Shown as the description when the user CLICKS the node to open its detail modal. E.g. 'Authenticates API consumers via JWT', 'Stores order data with single-digit-ms reads'.",
+                  "description": "Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -510,86 +489,6 @@
                 },
                 "isApi": {
                   "type": "boolean"
-                },
-                "pill": {
-                  "description": "Short qualifier badge on the node (e.g. 'On-premises', 'In-Region', 'privado', 'GPU'). By default it renders beside the label; set `pillOverlay:true` to anchor it as a colored tag at the top edge of the node card (con18 style).",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "pillOverlay": {
-                  "description": "When true, the node's `pill` is drawn as a colored overlay tag inlaid in the top edge of the node card (like the 'On-premises'/'In-Region' badges), instead of inline next to the label.",
-                  "type": "boolean"
-                },
-                "pillSide": {
-                  "description": "Which end of the top edge the overlay pill sits on (only with `pillOverlay:true`). Default 'left'. Use 'right' to keep the node's tag clear of the tag on the container it sits in.",
-                  "type": "string",
-                  "enum": [
-                    "left",
-                    "right"
-                  ]
-                },
-                "config": {
-                  "description": "Per-node detail-modal content (clicking the node opens it) + IaC/pricing handoff. Freely editable per service.",
-                  "type": "object",
-                  "properties": {
-                    "iac": {
-                      "description": "Configuration rows shown under 'Configuração (IaC)' in the node modal: e.g. { instanceClass: 'db.m7g.xlarge', engine: 'PostgreSQL 15.2', storage: '45 GB gp3' }.",
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean"
-                        ]
-                      }
-                    },
-                    "pricing": {
-                      "description": "Rows shown under 'Custo / dimensionamento' in the node modal: e.g. { replicas: 2, 'vCPU': 4, 'RAM': '16 GB', 'est. mensal': 'USD 320' }.",
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean"
-                        ]
-                      }
-                    },
-                    "label": {
-                      "description": "Short display label shown under the node icon (in the diagram, not the modal).",
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
-                          "additionalProperties": {
-                            "type": "string"
-                          }
-                        }
-                      ]
-                    }
-                  }
                 }
               },
               "required": [
@@ -639,10 +538,6 @@
                     "event",
                     "data"
                   ]
-                },
-                "bidirectional": {
-                  "description": "Draw an arrowhead at BOTH ends (e.g. sync replication, peering, request/response). Default false = single arrow source→target.",
-                  "type": "boolean"
                 },
                 "dashed": {
                   "type": "boolean"
@@ -701,39 +596,6 @@
                     "group",
                     "corporate-data-center",
                     "on-premises"
-                  ]
-                },
-                "icon": {
-                  "description": "Override the container's header glyph with a specific icon reference (e.g. 'Res_Amazon-Elastic-Kubernetes-Service_EKS-on-Outposts_48.png' to badge an 'EKS Cluster' group). Pass 'none' to show the label only (logical sub-groups like a Kubernetes namespace).",
-                  "type": "string"
-                },
-                "pill": {
-                  "description": "Small secondary label rendered as a pill in the group header, beside the title (e.g. an instance type 'ml.g6.24xlarge', a count '4x L40S', or a status 'privado'). Use for the sidecar/qualifier that shouldn't crowd the main label.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "pillOverlay": {
-                  "description": "When true, the group's `pill` is drawn as a solid colored tag inlaid in the container's top border line (con18 style), instead of inline in the header row. Good for an instance type badge on an instance-group container.",
-                  "type": "boolean"
-                },
-                "pillSide": {
-                  "description": "Which end of the top border the overlay pill sits on (only with `pillOverlay:true`). Default 'right', because the header (icon + label) owns the top-left corner; use 'left' on a wide container with a short label, or to stop two nested containers stacking their tags on the same corner.",
-                  "type": "string",
-                  "enum": [
-                    "left",
-                    "right"
                   ]
                 }
               },
@@ -800,169 +662,6 @@
           },
           "subtitle": {
             "type": "string"
-          },
-          "caption": {
-            "description": "OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas.",
-            "anyOf": [
-              {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {
-                      "type": "string"
-                    }
-                  }
-                ],
-                "description": "Shorthand: just the description paragraph."
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "eyebrow": {
-                    "description": "Small uppercase label above the headline, in AWS orange (e.g. 'Arquitetura alvo', 'Reference architecture', 'RFP anexo II').",
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {
-                          "type": "string"
-                        }
-                      }
-                    ]
-                  },
-                  "title": {
-                    "description": "Headline shown above the description (e.g. 'Portal do Cidadão — target architecture').",
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {
-                          "type": "string"
-                        }
-                      }
-                    ]
-                  },
-                  "text": {
-                    "description": "One paragraph saying what this diagram shows and for whom.",
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {
-                          "type": "string"
-                        }
-                      }
-                    ]
-                  },
-                  "meta": {
-                    "description": "Small dot-separated facts under the text: version, date, environment, author, ticket.",
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
-                          "additionalProperties": {
-                            "type": "string"
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            ]
-          },
-          "direction": {
-            "type": "string",
-            "enum": [
-              "LR",
-              "TB"
-            ]
-          },
-          "stepZoom": {
-            "type": "boolean"
-          },
-          "stepFocus": {
-            "type": "boolean"
-          },
-          "startStep": {
-            "description": "Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat.",
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "startCardScale": {
-            "description": "Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 3
-          },
-          "flowDots": {
-            "description": "Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look.",
-            "type": "boolean"
-          },
-          "lang": {
-            "type": "string"
-          },
-          "languages": {
-            "description": "Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "uiStrings": {
-            "description": "Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language.",
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {
-              "type": "object",
-              "propertyNames": {
-                "type": "string"
-              },
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          },
-          "langLabels": {
-            "description": "Toolbar switch label per language, e.g. { ja: '日本語' }.",
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {
-              "type": "string"
-            }
           }
         },
         "required": [
@@ -999,14 +698,10 @@
                       }
                     }
                   ],
-                  "description": "Canonical AWS service name — THIS DRIVES ICON RESOLUTION, so keep it a clean service name, NOT a free-text label. Use the official full name (e.g. 'Amazon Simple Storage Service', 'Amazon SageMaker', 'NAT Gateway'); short forms ('Amazon S3', 'Amazon EC2') are fine. Do NOT bury it in prose or a component nickname ('Frontend Next.js (ECS Fargate)', 'aigov_lexml_v2 runtime') — that fails to resolve and the node renders as a bare initial. Put the human-readable name in `label` and the description in `role`. For non-AWS/self-hosted components with no AWS icon (vLLM, a model, a 3rd-party app), pass an explicit `icon` (e.g. 'tech-icons/x.svg'). Every node must be labeled."
+                  "description": "Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
                 },
                 "shape": {
-                  "description": "Optional AWS4 shape name (see list_shapes). Only used as an icon fallback when `service` is free text; the .drawio tools are the ones that really key off shapes.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides name-based resolution. Bare name resolves under icons/ (e.g. 'Arch_Amazon-RDS_48.png'), prefixed path used as-is (e.g. 'aws-icons/custom.svg', 'tech-icons/postgresql.svg'). Set this whenever `service` is free-text or non-AWS so the node still gets a real icon instead of an initial. Call resolve_icon to discover valid names/filenames.",
+                  "description": "AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`.",
                   "type": "string"
                 },
                 "category": {
@@ -1025,24 +720,7 @@
                   ]
                 },
                 "label": {
-                  "description": "Short human-readable display name shown under the node icon (e.g. 'Frontend Next.js', 'Runtime LexML'). Use this for the friendly/custom name so `service` can stay a clean, icon-resolvable AWS service name. Falls back to `service` when omitted.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "role": {
-                  "description": "What this component DOES (the WHY). Shown as the description when the user CLICKS the node to open its detail modal. E.g. 'Authenticates API consumers via JWT', 'Stores order data with single-digit-ms reads'.",
+                  "description": "Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -1075,86 +753,6 @@
                 },
                 "isApi": {
                   "type": "boolean"
-                },
-                "pill": {
-                  "description": "Short qualifier badge on the node (e.g. 'On-premises', 'In-Region', 'privado', 'GPU'). By default it renders beside the label; set `pillOverlay:true` to anchor it as a colored tag at the top edge of the node card (con18 style).",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "pillOverlay": {
-                  "description": "When true, the node's `pill` is drawn as a colored overlay tag inlaid in the top edge of the node card (like the 'On-premises'/'In-Region' badges), instead of inline next to the label.",
-                  "type": "boolean"
-                },
-                "pillSide": {
-                  "description": "Which end of the top edge the overlay pill sits on (only with `pillOverlay:true`). Default 'left'. Use 'right' to keep the node's tag clear of the tag on the container it sits in.",
-                  "type": "string",
-                  "enum": [
-                    "left",
-                    "right"
-                  ]
-                },
-                "config": {
-                  "description": "Per-node detail-modal content (clicking the node opens it) + IaC/pricing handoff. Freely editable per service.",
-                  "type": "object",
-                  "properties": {
-                    "iac": {
-                      "description": "Configuration rows shown under 'Configuração (IaC)' in the node modal: e.g. { instanceClass: 'db.m7g.xlarge', engine: 'PostgreSQL 15.2', storage: '45 GB gp3' }.",
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean"
-                        ]
-                      }
-                    },
-                    "pricing": {
-                      "description": "Rows shown under 'Custo / dimensionamento' in the node modal: e.g. { replicas: 2, 'vCPU': 4, 'RAM': '16 GB', 'est. mensal': 'USD 320' }.",
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean"
-                        ]
-                      }
-                    },
-                    "label": {
-                      "description": "Short display label shown under the node icon (in the diagram, not the modal).",
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
-                          "additionalProperties": {
-                            "type": "string"
-                          }
-                        }
-                      ]
-                    }
-                  }
                 }
               },
               "required": [
@@ -1217,10 +815,6 @@
                     "event",
                     "data"
                   ]
-                },
-                "bidirectional": {
-                  "description": "Draw an arrowhead at BOTH ends (e.g. sync replication, peering, request/response). Default false = single arrow source→target.",
-                  "type": "boolean"
                 },
                 "dashed": {
                   "type": "boolean"
@@ -1293,39 +887,6 @@
                     "corporate-data-center",
                     "on-premises"
                   ]
-                },
-                "icon": {
-                  "description": "Override the container's header glyph with a specific icon reference (e.g. 'Res_Amazon-Elastic-Kubernetes-Service_EKS-on-Outposts_48.png' to badge an 'EKS Cluster' group). Pass 'none' to show the label only (logical sub-groups like a Kubernetes namespace).",
-                  "type": "string"
-                },
-                "pill": {
-                  "description": "Small secondary label rendered as a pill in the group header, beside the title (e.g. an instance type 'ml.g6.24xlarge', a count '4x L40S', or a status 'privado'). Use for the sidecar/qualifier that shouldn't crowd the main label.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  ]
-                },
-                "pillOverlay": {
-                  "description": "When true, the group's `pill` is drawn as a solid colored tag inlaid in the container's top border line (con18 style), instead of inline in the header row. Good for an instance type badge on an instance-group container.",
-                  "type": "boolean"
-                },
-                "pillSide": {
-                  "description": "Which end of the top border the overlay pill sits on (only with `pillOverlay:true`). Default 'right', because the header (icon + label) owns the top-left corner; use 'left' on a wide container with a short label, or to stop two nested containers stacking their tags on the same corner.",
-                  "type": "string",
-                  "enum": [
-                    "left",
-                    "right"
-                  ]
                 }
               },
               "required": [
@@ -1351,7 +912,7 @@
             "type": "object",
             "properties": {
               "title": {
-                "description": "Heading above the sequence canvas (defaults to the tab's title).",
+                "description": "Heading above the sequence (defaults to the page name).",
                 "type": "string"
               },
               "subtitle": {
@@ -1373,14 +934,6 @@
                     },
                     "sub": {
                       "description": "Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk').",
-                      "type": "string"
-                    },
-                    "service": {
-                      "description": "Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path — call resolve_icon to confirm.",
-                      "type": "string"
-                    },
-                    "icon": {
-                      "description": "Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix).",
                       "type": "string"
                     },
                     "actor": {
@@ -1463,100 +1016,6 @@
                           "description": "Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry.",
                           "type": "boolean"
                         },
-                        "tone": {
-                          "description": "Accent for the arrow when it is the active step (default accent/orange).",
-                          "type": "string",
-                          "enum": [
-                            "accent",
-                            "info",
-                            "success",
-                            "warn",
-                            "danger",
-                            "neutral"
-                          ]
-                        },
-                        "badge": {
-                          "description": "Semantic badge shown on the step: gate (can abort), keyless, async, sync, phase, fail.",
-                          "type": "string",
-                          "enum": [
-                            "gate",
-                            "keyless",
-                            "async",
-                            "sync",
-                            "phase",
-                            "fail"
-                          ]
-                        },
-                        "title": {
-                          "description": "Narration-panel heading for this step (falls back to `label`).",
-                          "type": "string"
-                        },
-                        "flow": {
-                          "description": "Small sub-line under the panel title (e.g. 'SA/Dev → CodeCommit').",
-                          "type": "string"
-                        },
-                        "desc": {
-                          "description": "Panel description. Inline markdown: **bold**, `code`, *italic*.",
-                          "type": "string"
-                        },
-                        "proof": {
-                          "description": "Panel 'proof' line: either free text (inline `code` supported) OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link to the exact file@ref/lines.",
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "repo": {
-                                  "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                                  "type": "string"
-                                },
-                                "path": {
-                                  "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                                  "type": "string"
-                                },
-                                "ref": {
-                                  "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                                  "type": "string"
-                                },
-                                "lines": {
-                                  "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                                  "anyOf": [
-                                    {
-                                      "type": "number"
-                                    },
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "number"
-                                      }
-                                    }
-                                  ]
-                                },
-                                "url": {
-                                  "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                                  "type": "string"
-                                },
-                                "text": {
-                                  "description": "Link label (defaults to path:lines or the URL).",
-                                  "type": "string"
-                                }
-                              }
-                            }
-                          ]
-                        },
-                        "code": {
-                          "description": "Optional fenced snippet under the description (preserves whitespace).",
-                          "type": "string"
-                        },
-                        "codeLabel": {
-                          "description": "Uppercase label on the code block header (e.g. 'handler.py', 'asl').",
-                          "type": "string"
-                        },
                         "kind": {
                           "type": "string",
                           "const": "message"
@@ -1587,89 +1046,6 @@
                           "type": "string",
                           "description": "Text inside the note band."
                         },
-                        "tone": {
-                          "type": "string",
-                          "enum": [
-                            "accent",
-                            "info",
-                            "success",
-                            "warn",
-                            "danger",
-                            "neutral"
-                          ]
-                        },
-                        "badge": {
-                          "type": "string",
-                          "enum": [
-                            "gate",
-                            "keyless",
-                            "async",
-                            "sync",
-                            "phase",
-                            "fail"
-                          ]
-                        },
-                        "title": {
-                          "description": "Narration-panel heading (falls back to `label`).",
-                          "type": "string"
-                        },
-                        "flow": {
-                          "type": "string"
-                        },
-                        "desc": {
-                          "description": "Panel description (inline markdown).",
-                          "type": "string"
-                        },
-                        "proof": {
-                          "description": "Free text (inline markdown) or a structured source ref rendered as a link.",
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "repo": {
-                                  "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                                  "type": "string"
-                                },
-                                "path": {
-                                  "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                                  "type": "string"
-                                },
-                                "ref": {
-                                  "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                                  "type": "string"
-                                },
-                                "lines": {
-                                  "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                                  "anyOf": [
-                                    {
-                                      "type": "number"
-                                    },
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "number"
-                                      }
-                                    }
-                                  ]
-                                },
-                                "url": {
-                                  "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                                  "type": "string"
-                                },
-                                "text": {
-                                  "description": "Link label (defaults to path:lines or the URL).",
-                                  "type": "string"
-                                }
-                              }
-                            }
-                          ]
-                        },
                         "kind": {
                           "type": "string",
                           "const": "note"
@@ -1684,7 +1060,7 @@
                     }
                   ]
                 },
-                "description": "The flow, in order (kind: 'message' | 'note'). One reveal step each."
+                "description": "The flow, in order (kind: 'message' | 'note')."
               },
               "fragments": {
                 "description": "alt/opt/loop/par/break/critical/ref/neg/assert boxes anchored by event ids.",
@@ -1739,18 +1115,6 @@
                           "label"
                         ]
                       }
-                    },
-                    "tone": {
-                      "description": "Accent color for the fragment frame and tab (default neutral).",
-                      "type": "string",
-                      "enum": [
-                        "accent",
-                        "info",
-                        "success",
-                        "warn",
-                        "danger",
-                        "neutral"
-                      ]
                     }
                   },
                   "required": [
@@ -1778,18 +1142,6 @@
                         "type": "string"
                       },
                       "description": "Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."
-                    },
-                    "tone": {
-                      "description": "Accent color for the container border/tab (default neutral).",
-                      "type": "string",
-                      "enum": [
-                        "accent",
-                        "info",
-                        "success",
-                        "warn",
-                        "danger",
-                        "neutral"
-                      ]
                     }
                   },
                   "required": [
@@ -1801,16 +1153,6 @@
               "autoActivate": {
                 "description": "Auto-derive execution/activation bars (default true). Ignored when any message sets activate/deactivate.",
                 "type": "boolean"
-              },
-              "autoplay": {
-                "description": "Start playing as soon as the tab opens. Default false.",
-                "type": "boolean"
-              },
-              "stepMs": {
-                "description": "Default ms per step when playing (default 1300; the slider still adjusts).",
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -1818,23 +1160,11 @@
               "events"
             ]
           },
-          "tabLabel": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {
-                  "type": "string"
-                }
-              }
-            ]
+          "pageName": {
+            "description": "Name of the .drawio page (default 'Sequence').",
+            "type": "string"
           },
-          "tabId": {
+          "pageId": {
             "type": "string"
           }
         },
@@ -1851,7 +1181,8 @@
             "type": "string"
           },
           "outputPath": {
-            "type": "string"
+            "type": "string",
+            "description": "Output .drawio file path"
           },
           "keep": {
             "type": "boolean"
@@ -1874,7 +1205,7 @@
           },
           "outputPath": {
             "type": "string",
-            "description": "Output .html file path"
+            "description": "Output .drawio file path"
           },
           "participants": {
             "type": "array",
@@ -1891,14 +1222,6 @@
                 },
                 "sub": {
                   "description": "Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk').",
-                  "type": "string"
-                },
-                "service": {
-                  "description": "Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix).",
                   "type": "string"
                 },
                 "actor": {
@@ -1981,100 +1304,6 @@
                       "description": "Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry.",
                       "type": "boolean"
                     },
-                    "tone": {
-                      "description": "Accent for the arrow when it is the active step (default accent/orange).",
-                      "type": "string",
-                      "enum": [
-                        "accent",
-                        "info",
-                        "success",
-                        "warn",
-                        "danger",
-                        "neutral"
-                      ]
-                    },
-                    "badge": {
-                      "description": "Semantic badge shown on the step: gate (can abort), keyless, async, sync, phase, fail.",
-                      "type": "string",
-                      "enum": [
-                        "gate",
-                        "keyless",
-                        "async",
-                        "sync",
-                        "phase",
-                        "fail"
-                      ]
-                    },
-                    "title": {
-                      "description": "Narration-panel heading for this step (falls back to `label`).",
-                      "type": "string"
-                    },
-                    "flow": {
-                      "description": "Small sub-line under the panel title (e.g. 'SA/Dev → CodeCommit').",
-                      "type": "string"
-                    },
-                    "desc": {
-                      "description": "Panel description. Inline markdown: **bold**, `code`, *italic*.",
-                      "type": "string"
-                    },
-                    "proof": {
-                      "description": "Panel 'proof' line: either free text (inline `code` supported) OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link to the exact file@ref/lines.",
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "repo": {
-                              "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                              "type": "string"
-                            },
-                            "path": {
-                              "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                              "type": "string"
-                            },
-                            "ref": {
-                              "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                              "type": "string"
-                            },
-                            "lines": {
-                              "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                              "anyOf": [
-                                {
-                                  "type": "number"
-                                },
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "number"
-                                  }
-                                }
-                              ]
-                            },
-                            "url": {
-                              "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                              "type": "string"
-                            },
-                            "text": {
-                              "description": "Link label (defaults to path:lines or the URL).",
-                              "type": "string"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "code": {
-                      "description": "Optional fenced snippet under the description (preserves whitespace).",
-                      "type": "string"
-                    },
-                    "codeLabel": {
-                      "description": "Uppercase label on the code block header (e.g. 'handler.py', 'asl').",
-                      "type": "string"
-                    },
                     "kind": {
                       "type": "string",
                       "const": "message"
@@ -2105,89 +1334,6 @@
                       "type": "string",
                       "description": "Text inside the note band."
                     },
-                    "tone": {
-                      "type": "string",
-                      "enum": [
-                        "accent",
-                        "info",
-                        "success",
-                        "warn",
-                        "danger",
-                        "neutral"
-                      ]
-                    },
-                    "badge": {
-                      "type": "string",
-                      "enum": [
-                        "gate",
-                        "keyless",
-                        "async",
-                        "sync",
-                        "phase",
-                        "fail"
-                      ]
-                    },
-                    "title": {
-                      "description": "Narration-panel heading (falls back to `label`).",
-                      "type": "string"
-                    },
-                    "flow": {
-                      "type": "string"
-                    },
-                    "desc": {
-                      "description": "Panel description (inline markdown).",
-                      "type": "string"
-                    },
-                    "proof": {
-                      "description": "Free text (inline markdown) or a structured source ref rendered as a link.",
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "repo": {
-                              "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                              "type": "string"
-                            },
-                            "path": {
-                              "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                              "type": "string"
-                            },
-                            "ref": {
-                              "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                              "type": "string"
-                            },
-                            "lines": {
-                              "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                              "anyOf": [
-                                {
-                                  "type": "number"
-                                },
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "number"
-                                  }
-                                }
-                              ]
-                            },
-                            "url": {
-                              "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                              "type": "string"
-                            },
-                            "text": {
-                              "description": "Link label (defaults to path:lines or the URL).",
-                              "type": "string"
-                            }
-                          }
-                        }
-                      ]
-                    },
                     "kind": {
                       "type": "string",
                       "const": "note"
@@ -2202,7 +1348,7 @@
                 }
               ]
             },
-            "description": "Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, badge?, title?, flow?, desc?, proof?, code? } or note: { kind:'note', id, over:[ids], label, ... }. Reveal order = array order."
+            "description": "Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate? } or note: { kind:'note', id, over:[ids], label }. Top-to-bottom order = array order."
           },
           "fragments": {
             "description": "Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt).",
@@ -2257,18 +1403,6 @@
                       "label"
                     ]
                   }
-                },
-                "tone": {
-                  "description": "Accent color for the fragment frame and tab (default neutral).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -2280,7 +1414,7 @@
             }
           },
           "groups": {
-            "description": "Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids], tone? }.",
+            "description": "Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids] }.",
             "type": "array",
             "items": {
               "type": "object",
@@ -2296,18 +1430,6 @@
                     "type": "string"
                   },
                   "description": "Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."
-                },
-                "tone": {
-                  "description": "Accent color for the container border/tab (default neutral).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -2319,16 +1441,6 @@
           "autoActivate": {
             "description": "Auto-derive activation bars (default true). Ignored if any message sets activate/deactivate; set false to hide bars.",
             "type": "boolean"
-          },
-          "autoplay": {
-            "description": "Start playing on load (default false — opens on step 1).",
-            "type": "boolean"
-          },
-          "stepMs": {
-            "description": "Default ms per step when playing (default 1300).",
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -2351,14 +1463,6 @@
           "autoActivate": {
             "description": "Auto-derive activation bars (default true).",
             "type": "boolean"
-          },
-          "autoplay": {
-            "type": "boolean"
-          },
-          "stepMs": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -2387,14 +1491,6 @@
                 },
                 "sub": {
                   "description": "Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk').",
-                  "type": "string"
-                },
-                "service": {
-                  "description": "Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix).",
                   "type": "string"
                 },
                 "actor": {
@@ -2486,100 +1582,6 @@
                 "lost": {
                   "description": "Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Accent for the arrow when it is the active step (default accent/orange).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
-                },
-                "badge": {
-                  "description": "Semantic badge shown on the step: gate (can abort), keyless, async, sync, phase, fail.",
-                  "type": "string",
-                  "enum": [
-                    "gate",
-                    "keyless",
-                    "async",
-                    "sync",
-                    "phase",
-                    "fail"
-                  ]
-                },
-                "title": {
-                  "description": "Narration-panel heading for this step (falls back to `label`).",
-                  "type": "string"
-                },
-                "flow": {
-                  "description": "Small sub-line under the panel title (e.g. 'SA/Dev → CodeCommit').",
-                  "type": "string"
-                },
-                "desc": {
-                  "description": "Panel description. Inline markdown: **bold**, `code`, *italic*.",
-                  "type": "string"
-                },
-                "proof": {
-                  "description": "Panel 'proof' line: either free text (inline `code` supported) OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link to the exact file@ref/lines.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "repo": {
-                          "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                          "type": "string"
-                        },
-                        "path": {
-                          "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                          "type": "string"
-                        },
-                        "ref": {
-                          "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                          "type": "string"
-                        },
-                        "lines": {
-                          "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                          "anyOf": [
-                            {
-                              "type": "number"
-                            },
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              }
-                            }
-                          ]
-                        },
-                        "url": {
-                          "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                          "type": "string"
-                        },
-                        "text": {
-                          "description": "Link label (defaults to path:lines or the URL).",
-                          "type": "string"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "code": {
-                  "description": "Optional fenced snippet under the description (preserves whitespace).",
-                  "type": "string"
-                },
-                "codeLabel": {
-                  "description": "Uppercase label on the code block header (e.g. 'handler.py', 'asl').",
-                  "type": "string"
                 }
               },
               "required": [
@@ -2621,89 +1623,6 @@
                 "label": {
                   "type": "string",
                   "description": "Text inside the note band."
-                },
-                "tone": {
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
-                },
-                "badge": {
-                  "type": "string",
-                  "enum": [
-                    "gate",
-                    "keyless",
-                    "async",
-                    "sync",
-                    "phase",
-                    "fail"
-                  ]
-                },
-                "title": {
-                  "description": "Narration-panel heading (falls back to `label`).",
-                  "type": "string"
-                },
-                "flow": {
-                  "type": "string"
-                },
-                "desc": {
-                  "description": "Panel description (inline markdown).",
-                  "type": "string"
-                },
-                "proof": {
-                  "description": "Free text (inline markdown) or a structured source ref rendered as a link.",
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "repo": {
-                          "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                          "type": "string"
-                        },
-                        "path": {
-                          "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                          "type": "string"
-                        },
-                        "ref": {
-                          "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                          "type": "string"
-                        },
-                        "lines": {
-                          "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                          "anyOf": [
-                            {
-                              "type": "number"
-                            },
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              }
-                            }
-                          ]
-                        },
-                        "url": {
-                          "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                          "type": "string"
-                        },
-                        "text": {
-                          "description": "Link label (defaults to path:lines or the URL).",
-                          "type": "string"
-                        }
-                      }
-                    }
-                  ]
                 }
               },
               "required": [
@@ -2778,18 +1697,6 @@
                       "label"
                     ]
                   }
-                },
-                "tone": {
-                  "description": "Accent color for the fragment frame and tab (default neutral).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -2829,18 +1736,6 @@
                     "type": "string"
                   },
                   "description": "Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."
-                },
-                "tone": {
-                  "description": "Accent color for the container border/tab (default neutral).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -2886,7 +1781,7 @@
           },
           "outputPath": {
             "type": "string",
-            "description": "Output .html file path"
+            "description": "Output .drawio file path"
           },
           "direction": {
             "description": "Flow direction: TB = top→bottom (default), LR = left→right.",
@@ -2903,7 +1798,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by edges (from/to) and steps."
+                  "description": "Stable id referenced by edges (from/to)."
                 },
                 "label": {
                   "type": "string",
@@ -2932,26 +1827,6 @@
                     "choice",
                     "final"
                   ]
-                },
-                "service": {
-                  "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-                  "type": "string"
-                },
-                "tone": {
-                  "description": "Static accent for the node border/fill (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -2968,7 +1843,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by steps."
+                  "description": "Stable id."
                 },
                 "from": {
                   "type": "string",
@@ -2995,18 +1870,6 @@
                 "dashed": {
                   "description": "Force a dashed line regardless of kind.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Static accent for the edge (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3061,7 +1924,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by edges (from/to) and steps."
+                  "description": "Stable id referenced by edges (from/to)."
                 },
                 "label": {
                   "type": "string",
@@ -3089,26 +1952,6 @@
                     "state",
                     "choice",
                     "final"
-                  ]
-                },
-                "service": {
-                  "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-                  "type": "string"
-                },
-                "tone": {
-                  "description": "Static accent for the node border/fill (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
                   ]
                 }
               },
@@ -3138,7 +1981,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by steps."
+                  "description": "Stable id."
                 },
                 "from": {
                   "type": "string",
@@ -3165,18 +2008,6 @@
                 "dashed": {
                   "description": "Force a dashed line regardless of kind.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Static accent for the edge (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3223,7 +2054,7 @@
           },
           "outputPath": {
             "type": "string",
-            "description": "Output .html file path"
+            "description": "Output .drawio file path"
           },
           "direction": {
             "description": "Flow direction: TB = top→bottom (default), LR = left→right.",
@@ -3240,7 +2071,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by edges (from/to) and steps."
+                  "description": "Stable id referenced by edges (from/to)."
                 },
                 "label": {
                   "type": "string",
@@ -3269,26 +2100,6 @@
                     "choice",
                     "final"
                   ]
-                },
-                "service": {
-                  "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-                  "type": "string"
-                },
-                "tone": {
-                  "description": "Static accent for the node border/fill (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3305,7 +2116,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by steps."
+                  "description": "Stable id."
                 },
                 "from": {
                   "type": "string",
@@ -3332,18 +2143,6 @@
                 "dashed": {
                   "description": "Force a dashed line regardless of kind.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Static accent for the edge (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3398,7 +2197,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by edges (from/to) and steps."
+                  "description": "Stable id referenced by edges (from/to)."
                 },
                 "label": {
                   "type": "string",
@@ -3426,26 +2225,6 @@
                     "state",
                     "choice",
                     "final"
-                  ]
-                },
-                "service": {
-                  "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-                  "type": "string"
-                },
-                "tone": {
-                  "description": "Static accent for the node border/fill (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
                   ]
                 }
               },
@@ -3475,7 +2254,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by steps."
+                  "description": "Stable id."
                 },
                 "from": {
                   "type": "string",
@@ -3502,18 +2281,6 @@
                 "dashed": {
                   "description": "Force a dashed line regardless of kind.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Static accent for the edge (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3560,7 +2327,7 @@
           },
           "outputPath": {
             "type": "string",
-            "description": "Output .html file path"
+            "description": "Output .drawio file path"
           },
           "direction": {
             "description": "Flow direction: TB = top→bottom (default), LR = left→right.",
@@ -3577,7 +2344,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by edges (from/to) and steps."
+                  "description": "Stable id referenced by edges (from/to)."
                 },
                 "label": {
                   "type": "string",
@@ -3606,26 +2373,6 @@
                     "choice",
                     "final"
                   ]
-                },
-                "service": {
-                  "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-                  "type": "string"
-                },
-                "tone": {
-                  "description": "Static accent for the node border/fill (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3642,7 +2389,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by steps."
+                  "description": "Stable id."
                 },
                 "from": {
                   "type": "string",
@@ -3669,18 +2416,6 @@
                 "dashed": {
                   "description": "Force a dashed line regardless of kind.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Static accent for the edge (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3735,7 +2470,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by edges (from/to) and steps."
+                  "description": "Stable id referenced by edges (from/to)."
                 },
                 "label": {
                   "type": "string",
@@ -3763,26 +2498,6 @@
                     "state",
                     "choice",
                     "final"
-                  ]
-                },
-                "service": {
-                  "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
-                  "type": "string"
-                },
-                "icon": {
-                  "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-                  "type": "string"
-                },
-                "tone": {
-                  "description": "Static accent for the node border/fill (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
                   ]
                 }
               },
@@ -3812,7 +2527,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Stable id referenced by steps."
+                  "description": "Stable id."
                 },
                 "from": {
                   "type": "string",
@@ -3839,18 +2554,6 @@
                 "dashed": {
                   "description": "Force a dashed line regardless of kind.",
                   "type": "boolean"
-                },
-                "tone": {
-                  "description": "Static accent for the edge (independent of the walkthrough).",
-                  "type": "string",
-                  "enum": [
-                    "accent",
-                    "info",
-                    "success",
-                    "warn",
-                    "danger",
-                    "neutral"
-                  ]
                 }
               },
               "required": [
@@ -3883,6 +2586,64 @@
         "required": [
           "flowId",
           "outputPath"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "generate_typed_diagram": {
+        "type": "object",
+        "properties": {
+          "outputPath": {
+            "type": "string",
+            "description": "Output .drawio file path"
+          },
+          "diagram": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tree",
+                  "layers",
+                  "gantt",
+                  "timeline",
+                  "kanban",
+                  "journey",
+                  "swimlane",
+                  "er",
+                  "class"
+                ],
+                "description": "Diagram kind."
+              },
+              "title": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": {},
+            "description": "The typed document: { kind, title?, subtitle?, … } with the fields of get_schema({ name: 'typed/<kind>' })."
+          }
+        },
+        "required": [
+          "outputPath",
+          "diagram"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "get_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name."
+          }
+        },
+        "required": [
+          "name"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       }

@@ -80,41 +80,7 @@ var DIAGRAM_TONES = {
 };
 var PLAYER_TONE_NAMES = ["accent", "info", "success", "warn", "danger", "neutral"];
 var PLAYER_TONES = Object.fromEntries(PLAYER_TONE_NAMES.map((k) => [k, DIAGRAM_TONES[k]]));
-var diagramToneColor = /* @__PURE__ */ __name((tone9, fallback = DIAGRAM_TONES.info) => tone9 && (pick(DIAGRAM_TONES, tone9) || (/^#[0-9a-f]{3,8}$/i.test(tone9) ? tone9 : null)) || fallback, "diagramToneColor");
-
-// packages/diagram-core/src/domain/diagramTheme.ts
-var DIAGRAM_THEME = {
-  light: {
-    bg: "#f8fafc",
-    surface: "#ffffff",
-    "node-bg": "#ffffff",
-    txt: "#1e293b",
-    "txt-muted": "#64748b",
-    border: "rgba(0,0,0,0.06)",
-    "icon-filter": "none",
-    "card-bg": "rgba(255,255,255,0.96)",
-    "card-solid": "#ffffff",
-    dot: "rgba(0,0,0,0.12)",
-    "chip-bg": "rgba(100,116,139,0.1)",
-    "pill-bg": "rgba(255,255,255,0.95)",
-    "dock-bg": "rgba(255,255,255,0.95)"
-  },
-  dark: {
-    bg: "#0f1117",
-    surface: "#1a1d27",
-    "node-bg": "#1e2230",
-    txt: "#e2e8f0",
-    "txt-muted": "#94a3b8",
-    border: "rgba(255,255,255,0.06)",
-    "icon-filter": "brightness(0) invert(1)",
-    "card-bg": "rgba(24,28,40,0.94)",
-    "card-solid": "#181c28",
-    dot: "rgba(255,255,255,0.12)",
-    "chip-bg": "rgba(148,163,184,0.14)",
-    "pill-bg": "rgba(26,29,39,0.95)",
-    "dock-bg": "rgba(26,29,39,0.95)"
-  }
-};
+var diagramToneColor = /* @__PURE__ */ __name((tone8, fallback = DIAGRAM_TONES.info) => tone8 && (pick(DIAGRAM_TONES, tone8) || (/^#[0-9a-f]{3,8}$/i.test(tone8) ? tone8 : null)) || fallback, "diagramToneColor");
 
 // packages/diagram-core/src/domain/groupVariants.ts
 var GROUP_VARIANTS = {
@@ -1577,10 +1543,6 @@ function layoutSequence(seq, opts) {
 }
 __name(layoutSequence, "layoutSequence");
 
-// packages/diagram-core/src/domain/appData.ts
-var APP_GLYPH_NAMES = ["database", "architecture", "settings", "chart", "server", "cpu", "backup", "swap", "cloud", "info", "pin", "clock", "moon", "sun", "chevronLeft", "chevronRight", "chevronUp", "chevronDown"];
-var OPS = ["sum", "sub", "mul", "div", "min", "max", "round", "pct", "if", "eq", "gt", "lt"];
-
 // packages/diagram-core/src/domain/compoundLayout.ts
 var geomOf = /* @__PURE__ */ __name((g) => ({ ...DEFAULT_GEOMETRY, ...g || {} }), "geomOf");
 function isRadialLayout(serviceCount, opts = {}) {
@@ -2181,10 +2143,10 @@ function serviceCell(id, service, shape, category, x, y, label2, _parentId, w = 
   const container = `        <mxCell id="${grpId}" value="" style="fillColor=${cat.tint};strokeColor=${cat.stroke};rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=10;fontColor=${cat.stroke};fontFamily=Helvetica;container=1;collapsible=0;shadow=1;strokeWidth=2;" vertex="1" parent="${parent}">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
-  const icon2 = `        <mxCell id="${svcId}" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=${cat.fill};strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(shape)};fontFamily=Helvetica;shadow=1;" value="${val}" vertex="1" parent="${grpId}">
+  const icon = `        <mxCell id="${svcId}" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=${cat.fill};strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(shape)};fontFamily=Helvetica;shadow=1;" value="${val}" vertex="1" parent="${grpId}">
           <mxGeometry x="${iconX}" y="${iconY}" width="48" height="48" as="geometry" />
         </mxCell>`;
-  return container + "\n" + icon2;
+  return container + "\n" + icon;
 }
 __name(serviceCell, "serviceCell");
 function edgeCell(id, source, target, dashed, exitX, exitY, entryX, entryY, type, label2) {
@@ -2333,8 +2295,8 @@ __name(legendPanel, "legendPanel");
 var SHAPE_BY_ICON = /* @__PURE__ */ new Map();
 for (const [shape, file] of Object.entries(SHAPE_ICONS)) if (!SHAPE_BY_ICON.has(file)) SHAPE_BY_ICON.set(file, shape);
 function shapeForService(name) {
-  const icon2 = iconForService(name);
-  return icon2 ? SHAPE_BY_ICON.get(icon2) : void 0;
+  const icon = iconForService(name);
+  return icon ? SHAPE_BY_ICON.get(icon) : void 0;
 }
 __name(shapeForService, "shapeForService");
 var DRAWIO_SHAPES = {
@@ -2376,9 +2338,7 @@ var RULES = {
   MISSING_SHAPE: { severity: "warning", repairable: false },
   BAD_PARENT: { severity: "warning", repairable: true },
   GROUP_CYCLE: { severity: "error", repairable: true },
-  SELF_LOOP: { severity: "info", repairable: false },
-  STEP_BAD_REF: { severity: "warning", repairable: true },
-  UNREACHABLE_STEP: { severity: "warning", repairable: false }
+  SELF_LOOP: { severity: "info", repairable: false }
 };
 var IMPLICIT_NODE_IDS = /* @__PURE__ */ new Set(["users"]);
 function validateDiagram(input, options = {}) {
@@ -2386,7 +2346,6 @@ function validateDiagram(input, options = {}) {
   const services = Array.isArray(input.services) ? input.services : [];
   const connections = Array.isArray(input.connections) ? input.connections : [];
   const groups = Array.isArray(input.groups) ? input.groups : [];
-  const steps = Array.isArray(input.steps) ? input.steps : [];
   const findings = [];
   const receipts = [];
   const add = /* @__PURE__ */ __name((code, message, ids) => findings.push({ code, severity: RULES[code]?.severity || "warning", message, ids }), "add");
@@ -2503,38 +2462,6 @@ function validateDiagram(input, options = {}) {
     if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || s.shape || shapeForService(s.service)) continue;
     add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}) resolves to NO AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
   }
-  const validEdgeIds = new Set(repairedConnections.map((c) => c?.id).filter(Boolean));
-  let repairedSteps = steps;
-  let stepsMutated = false;
-  const outSteps = steps.map((st, i) => {
-    if (!st) return st;
-    let step = st, changed = false;
-    const label2 = st.title || st.eyebrow || `#${i + 1}`;
-    const filterRefs = /* @__PURE__ */ __name((key, valid, kind) => {
-      const arr = st[key];
-      if (!Array.isArray(arr)) return;
-      const bad = arr.filter((id) => !valid.has(id));
-      if (!bad.length) return;
-      add("STEP_BAD_REF", `Step ${i + 1} ("${typeof label2 === "string" ? label2 : "step"}") references missing ${kind}: ${bad.map((x) => `"${x}"`).join(", ")}.`, bad);
-      if (repair) {
-        step = { ...step, [key]: arr.filter((id) => valid.has(id)) };
-        changed = true;
-        receipt("STEP_BAD_REF", "dropped-step-refs", `step ${i + 1}: removed missing ${kind} ${bad.map((x) => `"${x}"`).join(", ")}`);
-      }
-    }, "filterRefs");
-    filterRefs("nodes", nodeIds, "node id(s)");
-    filterRefs("edges", validEdgeIds, "edge id(s)");
-    filterRefs("groups", validGroupIds, "group id(s)");
-    filterRefs("zoom", /* @__PURE__ */ new Set([...nodeIds, ...validGroupIds]), "zoom target(s)");
-    if (changed) stepsMutated = true;
-    const src = repair ? step : st;
-    const nothing = !src.nodes?.length && !src.edges?.length && !src.groups?.length && !(Array.isArray(src.zoom) ? src.zoom.length : false);
-    if (nothing && (Array.isArray(st.nodes) || Array.isArray(st.edges) || Array.isArray(st.groups) || Array.isArray(st.zoom))) {
-      add("UNREACHABLE_STEP", `Step ${i + 1} ("${typeof label2 === "string" ? label2 : "step"}") highlights/frames no valid element — the beat is a no-op focus. Add at least one node/edge/group, or an intro beat (cardSide:'full').`, []);
-    }
-    return step;
-  });
-  if (stepsMutated) repairedSteps = outSteps;
   const counts = { error: 0, warning: 0, info: 0 };
   for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
   const report = {
@@ -2547,8 +2474,7 @@ function validateDiagram(input, options = {}) {
   const repaired = {
     services: repairedServices,
     connections: repairedConnections,
-    groups: repairedGroups,
-    steps: repairedSteps
+    groups: repairedGroups
   };
   return { report, repaired };
 }
@@ -4213,13 +4139,13 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
     });
   }
   rails.forEach((r2, k) => {
-    let a = 0, z15 = n - 1;
+    let a = 0, z13 = n - 1;
     const s0 = r2.span?.[0], s1 = r2.span?.[1];
     if (r2.span?.length === 2 && s0 != null && s1 != null && idx.has(s0) && idx.has(s1)) {
       a = Math.min(idx.get(s0), idx.get(s1));
-      z15 = Math.max(idx.get(s0), idx.get(s1));
+      z13 = Math.max(idx.get(s0), idx.get(s1));
     }
-    const top = bands[a]?.y ?? PAD, bot = bands[z15] ? bands[z15].y + bands[z15].h : H - PAD;
+    const top = bands[a]?.y ?? PAD, bot = bands[z13] ? bands[z13].y + bands[z13].h : H - PAD;
     const x = W0 - PAD + RAIL_GAP + k * (RAIL_W + RAIL_GAP);
     const c = diagramToneColor(r2.tone, diagramToneColor("neutral"));
     cells.push(vertex(`rail-${k}`, label(r2.label), `${TEXT}rounded=1;arcSize=18;horizontal=0;fillColor=${c};fillOpacity=16;strokeColor=${c};strokeWidth=1.5;fontSize=14;fontStyle=1;`, x, top + dy, RAIL_W, bot - top));
@@ -4597,8 +4523,8 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
     const x0 = b.x0 - (i ? GAP2 / 2 : 0), x1 = b.x0 + b.w + GAP2 / 2 - 2;
     cells.push(vertex(`stage-${b.s.id}`, label(b.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
   });
-  const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone9, prefix) => {
-    const c = diagramToneColor(tone9);
+  const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone8, prefix) => {
+    const c = diagramToneColor(tone8);
     let yy = y0;
     list.forEach((t, k) => {
       cells.push(vertex(`${prefix}-${k}`, label(t), `${TEXT}rounded=1;arcSize=10;fillColor=${c};fillOpacity=13;strokeColor=${c};align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontSize=${CHIP};`, x, yy + dy, cw, hs[k]));
@@ -4900,10 +4826,10 @@ var classCells = /* @__PURE__ */ __name((doc, dy) => {
   const cells = [];
   for (const c of cls) {
     const nd = g.nodes[c.id], mm = m.get(c.id);
-    const tone9 = c.stereotype ? diagramToneColor(STEREO_TONE[c.stereotype.toLowerCase()] ?? "neutral") : diagramToneColor("neutral");
+    const tone8 = c.stereotype ? diagramToneColor(STEREO_TONE[c.stereotype.toLowerCase()] ?? "neutral") : diagramToneColor("neutral");
     const cid = `class-${c.id}`;
     const head = (c.stereotype ? `&lt;span style=&quot;font-size:12px;font-weight:normal&quot;&gt;${htmlValue(`«${c.stereotype}»`)}&lt;/span&gt;&lt;br&gt;` : "") + label(c.name);
-    cells.push(vertex(cid, head, `swimlane;childLayout=stackLayout;horizontal=1;startSize=${mm.nameH};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontStyle=${c.stereotype === "abstract" ? 3 : 1};fillColor=${tone9}29;swimlaneFillColor=${BG};strokeColor=${tone9};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
+    cells.push(vertex(cid, head, `swimlane;childLayout=stackLayout;horizontal=1;startSize=${mm.nameH};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontStyle=${c.stereotype === "abstract" ? 3 : 1};fillColor=${tone8}29;swimlaneFillColor=${BG};strokeColor=${tone8};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
     const member = `${TEXT}text;align=left;verticalAlign=top;spacingLeft=${PADX2 - 4};spacingTop=2;fontFamily=Courier New;fontSize=12;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;`;
     cells.push(vertex(`${cid}-attributes`, lines(c.attributes || []), member, 0, mm.nameH, mm.w, mm.atH - 1, cid));
     cells.push(vertex(`${cid}-divider`, "", `line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=${LINE};`, 0, mm.nameH + mm.atH - 1, mm.w, 2, cid));
@@ -4987,13 +4913,10 @@ function createBuilders(deps, architecture, players) {
   const getDraft = /* @__PURE__ */ __name((id) => draftOf(diagrams, id, `Unknown draftId "${id}". Call diagram_create first.`), "getDraft");
   const getSeqDraft = /* @__PURE__ */ __name((id) => draftOf(sequences, id, `Unknown sequenceId "${id}". Call sequence_create first.`), "getSeqDraft");
   const getFlowDraft = /* @__PURE__ */ __name((id) => draftOf(flows, id, `Unknown flowId "${id}". Call <type>_create first.`), "getFlowDraft");
-  const archTabs = /* @__PURE__ */ __name((d) => d.tabs = d.tabs || [{ id: "arch", kind: "architecture" }], "archTabs");
   return {
     // ── Architecture drafts ──
     createDiagram(o) {
-      const { title, subtitle, caption, direction, stepZoom, stepFocus, ...rest } = o;
-      const id = diagrams.create({ title, subtitle: subtitle || "", caption, direction: direction || "LR", services: [], connections: [], groups: [], stepZoom: !!stepZoom, stepFocus: !!stepFocus, ...rest });
-      return { id };
+      return { id: diagrams.create({ title: o.title, subtitle: o.subtitle || "", services: [], connections: [], groups: [], sequences: [] }) };
     },
     getDraft,
     addServices(id, services) {
@@ -5011,18 +4934,17 @@ function createBuilders(deps, architecture, players) {
       d.groups.push(...groups);
       return d;
     },
-    addSequenceTab(id, sequence, tabLabel, tabId) {
+    addSequence(id, sequence, pageName, pageId) {
       const d = getDraft(id);
-      const tabs = archTabs(d);
-      const tid = tabId || `seq${tabs.filter((t) => t.kind === "sequence").length + 1}`;
-      tabs.push({ id: tid, kind: "sequence", ...tabLabel ? { label: tabLabel } : {}, sequence });
-      return { draft: d, tabId: tid };
+      const pid = pageId || `seq${d.sequences.length + 1}`;
+      d.sequences.push({ id: pid, label: pageName, sequence });
+      return { draft: d, pageId: pid };
     },
-    /** Render a draft to .drawio (the auto-layout path, plus a page per sequence tab), then discard it unless `keep`. */
+    /** Render a draft to .drawio (the auto-layout path, plus a page per sequence), then discard it unless `keep`. */
     async renderDiagram(id, outputPath, { keep }) {
       const d = getDraft(id);
       const { report, repaired } = validateDiagram({ services: d.services, connections: d.connections, groups: d.groups }, { repair: true });
-      const pages = (d.tabs || []).flatMap((t) => t.kind === "sequence" && t.sequence ? [{ name: plainText(t.label) || "Sequence", model: sequenceModel({ ...t.sequence, title: t.sequence.title || plainText(t.title) }) }] : []);
+      const pages = d.sequences.map((p) => ({ name: p.label || "Sequence", model: sequenceModel({ ...p.sequence, title: p.sequence.title || "" }) }));
       const { written } = await architecture.autoGenerateDrawio({
         title: d.title,
         subtitle: d.subtitle,
@@ -5049,7 +4971,7 @@ function createBuilders(deps, architecture, players) {
     },
     // ── Sequence drafts ──
     createSequence(o) {
-      return { id: sequences.create({ title: o.title, subtitle: o.subtitle || "", participants: [], events: [], fragments: [], groups: [], autoActivate: o.autoActivate !== false, autoplay: !!o.autoplay, stepMs: o.stepMs }) };
+      return { id: sequences.create({ title: o.title, subtitle: o.subtitle || "", participants: [], events: [], fragments: [], groups: [], autoActivate: o.autoActivate !== false }) };
     },
     getSequence: getSeqDraft,
     addParticipants(id, participants) {
@@ -5336,487 +5258,109 @@ var DrawioCliExporter = class {
 };
 
 // server/adapters/inbound/mcp/tools/architecture.ts
-import { z as z5 } from "zod";
+import { z as z3 } from "zod";
 
 // server/domain/schemas/architecture.ts
-import { z as z4 } from "zod";
-
-// server/domain/schemas/layout.ts
 import { z as z2 } from "zod";
 
-// server/domain/shared/self-contained.ts
-var REMOTE = String.raw`(?:https?:)?\/\/`;
-var PATTERNS = [
-  // Attributes fetched on any element (img, script, iframe, source, video,
-  // embed, object, input type=image, svg image/use …).
-  new RegExp(String.raw`\b(?:src|srcset|poster|data|xlink:href)\s*=\s*["']?\s*${REMOTE}`, "gi"),
-  // href only loads on <link> and on svg <image>/<use>/<script>/<feImage>.
-  new RegExp(String.raw`<(?:link|image|use|script|feImage)\b[^>]*\bhref\s*=\s*["']?\s*${REMOTE}`, "gi"),
-  new RegExp(String.raw`url\(\s*["']?\s*${REMOTE}`, "gi"),
-  new RegExp(String.raw`@import\s+(?!url\()["']?\s*${REMOTE}`, "gi"),
-  new RegExp(String.raw`\bimport\s*\(\s*["'\`]${REMOTE}|\bimportScripts\s*\(\s*["'\`]${REMOTE}|\bfrom\s+["']${REMOTE}`, "g"),
-  new RegExp(String.raw`<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*url\s*=\s*${REMOTE}`, "gi")
-];
-var DATA_ISLAND = /<script\b[^>]*type\s*=\s*["']application\/json["'][^>]*>[\s\S]*?<\/script>/gi;
-function remoteLoads(text2) {
-  const scanned = String(text2).replace(DATA_ISLAND, (m) => " ".repeat(m.length));
-  const hits = [];
-  for (const re of PATTERNS) {
-    for (const m of scanned.matchAll(re)) hits.push(scanned.slice(m.index, m.index + 120).replace(/\s+/g, " "));
-  }
-  return hits;
-}
-__name(remoteLoads, "remoteLoads");
-
-// server/domain/schemas/app.ts
-import { z } from "zod";
-var langText = z.union([z.string(), z.record(z.string(), z.string())]);
-var dataKey = z.string().regex(/^[A-Za-z_][A-Za-z0-9_.-]{0,79}$/, "letters, digits, _ . - (starting with a letter or _)");
-var exprSchema = z.lazy(() => z.union([
-  z.number(),
-  z.string().max(300),
-  z.boolean(),
-  z.object({ ref: dataKey.describe("A key of spec.data or the name of a spec.metrics formula.") }).strict(),
-  z.object({ op: z.enum(OPS).describe("sum, sub, mul, div, min, max, round [x, digits], pct [part, whole], if [cond, then, else], eq, gt, lt"), args: z.array(exprSchema).max(32) }).strict()
-]));
-var formatSchema = z.object({
-  style: z.enum(["number", "currency", "percent"]).optional(),
-  currency: z.string().regex(/^[A-Z]{3}$/).optional().describe("ISO 4217 code, e.g. USD, BRL, EUR (default USD)."),
-  compact: z.boolean().optional().describe("Compact notation: 29.7k, 1.2M."),
-  digits: z.number().int().min(0).max(6).optional(),
-  prefix: z.string().max(20).optional(),
-  suffix: z.string().max(30).optional().describe("e.g. '/mo'.")
-}).strict();
-var displaySchema = z.union([exprSchema, z.object({ value: exprSchema, format: formatSchema.optional() }).strict()]);
-var textSchema = z.union([langText, displaySchema]);
-var specDataSchema = z.record(dataKey, z.union([z.number(), z.string().max(500), z.boolean()])).describe("App-shell inputs: initial values a form card edits (bind) and formulas read ({ ref }).");
-var specMetricsSchema = z.record(dataKey, exprSchema).describe("App-shell formulas by name, e.g. { total: { op: 'sum', args: [{ ref: 'a' }, { ref: 'b' }] } }.");
-var tone8 = z.enum(["green", "accent", "orange", "blue", "purple", "muted", "text"]);
-var icon = z.string().max(120).describe(`A glyph (${APP_GLYPH_NAMES.join(", ")}) or an AWS service name for its official icon.`);
-var option = z.object({ value: z.union([z.string().max(120), z.number(), z.boolean()]), label: langText, sub: langText.optional() }).strict();
-var fieldSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("segmented"), bind: dataKey, label: langText.optional(), info: langText.optional(), options: z.array(option).min(1).max(6) }).strict(),
-  z.object({ kind: z.literal("number"), bind: dataKey, label: langText.optional(), info: langText.optional(), min: z.number().optional(), max: z.number().optional(), step: z.number().positive().optional() }).strict(),
-  z.object({ kind: z.literal("select"), bind: dataKey, label: langText.optional(), info: langText.optional(), options: z.array(option).min(1).max(50) }).strict(),
-  z.object({ kind: z.literal("meter"), label: langText.optional(), info: langText.optional(), caption: langText.optional(), value: exprSchema, max: exprSchema, display: displaySchema.optional(), legend: langText.optional(), right: displaySchema.optional() }).strict(),
-  z.object({ kind: z.literal("note"), text: textSchema }).strict()
-]);
-var kvRow = z.object({ label: langText, sub: langText.optional(), chip: z.string().max(12).optional(), value: displaySchema, tone: tone8.optional() }).strict();
-var totalRow = z.object({ label: langText, value: displaySchema, tone: tone8.optional() }).strict();
-var BASE_COMPONENT_PROPS = {
-  "sidebar.brand": z.object({ title: langText.optional(), subtitle: langText.optional(), icon: icon.optional(), themeToggle: z.boolean().optional() }).strict(),
-  "sidebar.language": z.object({}).strict(),
-  "sidebar.nav": z.object({ title: langText.optional() }).strict(),
-  "sidebar.summary": z.object({
-    eyebrow: langText.optional(),
-    value: displaySchema.optional(),
-    tone: tone8.optional(),
-    context: displaySchema.optional(),
-    select: z.object({ bind: dataKey, label: langText.optional(), options: z.array(option).min(1).max(50) }).strict().optional(),
-    unit: langText.optional(),
-    rows: z.array(kvRow).max(12).optional(),
-    totals: z.array(totalRow).max(6).optional(),
-    footer: z.array(z.object({ icon: icon.optional(), label: langText, value: displaySchema }).strict()).max(6).optional(),
-    collapsed: z.boolean().optional()
-  }).strict(),
-  "page.header": z.object({ eyebrow: langText.optional(), title: langText, subtitle: langText.optional(), icon: icon.optional() }).strict(),
-  "page.form": z.object({ title: langText, icon: icon.optional(), tone: tone8.optional(), info: langText.optional(), fields: z.array(fieldSchema).max(20) }).strict(),
-  "page.result": z.object({
-    title: langText,
-    icon: icon.optional(),
-    tone: tone8.optional(),
-    kpis: z.array(z.object({ label: langText, value: displaySchema, tone: tone8.optional() }).strict()).max(8).optional(),
-    rows: z.array(kvRow).max(30).optional(),
-    subtotal: totalRow.optional(),
-    adjustments: z.array(totalRow).max(8).optional(),
-    total: totalRow.optional(),
-    callout: z.object({ text: textSchema, tone: z.enum(["warn", "info"]).optional() }).strict().optional()
-  }).strict(),
-  "page.section": z.object({ title: langText, icon: icon.optional(), tone: tone8.optional(), about: langText.optional(), aboutLabel: langText.optional(), eyebrow: langText.optional() }).strict(),
-  "page.services": z.object({
-    columns: z.number().int().min(1).max(4).optional(),
-    items: z.array(z.object({ title: langText, service: z.string().max(120).optional(), tag: langText.optional(), value: displaySchema.optional(), tone: tone8.optional(), text: langText.optional() }).strict()).max(40)
-  }).strict(),
-  "page.text": z.object({ text: textSchema }).strict(),
-  "page.architecture": z.object({ title: langText.optional(), icon: icon.optional(), height: z.string().max(40).regex(/^[0-9a-z%().+\-*/ ]+$/i).optional(), dock: z.boolean().optional() }).strict()
-};
-var nestedEntry = z.union([
-  z.string(),
-  z.object({ component: z.string(), props: z.record(z.string(), z.unknown()).optional() }).strict()
-]);
-var APP_COMPONENT_PROPS = {
-  ...BASE_COMPONENT_PROPS,
-  "page.grid": z.object({ columns: z.number().int().min(1).max(4).optional(), items: z.array(nestedEntry).max(24) }).strict()
-};
-var appPageSchema = z.object({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/i, "letters, digits, -"),
-  label: langText,
-  icon: icon.optional(),
-  badge: displaySchema.optional().describe("Value shown at the right of the nav item, e.g. a monthly total."),
-  components: z.array(nestedEntry).max(40)
-}).strict();
-var appConfigSchema = z.object({
-  sidebar: z.array(nestedEntry).max(10).optional().describe("Sidebar components in order (default: brand, language, nav, summary). sidebar.summary is pinned to the bottom."),
-  pages: z.array(appPageSchema).min(1).max(20),
-  startPage: z.string().optional(),
-  example: z.object({ data: specDataSchema.optional(), metrics: specMetricsSchema.optional() }).strict().optional().describe("Generic example data used by preview_layout when the spec has none.")
-}).strict();
-
-// server/domain/schemas/layout.ts
-var SLOTS = ["dock", "stepCard", "nodeModal", "header"];
-var slotEnum = z2.enum(SLOTS, { error: /* @__PURE__ */ __name(() => `unknown slot; valid slots: ${SLOTS.join(", ")}`, "error") });
-var DOCK_TOKENS = ["dock-txt", "dock-muted", "accent", "accent-txt"];
-var THEME_TOKENS = [...Object.keys(DIAGRAM_THEME.light), ...DOCK_TOKENS];
-var nameRe = /^[a-z0-9][a-z0-9._-]*$/i;
-var layoutName = z2.string().regex(nameRe, "letters, digits, . _ - (starting with a letter or digit)");
-var componentId = z2.string().regex(/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9-]*)+$/, "dotted id such as dock.cost or my.badge");
-var jsonValue = z2.lazy(() => z2.union([z2.string(), z2.number(), z2.boolean(), z2.null(), z2.array(jsonValue), z2.record(z2.string(), jsonValue)]));
-var propsSchema = z2.record(z2.string(), jsonValue);
-var slotEntrySchema = z2.union([
-  componentId,
-  z2.object({
-    component: componentId.describe("Component id from list_components (built-in like dock.cost, or a registered custom one)."),
-    props: propsSchema.optional().describe("Props for this component; validated against its schema.")
-  }).strict()
-]);
-var position = {
-  before: componentId.optional().describe("Insert/move before this component."),
-  after: componentId.optional().describe("Insert/move after this component."),
-  index: z2.number().int().min(0).optional().describe("Insert/move at this index.")
-};
-var patchOpSchema = z2.discriminatedUnion("op", [
-  z2.object({ op: z2.literal("add"), slot: slotEnum, component: componentId, props: propsSchema.optional(), ...position }).strict(),
-  z2.object({ op: z2.literal("remove"), slot: slotEnum, component: componentId }).strict(),
-  z2.object({ op: z2.literal("move"), slot: slotEnum, component: componentId, ...position }).strict(),
-  z2.object({ op: z2.literal("replace"), slot: slotEnum, component: componentId, with: componentId, props: propsSchema.optional() }).strict(),
-  z2.object({ op: z2.literal("props"), slot: slotEnum, component: componentId, props: propsSchema }).strict()
-]);
-var cssValue = z2.string().max(300).regex(/^[^;{}<>\\]*$/, "may not contain ; { } < > or \\").refine((v) => remoteLoads(v).length === 0, "may not load a remote resource (url(https://…)); the page must stay self-contained");
-var themeMode = z2.object(Object.fromEntries(THEME_TOKENS.map((t) => [t, cssValue.optional()]))).strict();
-var localPath = z2.string().max(400).refine((p) => !/^[a-z][a-z0-9+.-]*:/i.test(p) || /^[a-z]:[\\/]/i.test(p), "must be a local file path, not a URL");
-var IMAGE_DATA_URI = /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
-var localImage = z2.string().max(7e5).refine(
-  (p) => IMAGE_DATA_URI.test(p) || p.length <= 400 && (!/^[a-z][a-z0-9+.-]*:/i.test(p) || /^[a-z]:[\\/]/i.test(p)),
-  "must be a local file path or a data:image/…;base64 URI, not a URL"
-);
-var layoutThemeSchema = z2.object({
-  light: themeMode.optional(),
-  dark: themeMode.optional(),
-  fontFamily: cssValue.optional(),
-  css: localPath.optional().describe("A local CSS file injected into the page <head> (after the theme tokens)."),
-  cssText: z2.string().max(2e5).optional().describe("CSS text injected after `css` (a portable spec carries its layout CSS here). Local only: url(https://…) and remote @import are rejected.")
-}).strict();
-var layoutBrandingSchema = z2.object({
-  name: z2.string().max(80).optional().describe("Product/brand name: shown by dock.brand and used as the page <title>."),
-  logo: localImage.optional().describe("Local image (png, jpg, gif, webp, svg; ≤ 512 KB) inlined for dock.brand — or a data:image/…;base64 URI."),
-  favicon: localImage.optional().describe("Local image inlined as the page icon — or a data:image/…;base64 URI.")
-}).strict();
-var layoutSchema = z2.object({
-  name: layoutName.optional(),
-  description: z2.string().max(500).optional(),
-  extends: layoutName.optional().describe("Layout this one starts from (a preset such as 'default' or 'cost', or a saved layout). Default 'default'."),
-  slots: z2.object(Object.fromEntries(SLOTS.map((s) => [s, z2.array(slotEntrySchema).optional()]))).strict().optional().describe("Full component list per slot, in order (replaces the inherited list for that slot)."),
-  patch: z2.array(patchOpSchema).optional().describe("Edits applied after `slots`: add / remove / move / replace a component, or change its props."),
-  theme: layoutThemeSchema.optional(),
-  branding: layoutBrandingSchema.optional(),
-  shell: z2.enum(["document", "app"]).optional().describe("Page family. 'document' (default): caption + tab rail + canvas + dock, exactly as before. 'app': a sidebar + pages app assembled from the app-shell components (see `app`)."),
-  app: appConfigSchema.optional().describe("The app shell (shell: 'app'): sidebar components, pages with their components, start page, and generic example data for previews.")
-}).strict();
-var layoutRefSchema = z2.union([layoutName, layoutSchema]);
-
 // server/domain/schemas/sequence.ts
-import { z as z3 } from "zod";
-var seqToneEnum = z3.enum(["accent", "info", "success", "warn", "danger", "neutral"]);
-var seqBadgeEnum = z3.enum(["gate", "keyless", "async", "sync", "phase", "fail"]);
-var proofRefSchema = z3.object({
-  repo: z3.string().optional().describe("Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link."),
-  path: z3.string().optional().describe("File path within the repo (e.g. 'lib/sequence-generator.js')."),
-  ref: z3.string().optional().describe("Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference."),
-  lines: z3.union([z3.number(), z3.string(), z3.array(z3.number())]).optional().describe("Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines."),
-  url: z3.string().optional().describe("Explicit link URL — overrides repo/path/ref/lines construction."),
-  text: z3.string().optional().describe("Link label (defaults to path:lines or the URL).")
+import { z } from "zod";
+var participantSchema = z.object({
+  id: z.string().describe("Stable id referenced by messages (from/to) and notes/fragments."),
+  label: z.string().describe("Header label shown on the lifeline (e.g. 'Lambda seed', 'RHBK')."),
+  sub: z.string().optional().describe("Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk')."),
+  actor: z.boolean().optional().describe("Render as a UML stick-figure actor instead of a boxed service (for a human role like SA/Dev)."),
+  stereotype: z.string().optional().describe("UML stereotype shown above a boxed header in guillemets (e.g. 'boundary', 'control', 'entity', 'service'). Ignored for actors.")
 });
-var proofSchema = z3.union([z3.string(), proofRefSchema]);
-var participantSchema = z3.object({
-  id: z3.string().describe("Stable id referenced by messages (from/to) and notes/fragments."),
-  label: z3.string().describe("Header label shown on the lifeline (e.g. 'Lambda seed', 'RHBK')."),
-  sub: z3.string().optional().describe("Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk')."),
-  service: z3.string().optional().describe("Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path"),
-  icon: z3.string().optional().describe("Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix)."),
-  actor: z3.boolean().optional().describe("Render as a UML stick-figure actor instead of a boxed service (for a human role like SA/Dev)."),
-  stereotype: z3.string().optional().describe("UML stereotype shown above a boxed header in guillemets (e.g. 'boundary', 'control', 'entity', 'service'). Ignored for actors.")
+var messageSchema = z.object({
+  id: z.string().describe("Stable id (referenced by fragment start/end/divider anchors)."),
+  from: z.string().describe("Source participant id. Ignored when `found` is true (message originates from a boundary dot)."),
+  to: z.string().describe("Target participant id (== from for a self-message). Ignored when `lost` is true (message vanishes at a boundary dot)."),
+  label: z.string().optional().describe("Arrow label (the call/return, kept short)."),
+  style: z.enum(["solid", "dashed"]).optional().describe("Legacy: solid (call) or dashed (return). Prefer `arrow`. A bare `style:'dashed'` is treated as arrow:'reply'."),
+  arrow: z.enum(["sync", "async", "reply"]).optional().describe("UML arrowhead: sync = solid line + filled head (synchronous call, default); async = solid line + open head (asynchronous signal); reply = dashed line + open head (return/response)."),
+  activate: z.boolean().optional().describe("Force-start an execution/activation bar on the `to` participant at this step (explicit-activation mode). If any message sets activate/deactivate, auto-activation is disabled and bars are driven only by these flags."),
+  deactivate: z.boolean().optional().describe("Force-close the innermost open activation bar on the `from` participant at this step (typically on a reply)."),
+  create: z.boolean().optional().describe("UML create message: the `to` participant is instantiated here — its header drops down to this row and its lifeline starts at this step (nothing drawn above)."),
+  destroy: z.boolean().optional().describe("UML destroy message: the `to` participant is destroyed here — its lifeline ends with an X at this step."),
+  found: z.boolean().optional().describe("Found message: origin is a filled boundary dot (unknown/external sender); `from` is ignored for geometry."),
+  lost: z.boolean().optional().describe("Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry.")
 });
-var seqCodeBlockSchema = z3.object({
-  id: z3.string().max(60).optional(),
-  label: z3.string().max(120).describe("File name or title shown on the block header, e.g. 'eks.tf'."),
-  lang: z3.string().max(30).optional().describe("Language tag on the header (default: from the label's extension)."),
-  code: z3.string().describe("The file content (whitespace preserved)."),
-  collapsed: z3.boolean().optional().describe("Start collapsed (default: only the first block starts open)."),
-  maxLines: z3.number().int().min(3).max(500).optional().describe("Lines shown before 'Show more' (default 20).")
-}).strict();
-var messageSchema = z3.object({
-  id: z3.string().describe("Stable id (referenced by fragment start/end/divider anchors)."),
-  from: z3.string().describe("Source participant id. Ignored when `found` is true (message originates from a boundary dot)."),
-  to: z3.string().describe("Target participant id (== from for a self-message). Ignored when `lost` is true (message vanishes at a boundary dot)."),
-  label: z3.string().optional().describe("Arrow label (the call/return, kept short)."),
-  style: z3.enum(["solid", "dashed"]).optional().describe("Legacy: solid (call) or dashed (return). Prefer `arrow`. A bare `style:'dashed'` is treated as arrow:'reply'."),
-  arrow: z3.enum(["sync", "async", "reply"]).optional().describe("UML arrowhead: sync = solid line + filled head (synchronous call, default); async = solid line + open head (asynchronous signal); reply = dashed line + open head (return/response)."),
-  activate: z3.boolean().optional().describe("Force-start an execution/activation bar on the `to` participant at this step (explicit-activation mode). If any message sets activate/deactivate, auto-activation is disabled and bars are driven only by these flags."),
-  deactivate: z3.boolean().optional().describe("Force-close the innermost open activation bar on the `from` participant at this step (typically on a reply)."),
-  create: z3.boolean().optional().describe("UML create message: the `to` participant is instantiated here — its header drops down to this row and its lifeline starts at this step (nothing drawn above)."),
-  destroy: z3.boolean().optional().describe("UML destroy message: the `to` participant is destroyed here — its lifeline ends with an X at this step."),
-  found: z3.boolean().optional().describe("Found message: origin is a filled boundary dot (unknown/external sender); `from` is ignored for geometry."),
-  lost: z3.boolean().optional().describe("Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry."),
-  tone: seqToneEnum.optional().describe("Accent for the arrow when it is the active step (default accent/orange)."),
-  badge: seqBadgeEnum.optional().describe("Semantic badge shown on the step: gate (can abort), keyless, async, sync, phase, fail."),
-  title: z3.string().optional().describe("Narration-panel heading for this step (falls back to `label`)."),
-  flow: z3.string().optional().describe("Small sub-line under the panel title (e.g. 'SA/Dev → CodeCommit')."),
-  desc: z3.string().optional().describe("Panel description. Inline markdown: **bold**, `code`, *italic*."),
-  proof: proofSchema.optional().describe("Panel 'proof' line: either free text (inline `code` supported) OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link to the exact file@ref/lines."),
-  code: z3.string().optional().describe("Optional fenced snippet under the description (preserves whitespace)."),
-  codeLabel: z3.string().optional().describe("Uppercase label on the code block header (e.g. 'handler.py', 'asl')."),
-  codeBlocks: z3.array(seqCodeBlockSchema).max(20).optional().describe("Several files on this event, each a collapsible block with its own header, copy button and chevron (the first open, the rest collapsed unless `collapsed` says otherwise). Use instead of code/codeLabel."),
-  codeSplit: z3.enum(["markers"]).optional().describe("Opt-in: split `code` at '===== name =====' lines into collapsible blocks. Without it a single code string is never split.")
+var noteSchema = z.object({
+  id: z.string(),
+  over: z.array(z.string()).min(1).describe("Participant id(s) the note spans (1 = single lifeline, 2 = from→to span)."),
+  label: z.string().describe("Text inside the note band.")
 });
-var noteSchema = z3.object({
-  id: z3.string(),
-  over: z3.array(z3.string()).min(1).describe("Participant id(s) the note spans (1 = single lifeline, 2 = from→to span)."),
-  label: z3.string().describe("Text inside the note band."),
-  tone: seqToneEnum.optional(),
-  badge: seqBadgeEnum.optional(),
-  title: z3.string().optional().describe("Narration-panel heading (falls back to `label`)."),
-  flow: z3.string().optional(),
-  desc: z3.string().optional().describe("Panel description (inline markdown)."),
-  proof: proofSchema.optional().describe("Free text (inline markdown) or a structured source ref rendered as a link.")
-});
-var eventSchema = z3.discriminatedUnion("kind", [
-  messageSchema.extend({ kind: z3.literal("message") }),
-  noteSchema.extend({ kind: z3.literal("note") })
+var eventSchema = z.discriminatedUnion("kind", [
+  messageSchema.extend({ kind: z.literal("message") }),
+  noteSchema.extend({ kind: z.literal("note") })
 ]);
-var fragmentSchema = z3.object({
-  kind: z3.enum(["alt", "opt", "loop", "par", "break", "critical", "ref", "neg", "assert"]).describe("UML combined-fragment operator (alt/opt/loop/par/break/critical/ref/neg/assert)."),
-  label: z3.string().describe("Guard/label shown in the fragment's top-left tab (e.g. 'fornecedor inválido')."),
-  startId: z3.string().describe("Event id where the fragment begins (inclusive)."),
-  endId: z3.string().describe("Event id where the fragment ends (inclusive)."),
-  dividers: z3.array(z3.object({
-    beforeId: z3.string().describe("Event id before which the divider line is drawn."),
-    label: z3.string().describe("Divider label (e.g. '[else] fornecedor active').")
-  })).optional().describe("Interior dividers (e.g. the 'else' of an alt)."),
-  tone: seqToneEnum.optional().describe("Accent color for the fragment frame and tab (default neutral).")
+var fragmentSchema = z.object({
+  kind: z.enum(["alt", "opt", "loop", "par", "break", "critical", "ref", "neg", "assert"]).describe("UML combined-fragment operator (alt/opt/loop/par/break/critical/ref/neg/assert)."),
+  label: z.string().describe("Guard/label shown in the fragment's top-left tab (e.g. 'fornecedor inválido')."),
+  startId: z.string().describe("Event id where the fragment begins (inclusive)."),
+  endId: z.string().describe("Event id where the fragment ends (inclusive)."),
+  dividers: z.array(z.object({
+    beforeId: z.string().describe("Event id before which the divider line is drawn."),
+    label: z.string().describe("Divider label (e.g. '[else] fornecedor active').")
+  })).optional().describe("Interior dividers (e.g. the 'else' of an alt).")
 });
-var groupSchema = z3.object({
-  label: z3.string().describe("Container title shown on the group's top-left tab (e.g. 'AWS Control Plane')."),
-  participants: z3.array(z3.string()).min(1).describe("Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."),
-  tone: seqToneEnum.optional().describe("Accent color for the container border/tab (default neutral).")
+var groupSchema = z.object({
+  label: z.string().describe("Container title shown on the group's top-left tab (e.g. 'AWS Control Plane')."),
+  participants: z.array(z.string()).min(1).describe("Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost.")
 });
-var sequenceInputSchema = z3.object({
-  title: z3.string(),
-  subtitle: z3.string().optional(),
-  participants: z3.array(participantSchema),
-  events: z3.array(eventSchema),
-  fragments: z3.array(fragmentSchema).optional(),
-  groups: z3.array(groupSchema).optional().describe("Participant grouping boxes (aggregation containers, PlantUML `box`)."),
-  autoActivate: z3.boolean().optional().describe("Auto-derive execution/activation bars on the lifelines (default true). Ignored when any message sets activate/deactivate (explicit mode). Set false to hide activation bars entirely."),
-  autoplay: z3.boolean().optional().describe("Start playing on load. Default false (opens on step 1, user drives)."),
-  stepMs: z3.number().int().optional().describe("Default ms per step when playing (default 1300; the slider still adjusts).")
+var sequenceInputSchema = z.object({
+  title: z.string(),
+  subtitle: z.string().optional(),
+  participants: z.array(participantSchema),
+  events: z.array(eventSchema),
+  fragments: z.array(fragmentSchema).optional(),
+  groups: z.array(groupSchema).optional().describe("Participant grouping boxes (aggregation containers, PlantUML `box`)."),
+  autoActivate: z.boolean().optional().describe("Auto-derive execution/activation bars on the lifelines (default true). Ignored when any message sets activate/deactivate (explicit mode). Set false to hide activation bars entirely.")
 });
 
 // server/domain/schemas/architecture.ts
-var langText2 = z4.union([z4.string(), z4.record(z4.string(), z4.string())]);
-var httpUrl = z4.string().regex(/^https?:\/\/\S+$/i, "must be an http(s) URL");
-var bulletSchema = z4.union([
-  langText2,
-  z4.object({
-    text: langText2.describe("Bullet body text."),
-    strong: langText2.optional().describe("Bold lead rendered before the text (e.g. a term being defined). If omitted, a 'Lead — rest' / 'Lead: rest' prefix in `text` is auto-bolded."),
-    color: z4.string().optional().describe("Hex colour for this bullet's marker + lead (overrides the card tone)."),
-    icon: z4.string().optional().describe("Icon reference used as the bullet marker (replaces the dot)."),
-    glyph: z4.string().optional().describe("Single-char marker instead of the dot: '✓' (green), '✕' (red), '≈'/'△' (amber), '→', etc.")
-  })
-]);
-var toneEnum = z4.enum(["accent", "info", "success", "warn", "danger", "neutral", "survive", "degrade", "severed"]);
-var serviceSchema = z4.object({
-  id: z4.string(),
-  service: langText2.describe("Canonical AWS service name — THIS DRIVES ICON RESOLUTION, so keep it a clean service name, NOT a free-text label. Use the official full name (e.g. 'Amazon Simple Storage Service', 'Amazon SageMaker', 'NAT Gateway'); short forms ('Amazon S3', 'Amazon EC2') are fine. Do NOT bury it in prose or a component nickname ('Frontend Next.js (ECS Fargate)', 'aigov_lexml_v2 runtime') — that fails to resolve and the node renders as a bare initial. Put the human-readable name in `label` and the description in `role`. For non-AWS/self-hosted components with no AWS icon (vLLM, a model, a 3rd-party app), pass an explicit `icon` (e.g. 'tech-icons/x.svg'). Every node must be labeled."),
-  // Optional: the interactive HTML path resolves icons from `service` (or an
-  // explicit `icon`), and AGENTS.md tells agents not to guess shape names — but a
-  // valid AWS4 shape is still honoured as an icon fallback for free-text names.
-  shape: z4.string().optional().describe("Optional AWS4 shape name (see list_shapes). Only used as an icon fallback when `service` is free text; the .drawio tools are the ones that really key off shapes."),
-  icon: z4.string().optional().describe("Explicit icon reference — overrides name-based resolution. Bare name resolves under icons/ (e.g. 'Arch_Amazon-RDS_48.png'), prefixed path used as-is (e.g. 'aws-icons/custom.svg', 'tech-icons/postgresql.svg'). Set this whenever `service` is free-text or non-AWS so the node still gets a real icon instead of an initial."),
-  category: z4.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
-  label: langText2.optional().describe("Short human-readable display name shown under the node icon (e.g. 'Frontend Next.js', 'Runtime LexML'). Use this for the friendly/custom name so `service` can stay a clean, icon-resolvable AWS service name. Falls back to `service` when omitted."),
-  role: langText2.optional().describe("What this component DOES (the WHY). Shown as the description when the user CLICKS the node to open its detail modal. E.g. 'Authenticates API consumers via JWT', 'Stores order data with single-digit-ms reads'."),
-  parentId: z4.string().optional().describe("ID of the group this service belongs to (from the top-level `groups`). Enables arbitrary nesting: multi-VPC, AZs, accounts, on-prem. Takes precedence over `subnet`."),
-  subnet: z4.enum(["public", "private"]).optional().describe("Shortcut for single-VPC diagrams: auto-nests under AWS Cloud → VPC → public/private subnet when `groups` is not provided."),
-  external: z4.boolean().optional(),
-  isApi: z4.boolean().optional(),
-  pill: langText2.optional().describe("Short qualifier badge on the node (e.g. 'On-premises', 'In-Region', 'privado', 'GPU'). By default it renders beside the label; set `pillOverlay:true` to anchor it as a colored tag at the top edge of the node card (con18 style)."),
-  pillOverlay: z4.boolean().optional().describe("When true, the node's `pill` is drawn as a colored overlay tag inlaid in the top edge of the node card (like the 'On-premises'/'In-Region' badges), instead of inline next to the label."),
-  pillSide: z4.enum(["left", "right"]).optional().describe("Which end of the top edge the overlay pill sits on (only with `pillOverlay:true`). Default 'left'. Use 'right' to keep the node's tag clear of the tag on the container it sits in."),
-  // Per-node detail modal content. Everything here is editable per service and
-  // shown when the user clicks the node: role (above) + these key/value sections.
-  config: z4.object({
-    iac: z4.record(z4.string(), z4.union([z4.string(), z4.number(), z4.boolean()])).optional().describe("Configuration rows shown under 'Configuração (IaC)' in the node modal: e.g. { instanceClass: 'db.m7g.xlarge', engine: 'PostgreSQL 15.2', storage: '45 GB gp3' }."),
-    pricing: z4.record(z4.string(), z4.union([z4.string(), z4.number(), z4.boolean()])).optional().describe("Rows shown under 'Custo / dimensionamento' in the node modal: e.g. { replicas: 2, 'vCPU': 4, 'RAM': '16 GB', 'est. mensal': 'USD 320' }."),
-    pricingByEnv: z4.record(z4.string(), z4.record(z4.string(), z4.union([z4.string(), z4.number(), z4.boolean()]))).optional().describe("Cost/sizing rows per environment of `costs` ({ prod: {…}, poc: {…} }): the node modal shows the selected environment's rows (falling back to `pricing`)."),
-    label: langText2.optional().describe("Short display label shown under the node icon (in the diagram, not the modal).")
-  }).optional().describe("Per-node detail-modal content (clicking the node opens it) + IaC/pricing handoff. Freely editable per service.")
+var langText = z2.union([z2.string(), z2.record(z2.string(), z2.string())]);
+var serviceSchema = z2.object({
+  id: z2.string(),
+  service: langText.describe("Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."),
+  shape: z2.string().optional().describe("AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`."),
+  category: z2.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
+  label: langText.optional().describe("Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`."),
+  parentId: z2.string().optional().describe("ID of the group this service belongs to (from the top-level `groups`). Enables arbitrary nesting: multi-VPC, AZs, accounts, on-prem. Takes precedence over `subnet`."),
+  subnet: z2.enum(["public", "private"]).optional().describe("Shortcut for single-VPC diagrams: auto-nests under AWS Cloud → VPC → public/private subnet when `groups` is not provided."),
+  external: z2.boolean().optional(),
+  isApi: z2.boolean().optional()
 });
-var connectionSchema = z4.object({
-  id: z4.string(),
-  source: z4.string(),
-  target: z4.string(),
-  label: langText2.optional().describe("Short label rendered as a pill on the edge (e.g. a port/protocol like '5432' or 'HTTPS 443')."),
-  type: z4.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly: network (solid), iam (dashed, auth/permission), event (dotted, async/pub-sub), data (solid, read/write)."),
-  bidirectional: z4.boolean().optional().describe("Draw an arrowhead at BOTH ends (e.g. sync replication, peering, request/response). Default false = single arrow source→target."),
-  dashed: z4.boolean().optional()
+var connectionSchema = z2.object({
+  id: z2.string(),
+  source: z2.string(),
+  target: z2.string(),
+  label: langText.optional().describe("Short label rendered as a pill on the edge (e.g. a port/protocol like '5432' or 'HTTPS 443')."),
+  type: z2.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly: network (solid), iam (dashed, auth/permission), event (dotted, async/pub-sub), data (solid, read/write)."),
+  dashed: z2.boolean().optional()
 });
-var groupSchema2 = z4.object({
-  id: z4.string().describe("Group id referenced by services' parentId and by child groups' parent."),
-  label: langText2.describe("Display label, e.g. 'VPC A', 'us-east-1a', 'Prod Account'."),
-  parent: z4.string().optional().describe("Parent group id for nesting (arbitrary depth)."),
-  variant: z4.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS group icon + color."),
-  icon: z4.string().optional().describe("Override the container's header glyph with a specific icon reference (e.g. 'Res_Amazon-Elastic-Kubernetes-Service_EKS-on-Outposts_48.png' to badge an 'EKS Cluster' group). Pass 'none' to show the label only (logical sub-groups like a Kubernetes namespace)."),
-  pill: langText2.optional().describe("Small secondary label rendered as a pill in the group header, beside the title (e.g. an instance type 'ml.g6.24xlarge', a count '4x L40S', or a status 'privado'). Use for the sidecar/qualifier that shouldn't crowd the main label."),
-  pillOverlay: z4.boolean().optional().describe("When true, the group's `pill` is drawn as a solid colored tag inlaid in the container's top border line (con18 style), instead of inline in the header row. Good for an instance type badge on an instance-group container."),
-  pillSide: z4.enum(["left", "right"]).optional().describe("Which end of the top border the overlay pill sits on (only with `pillOverlay:true`). Default 'right', because the header (icon + label) owns the top-left corner; use 'left' on a wide container with a short label, or to stop two nested containers stacking their tags on the same corner.")
+var groupSchema2 = z2.object({
+  id: z2.string().describe("Group id referenced by services' parentId and by child groups' parent."),
+  label: langText.describe("Display label, e.g. 'VPC A', 'us-east-1a', 'Prod Account'."),
+  parent: z2.string().optional().describe("Parent group id for nesting (arbitrary depth)."),
+  variant: z2.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS group icon + color.")
 });
-var costEntrySchema = z4.object({
-  id: z4.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,59}$/, "letters, digits, _ . -"),
-  env: z4.string().max(40).optional().describe("Environment / scenario tag, e.g. 'prod', 'poc', 'dr'."),
-  label: langText2.describe("Button / pill / menu label, e.g. 'Production estimate'."),
-  url: httpUrl,
-  default: z4.boolean().optional().describe("The estimate the page opens on (at most one).")
-}).strict();
-var codeBlockSchema = z4.object({
-  id: z4.string().max(60).optional(),
-  label: langText2.describe("File name or title on the block header, e.g. 'eks.tf'."),
-  lang: z4.string().max(30).optional().describe("Language tag on the header (default: from the label's extension)."),
-  code: langText2.describe("The file content (whitespace preserved)."),
-  collapsed: z4.boolean().optional().describe("Start collapsed (default: only the first block starts open)."),
-  maxLines: z4.number().int().min(3).max(500).optional().describe("Lines shown before 'Show more' (default 20, or the layout's stepCard.code maxLines).")
-}).strict();
-var stepSchema = z4.object({
-  tone: toneEnum.optional().describe("Named accent for this beat's highlight: accent (orange, default), info (blue), success (green), warn (amber), danger (red), neutral (slate). Resilience aliases survive/degrade/severed still work."),
-  color: z4.string().optional().describe("Arbitrary hex accent (e.g. '#8C4FFF') overriding `tone` for this beat's card + highlights."),
-  cardSide: z4.enum(["left", "right", "top", "full"]).optional().describe("Where the overlay card sits: right (default), left, top (flows above the canvas), or full (centered full-page modal with a dimmed backdrop — good for an intro/overview beat)."),
-  nodes: z4.array(z4.string()).optional().describe("Service ids highlighted (tinted) in this beat."),
-  edges: z4.array(z4.string()).optional().describe("Connection ids highlighted in this beat."),
-  groups: z4.array(z4.string()).optional().describe("Group ids tinted (border+glow) in this beat."),
-  tones: z4.record(z4.string(), toneEnum).optional().describe("Per-node tone override: { nodeId: tone } — use when a beat mixes tones (e.g. one node danger, rest accent)."),
-  edgeTones: z4.record(z4.string(), toneEnum).optional().describe("Per-edge tone override: { edgeId: tone }."),
-  groupTones: z4.record(z4.string(), toneEnum).optional().describe("Per-group tone override: { groupId: tone }."),
-  zoom: z4.array(z4.string()).optional().describe("Node/group ids to frame the camera on this beat (requires stepZoom). Empty array = fit the whole diagram."),
-  maxZoom: z4.number().optional().describe("Max zoom level when framing this beat (default 2.2). Lower it (e.g. 1.4) to keep more context visible."),
-  eyebrow: langText2.optional().describe("Small uppercase label above the card title, e.g. '1 · Ingress'."),
-  icon: z4.string().optional().describe("Icon reference shown next to the card title (same resolution as service icon)."),
-  title: langText2.optional().describe("Card heading for this beat."),
-  body: langText2.optional().describe("Card description paragraph. Supports inline markdown: **bold**, `code`, *italic*."),
-  code: langText2.optional().describe("A fenced code/snippet block rendered under the body in monospace (e.g. an HTTP request, a CLI command, a YAML fragment). Preserves whitespace/newlines and scrolls horizontally."),
-  codeLabel: langText2.optional().describe("Small uppercase label shown on the code block's header bar (e.g. 'REQUEST', 'bash', 'JumpStartModel.yaml')."),
-  codeBlocks: z4.array(codeBlockSchema).max(20).optional().describe("Several files on this beat, each a collapsible block with its own header (label + language), copy button and chevron, plus expand/collapse all; long blocks show the first maxLines with 'Show more'. Default: the first block open, the rest collapsed. Use instead of code/codeLabel."),
-  codeSplit: z4.enum(["markers"]).optional().describe("Opt-in for existing specs: split `code` at '===== name =====' lines into collapsible blocks. Without it a single code string is never split (unchanged behavior)."),
-  badge: z4.union([langText2, z4.literal(false)]).optional().describe("Override the tone badge label; false hides it (recommended for architecture walkthroughs — the eyebrow already labels the beat)."),
-  bullets: z4.array(bulletSchema).optional().describe("Bullet list under the body. Each item is a plain string, or a styled object {text, strong?, color?, icon?, glyph?} for richer bullets."),
-  process: z4.array(z4.object({
-    label: langText2.optional().describe("Bold colored step name (e.g. 'SCT', 'DMS full load')."),
-    text: langText2.optional().describe("Step description."),
-    color: z4.string().optional().describe("Hex accent for this step's number bubble + label (e.g. '#8C4FFF'). Defaults to the beat tone."),
-    ok: z4.boolean().optional().describe("If true, the numbered bubble shows a ✓ instead of the number (a completed step).")
-  })).optional().describe("A numbered process list rendered as colored numbered bubbles + label + description (like a migration runbook: SCT → DMS → Cutover). Use for an ordered sequence of stages inside one card."),
-  chips: z4.array(z4.object({
-    label: langText2,
-    ok: z4.union([z4.boolean(), z4.literal("warn")]).optional().describe("Status glyph: true=green ✓, false=red ✗, 'warn'=amber ≈, omit=neutral dot."),
-    icon: z4.string().optional().describe("Icon reference shown inside the chip.")
-  })).optional().describe("Status chips row at the bottom of the card."),
-  cost: z4.string().max(60).optional().describe("This beat's estimate: the id of an entry in the spec's `costs`, or \"@env\" for the selected environment's estimate. Shown as the card's cost pill (with its environment tag)."),
-  costUrl: httpUrl.optional().describe("Link to an external cost estimate for this beat (e.g. an AWS Pricing Calculator share URL). Renders a clickable pill on the card that opens in a new tab. Only a link — this server does not price anything. Use one estimate per sizing scenario. The first step with a costUrl also feeds the dock button when the top-level `costUrl` is omitted."),
-  costLabel: langText2.optional().describe("Label for this beat's cost pill (default: the localized 'Cost estimate')."),
-  sections: z4.array(z4.object({
-    title: langText2.optional().describe("Section heading (uppercase accent), e.g. 'Data', 'Integrations'."),
-    body: langText2.optional().describe("Section paragraph."),
-    bullets: z4.array(bulletSchema).optional().describe("Section bullet list (same string-or-styled-object format as step bullets).")
-  })).optional().describe("Rich documentation sections (title + body + bullets each). Mainly for a full-page overview beat (cardSide:'full') that reads like a system README — scrolls if long.")
+var sequenceSchema = z2.object({
+  title: z2.string().optional().describe("Heading above the sequence (defaults to the page name)."),
+  subtitle: z2.string().optional().describe("One-line context under the title."),
+  participants: z2.array(participantSchema).describe("Lifeline columns, in display order (left→right)."),
+  events: z2.array(eventSchema).describe("The flow, in order (kind: 'message' | 'note')."),
+  fragments: z2.array(fragmentSchema).optional().describe("alt/opt/loop/par/break/critical/ref/neg/assert boxes anchored by event ids."),
+  groups: z2.array(groupSchema).optional().describe("Participant grouping boxes (PlantUML `box`) drawn behind the lifelines."),
+  autoActivate: z2.boolean().optional().describe("Auto-derive execution/activation bars (default true). Ignored when any message sets activate/deactivate.")
 });
-var sequenceSchema = z4.object({
-  title: z4.string().optional().describe("Heading above the sequence canvas (defaults to the tab's title)."),
-  subtitle: z4.string().optional().describe("One-line context under the title."),
-  participants: z4.array(participantSchema).describe("Lifeline columns, in display order (left→right)."),
-  events: z4.array(eventSchema).describe("The flow, in order (kind: 'message' | 'note'). One reveal step each."),
-  fragments: z4.array(fragmentSchema).optional().describe("alt/opt/loop/par/break/critical/ref/neg/assert boxes anchored by event ids."),
-  groups: z4.array(groupSchema).optional().describe("Participant grouping boxes (PlantUML `box`) drawn behind the lifelines."),
-  autoActivate: z4.boolean().optional().describe("Auto-derive execution/activation bars (default true). Ignored when any message sets activate/deactivate."),
-  autoplay: z4.boolean().optional().describe("Start playing as soon as the tab opens. Default false."),
-  stepMs: z4.number().int().optional().describe("Default ms per step when playing (default 1300; the slider still adjusts).")
-});
-var tabSchema = z4.object({
-  id: z4.string().describe("Tab id (also the URL hash slug unless `slug` is set)."),
-  label: langText2.optional().describe("Tab button text. Defaults to a bilingual built-in per kind ('Architecture'/'Arquitetura', 'Sequence'/'Sequência')."),
-  kind: z4.enum(["architecture", "sequence", "doc", "typed"]).describe("architecture = the live diagram (exactly one tab may use it); sequence = the animated UML sequence (requires `sequence`); doc = prose sections; typed = a typed diagram (requires `diagram`)."),
-  icon: z4.string().optional().describe("Icon reference for the tab button; falls back to a built-in glyph per kind."),
-  slug: z4.string().optional().describe("URL hash for deep-linking this tab (default: the id)."),
-  title: langText2.optional().describe("Heading shown at the top of this tab's panel (doc/sequence)."),
-  subtitle: langText2.optional(),
-  sequence: sequenceSchema.optional().describe("Required when kind='sequence'."),
-  diagram: z4.object({ kind: z4.string() }).passthrough().optional().describe("Required when kind='typed': a typed diagram document — { kind, title?, … } with kind one of er, gantt, swimlane, tree, timeline, kanban, journey, quadrant, venn, layers, fishbone, wardley, flywheel, class, workflow. Each kind's fields follow its spec in @aws-sample-live-diagram/core (packages/diagram-core/src/domain/typed/<kind>.ts); the body is validated before rendering."),
-  sections: z4.array(z4.object({
-    title: langText2.optional(),
-    badge: langText2.optional().describe("Short status chip next to the section title (e.g. 'Aprovada', 'Trade-off', 'Requer revisão')."),
-    body: langText2.optional(),
-    bullets: z4.array(bulletSchema).optional(),
-    code: langText2.optional(),
-    codeLabel: langText2.optional()
-  })).optional().describe("Content when kind='doc' — rendered as a document: a masthead plus one numbered card per section (title + optional badge + body + bullets + code).")
-});
-var captionSchema = z4.union([
-  langText2.describe("Shorthand: just the description paragraph."),
-  z4.object({
-    eyebrow: langText2.optional().describe("Small uppercase label above the headline, in AWS orange (e.g. 'Arquitetura alvo', 'Reference architecture', 'RFP anexo II')."),
-    title: langText2.optional().describe("Headline shown above the description (e.g. 'Portal do Cidadão — target architecture')."),
-    text: langText2.optional().describe("One paragraph saying what this diagram shows and for whom."),
-    meta: z4.array(langText2).optional().describe("Small dot-separated facts under the text: version, date, environment, author, ticket.")
-  })
-]);
-var htmlDiagramInputSchema = z4.object({
-  title: langText2,
-  subtitle: langText2.optional(),
-  caption: captionSchema.optional().describe("Optional header band above the canvas describing what the diagram is. Omit for the bare canvas."),
-  services: z4.array(serviceSchema),
-  connections: z4.array(connectionSchema),
-  groups: z4.array(groupSchema2).optional().describe("Explicit containers for arbitrary topologies. When omitted, a single AWS Cloud → VPC → public/private subnet tree is derived from each service's `subnet`."),
-  direction: z4.enum(["LR", "TB"]).optional().describe("Layout flow direction: LR (left→right, default) or TB (top→bottom)."),
-  lang: z4.string().optional().describe("Language the content is authored in (ISO 639-1, e.g. 'en', 'pt', 'es'). Default 'en'. The UI chrome (modal headings, tooltips) adapts to it."),
-  languages: z4.array(z4.string()).optional().describe("Offer a language switch in the toolbar. List every language you provide text for — ANY ISO 639-1 code works, not just en/pt (e.g. ['en','es','ja','fr']). When set with >1 entry, ALL author text fields (title, subtitle, service/role, group label, step title/eyebrow/body/badge, bullets, chips, sections) may be a per-language map { en: '…', ja: '…' } instead of a plain string, and the toolbar lets the viewer switch. Omit for single-language diagrams."),
-  uiStrings: z4.record(z4.string(), z4.record(z4.string(), z4.string())).optional().describe("Localize the built-in UI chrome (toolbar tooltips + node-modal headings) for languages beyond the built-in en/pt/es — keyed by UI key then language, e.g. { cost: { ja: '料金見積もり' }, restart: { ja: 'ウォークスルーを再開' }, theme: { ja: 'テーマ切替' } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language, cost. Any (key,lang) you omit falls back to the built-in table, then English. Only needed when you use a language the built-in chrome doesn't cover."),
-  langLabels: z4.record(z4.string(), z4.string()).optional().describe("Display label for each language's toolbar switch button, e.g. { en: 'EN', ja: '日本語', 'zh-CN': '中文' }. Defaults to a built-in for en/pt/es/fr/de, else the uppercased code."),
-  steps: z4.array(stepSchema).optional().describe("Guided walkthrough beats. Arrow keys / the dock's play button step through them; each shows an overlay card and can tint+zoom a subset of the diagram."),
-  stepZoom: z4.boolean().optional().describe("When steps are present, glide the camera onto each beat's `zoom` (or `nodes`). Default off."),
-  startStep: z4.number().int().optional().describe("Which beat the diagram opens on: -1 (default) shows the whole-diagram overview first; 0+ opens directly on that beat, so a wide/dense diagram lands already zoomed into a legible region instead of a tiny fit-all view (requires stepZoom to actually frame it)."),
-  startCardScale: z4.number().int().min(0).max(3).optional().describe("Initial text-size step (0–3, default 0) the walkthrough card opens at — set 1–3 to start with a LARGER card; the A−/A+ toolbar buttons still adjust from there."),
-  stepFocus: z4.boolean().optional().describe("When steps are present, hide non-active nodes each beat to isolate it. Default off (dim instead of hide)."),
-  flowDots: z4.boolean().optional().describe("Animate a dot travelling along each connection to convey flow direction. Default true. Set false for a static, print-friendly look (arrowheads only, no motion)."),
-  collapsible: z4.boolean().optional().describe("Show a fold toggle (▸/▾) on every group header so the viewer can collapse/expand containers (d3-zoomable-treemap style); collapsing a group hides its children, shrinks it to a small box, and re-runs the layout. Default true."),
-  tabs: z4.array(tabSchema).optional().describe("Turn the output into a MULTI-TAB document (tab rail + panels, like the cost-calculator app) instead of a bare canvas: one tab holds the live architecture (kind='architecture'), others hold the animated UML sequence (kind='sequence') or prose (kind='doc'). Omit for the classic single-view diagram."),
-  sequence: sequenceSchema.optional().describe("Shortcut for the common two-view document: pass the architecture as usual plus a `sequence`, and a two-tab rail (Architecture + Sequence) is generated automatically — no `tabs` needed."),
-  defaultCollapsed: z4.array(z4.string()).optional().describe("Group ids that start COLLAPSED on load — good for a dense diagram whose overview should read clean, letting the viewer expand only what they need (e.g. ['vpcdados'])."),
-  flowPeriod: z4.number().positive().optional().describe("Uniform flow-dot period in seconds: every edge's dot shares this exact period (instead of the default staggered timing) so a GIF captured over `flowPeriod` seconds via render_diagram_media loops seamlessly."),
-  costUrl: httpUrl.optional().describe("Link to an external cost estimate (e.g. an AWS Pricing Calculator share URL). Adds a 'Cost estimate' button to the toolbar dock that opens it in a new tab. Only a link — this server does not price anything. When omitted, the first walkthrough step with a `costUrl` is used."),
-  costLabel: langText2.optional().describe("Label for the dock's cost button (default: the localized 'Cost estimate')."),
-  titleBehavior: z4.object({
-    mode: z4.enum(["always", "hidden", "auto"]).optional().describe("always (default): the title stays; hidden: never shown; auto: hidden after the trigger."),
-    trigger: z4.enum(["interaction", "timeout", "walkthrough"]).optional().describe("auto mode: first pointer/wheel/key interaction (default), a timeout, or while a walkthrough beat is active."),
-    timeoutMs: z4.number().int().min(500).max(12e4).optional().describe("timeout trigger delay (default 4000)."),
-    target: z4.array(z4.enum(["dock", "caption"])).min(1).max(2).optional().describe("What hides: the dock title and/or the caption band (default ['dock']). The presentation mode (F) hides both."),
-    restoreOnHover: z4.boolean().optional().describe("Show the dock title again while the pointer is over the dock.")
-  }).strict().optional().describe("Let the title get out of the way: hide the dock title and/or the caption band always, or after an interaction / a timeout / while the walkthrough runs."),
-  dock: z4.object({
-    startCollapsed: z4.boolean().optional().describe("Open with the dock collapsed to its small ▲ button.")
-  }).strict().optional(),
-  costs: z4.array(costEntrySchema).max(20).optional().describe("Several estimate links — one per environment or sizing scenario. The dock shows the selected environment's (the `default` entry first) as a split button whose menu lists the others and switches the environment (step pills with cost \"@env\" and the node modal's per-environment pricing follow; the choice is kept in the URL as #env=…). costUrl/costLabel stay as a shortcut for a single entry. Links only — nothing is priced."),
-  showTitle: z4.boolean().optional().describe("Show the title/subtitle in the toolbar dock. Default true. false hides them in the dock only; the HTML <title>, the share-card PNG and the sidecar JSON keep them (useful when a `caption` band or the host page already shows the title)."),
-  data: specDataSchema.optional().describe("App-shell inputs (layout shell 'app'): initial values form cards edit and formulas read. Ignored by the document page."),
-  metrics: specMetricsSchema.optional().describe("App-shell formulas by name over `data` and other metrics: JSON expressions ({ ref } / { op, args }), never code. Ignored by the document page."),
-  layout: layoutRefSchema.optional().describe("Which components the page shows, where, and how it looks: a preset ('default', 'cost'), a saved layout name (see list_layouts), or an inline layout { extends?, slots?, patch?, theme?, branding? }. Omit for the standard page (identical to before layouts existed).")
+var architectureSchema = z2.object({
+  title: langText,
+  subtitle: langText.optional(),
+  services: z2.array(serviceSchema),
+  connections: z2.array(connectionSchema),
+  groups: z2.array(groupSchema2).optional().describe("Explicit containers for arbitrary topologies. When omitted, a single AWS Cloud → VPC → public/private subnet tree is derived from each service's `subnet`.")
 });
 
 // server/adapters/inbound/mcp/tool.ts
@@ -5836,36 +5380,36 @@ function generateTools(app) {
       "auto_generate_diagram",
       "Generate a fully positioned AWS architecture .drawio diagram. Computes layout, container sizing, badge positions, and edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
       {
-        title: z5.string(),
-        subtitle: z5.string().optional(),
-        outputPath: z5.string().describe("Absolute path for .drawio output"),
-        region: z5.string().optional().default("us-east-1"),
-        services: z5.array(z5.object({
-          id: z5.string(),
-          service: z5.string().describe("Display name"),
-          shape: z5.string().describe("AWS4 shape: lambda, fargate, rds, s3, etc."),
-          category: z5.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
-          label: z5.string().optional().describe("Italic sub-label"),
-          parentId: z5.string().optional().describe("Id of the container (from `groups`) this service sits in. Enables arbitrary nesting; takes precedence over `subnet`."),
-          subnet: z5.enum(["public", "private"]).optional().describe("Single-VPC shortcut when `groups`/`parentId` are not used (omit = outside VPC, edge service)."),
-          external: z5.boolean().optional().describe("True for external integrations (Pix, Gov.br, etc.)"),
-          isApi: z5.boolean().optional().describe("For externals: true=API/internet icon, false=app icon")
+        title: z3.string(),
+        subtitle: z3.string().optional(),
+        outputPath: z3.string().describe("Absolute path for .drawio output"),
+        region: z3.string().optional().default("us-east-1"),
+        services: z3.array(z3.object({
+          id: z3.string(),
+          service: z3.string().describe("Display name"),
+          shape: z3.string().describe("AWS4 shape: lambda, fargate, rds, s3, etc."),
+          category: z3.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
+          label: z3.string().optional().describe("Italic sub-label"),
+          parentId: z3.string().optional().describe("Id of the container (from `groups`) this service sits in. Enables arbitrary nesting; takes precedence over `subnet`."),
+          subnet: z3.enum(["public", "private"]).optional().describe("Single-VPC shortcut when `groups`/`parentId` are not used (omit = outside VPC, edge service)."),
+          external: z3.boolean().optional().describe("True for external integrations (Pix, Gov.br, etc.)"),
+          isApi: z3.boolean().optional().describe("For externals: true=API/internet icon, false=app icon")
         })),
-        connections: z5.array(z5.object({
-          id: z5.string(),
-          source: z5.string(),
-          target: z5.string(),
-          label: z5.string().optional().describe("Step description for legend"),
-          type: z5.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly: network (blue), iam (red dashed), event (pink dotted), data (green)."),
-          dashed: z5.boolean().optional()
+        connections: z3.array(z3.object({
+          id: z3.string(),
+          source: z3.string(),
+          target: z3.string(),
+          label: z3.string().optional().describe("Step description for legend"),
+          type: z3.enum(["network", "iam", "event", "data"]).optional().describe("Connection semantics, styled distinctly: network (blue), iam (red dashed), event (pink dotted), data (green)."),
+          dashed: z3.boolean().optional()
         })),
-        groups: z5.array(z5.object({
-          id: z5.string(),
-          label: z5.string(),
-          parent: z5.string().optional().describe("Parent container id, for nesting to any depth."),
-          variant: z5.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS4 group icon + colour.")
+        groups: z3.array(z3.object({
+          id: z3.string(),
+          label: z3.string(),
+          parent: z3.string().optional().describe("Parent container id, for nesting to any depth."),
+          variant: z3.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS4 group icon + colour.")
         })).optional().describe("Explicit containers for arbitrary topologies. Services join one via `parentId`. Omit to derive the classic AWS Cloud → VPC → subnet tree from each service's `subnet`."),
-        includeUsers: z5.boolean().optional().default(true)
+        includeUsers: z3.boolean().optional().default(true)
       },
       async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers }) => {
         const { layout: layout3, written } = await app.architecture.autoGenerateDrawio({ title, subtitle, outputPath, region, services, connections, groups, includeUsers });
@@ -5878,43 +5422,43 @@ Use export_diagram to convert to PNG.`, written);
       "generate_diagram",
       "Generate diagram with manual x/y positioning. Use auto_generate_diagram for automatic layout.",
       {
-        title: z5.string(),
-        subtitle: z5.string().optional(),
-        outputPath: z5.string(),
-        services: z5.array(z5.object({
-          id: z5.string(),
-          service: z5.string(),
-          shape: z5.string(),
-          category: z5.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
-          label: z5.string().optional(),
-          x: z5.number(),
-          y: z5.number(),
-          parentId: z5.string().optional()
+        title: z3.string(),
+        subtitle: z3.string().optional(),
+        outputPath: z3.string(),
+        services: z3.array(z3.object({
+          id: z3.string(),
+          service: z3.string(),
+          shape: z3.string(),
+          category: z3.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
+          label: z3.string().optional(),
+          x: z3.number(),
+          y: z3.number(),
+          parentId: z3.string().optional()
         })),
-        connections: z5.array(z5.object({
-          id: z5.string(),
-          source: z5.string(),
-          target: z5.string(),
-          dashed: z5.boolean().optional(),
-          exitX: z5.number().optional(),
-          exitY: z5.number().optional(),
-          entryX: z5.number().optional(),
-          entryY: z5.number().optional()
+        connections: z3.array(z3.object({
+          id: z3.string(),
+          source: z3.string(),
+          target: z3.string(),
+          dashed: z3.boolean().optional(),
+          exitX: z3.number().optional(),
+          exitY: z3.number().optional(),
+          entryX: z3.number().optional(),
+          entryY: z3.number().optional()
         })),
-        groups: z5.array(z5.object({
-          id: z5.string(),
-          type: z5.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet"]),
-          label: z5.string(),
-          x: z5.number(),
-          y: z5.number(),
-          w: z5.number(),
-          h: z5.number(),
-          parentId: z5.string().optional()
+        groups: z3.array(z3.object({
+          id: z3.string(),
+          type: z3.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet"]),
+          label: z3.string(),
+          x: z3.number(),
+          y: z3.number(),
+          w: z3.number(),
+          h: z3.number(),
+          parentId: z3.string().optional()
         })).optional(),
-        options: z5.object({
-          users: z5.object({ x: z5.number(), y: z5.number() }).optional(),
-          externals: z5.array(z5.object({ id: z5.string(), label: z5.string(), x: z5.number(), y: z5.number(), isApi: z5.boolean().optional() })).optional(),
-          steps: z5.array(z5.object({ number: z5.number(), description: z5.string(), badgeX: z5.number(), badgeY: z5.number() })).optional()
+        options: z3.object({
+          users: z3.object({ x: z3.number(), y: z3.number() }).optional(),
+          externals: z3.array(z3.object({ id: z3.string(), label: z3.string(), x: z3.number(), y: z3.number(), isApi: z3.boolean().optional() })).optional(),
+          steps: z3.array(z3.object({ number: z3.number(), description: z3.string(), badgeX: z3.number(), badgeY: z3.number() })).optional()
         }).optional()
       },
       ({ title, subtitle, outputPath, services, connections, groups, options }) => {
@@ -5929,12 +5473,12 @@ function checkTools(app) {
   return [
     tool(
       "validate_diagram",
-      "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI.",
+      "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, services with no AWS4 shape, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI.",
       {
-        services: z5.array(serviceSchema),
-        connections: z5.array(connectionSchema),
-        groups: z5.array(groupSchema2).optional(),
-        repair: z5.boolean().optional().describe("Compute the auto-repaired IR + receipts (default true). Set false to only report findings against the IR as-is.")
+        services: z3.array(serviceSchema),
+        connections: z3.array(connectionSchema),
+        groups: z3.array(groupSchema2).optional(),
+        repair: z3.boolean().optional().describe("Compute the auto-repaired IR + receipts (default true). Set false to only report findings against the IR as-is.")
       },
       ({ services, connections, groups, repair }) => {
         const { report, repaired } = app.architecture.validateDiagram({ services, connections, groups }, repair !== false);
@@ -5949,13 +5493,13 @@ ${JSON.stringify(payload, null, 2)}`);
 __name(checkTools, "checkTools");
 
 // server/adapters/inbound/mcp/tools/export.ts
-import { z as z6 } from "zod";
+import { z as z4 } from "zod";
 function exportTools(app) {
   return [
     tool(
       "export_diagram",
       "Export a .drawio file (from auto_generate_diagram / generate_diagram) to PNG/SVG/PDF. Requires the draw.io desktop CLI (optional dependency).",
-      { inputPath: z6.string(), outputPath: z6.string(), format: z6.enum(["png", "svg", "pdf"]).optional().default("png"), scale: z6.number().optional().default(2) },
+      { inputPath: z4.string(), outputPath: z4.string(), format: z4.enum(["png", "svg", "pdf"]).optional().default("png"), scale: z4.number().optional().default(2) },
       ({ inputPath, outputPath, format, scale }) => {
         const r2 = app.export.exportDrawio({ inputPath, outputPath, format, scale });
         switch (r2.status) {
@@ -5980,13 +5524,13 @@ If on a headless Linux host, install xvfb (apt-get install xvfb).`);
 __name(exportTools, "exportTools");
 
 // server/adapters/inbound/mcp/tools/catalog.ts
-import { z as z7 } from "zod";
+import { z as z5 } from "zod";
 function catalogTools(app) {
   return [
     tool(
       "list_shapes",
       "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). Omitted, the shape is deduced from the service name.",
-      { category: z7.string().optional() },
+      { category: z5.string().optional() },
       ({ category }) => text(JSON.stringify(app.catalog.shapes(category), null, 2))
     )
   ];
@@ -5994,23 +5538,23 @@ function catalogTools(app) {
 __name(catalogTools, "catalogTools");
 
 // server/adapters/inbound/mcp/tools/builders.ts
-import { z as z8 } from "zod";
-var draftSummary = /* @__PURE__ */ __name((id, d) => `draft ${id}: ${d.services.length} service(s), ${d.connections.length} connection(s), ${d.groups.length} group(s)${d.tabs?.length ? `, ${d.tabs.length} tab(s)` : ""}`, "draftSummary");
+import { z as z6 } from "zod";
+var draftSummary = /* @__PURE__ */ __name((id, d) => `draft ${id}: ${d.services.length} service(s), ${d.connections.length} connection(s), ${d.groups.length} group(s)${d.sequences.length ? `, ${d.sequences.length} sequence(s)` : ""}`, "draftSummary");
 function builderTools(app) {
   return [
     tool(
       "diagram_create",
       "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_sequence in any order, then diagram_render to write the .drawio file. Use this when building a diagram in stages; use auto_generate_diagram for a single-shot build.",
-      { title: z8.string(), subtitle: z8.string().optional(), caption: captionSchema.optional().describe("OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas."), direction: z8.enum(["LR", "TB"]).optional(), stepZoom: z8.boolean().optional(), stepFocus: z8.boolean().optional(), startStep: z8.number().int().optional().describe("Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat."), startCardScale: z8.number().int().min(0).max(3).optional().describe("Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card."), flowDots: z8.boolean().optional().describe("Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look."), lang: z8.string().optional(), languages: z8.array(z8.string()).optional().describe("Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }."), uiStrings: z8.record(z8.string(), z8.record(z8.string(), z8.string())).optional().describe("Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language."), langLabels: z8.record(z8.string(), z8.string()).optional().describe("Toolbar switch label per language, e.g. { ja: '日本語' }."), costUrl: htmlDiagramInputSchema.shape.costUrl, costLabel: htmlDiagramInputSchema.shape.costLabel, showTitle: htmlDiagramInputSchema.shape.showTitle, layout: htmlDiagramInputSchema.shape.layout },
-      ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout3 }) => {
-        const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout: layout3 });
+      { title: z6.string(), subtitle: z6.string().optional() },
+      ({ title, subtitle }) => {
+        const { id } = app.builders.createDiagram({ title, subtitle });
         return text(`Created ${id}. Add pieces with diagram_add_* (draftId="${id}"), then diagram_render.`);
       }
     ),
     tool(
       "diagram_add_services",
-      "Append services (nodes) to a draft. Service shape: { id, service, shape, category, icon?, role?, parentId?, subnet?, config? }.",
-      { draftId: z8.string(), services: z8.array(serviceSchema) },
+      "Append services (nodes) to a draft. Service shape: { id, service, shape?, category, label?, parentId?, subnet?, external?, isApi? }.",
+      { draftId: z6.string(), services: z6.array(serviceSchema) },
       ({ draftId, services }) => {
         const d = app.builders.addServices(draftId, services);
         return text(`Added ${services.length} service(s). ${draftSummary(draftId, d)}`);
@@ -6019,7 +5563,7 @@ function builderTools(app) {
     tool(
       "diagram_add_connections",
       "Append connections (edges) to a draft. Shape: { id, source, target, label?, type?, dashed? }.",
-      { draftId: z8.string(), connections: z8.array(connectionSchema) },
+      { draftId: z6.string(), connections: z6.array(connectionSchema) },
       ({ draftId, connections }) => {
         const d = app.builders.addConnections(draftId, connections);
         return text(`Added ${connections.length} connection(s). ${draftSummary(draftId, d)}`);
@@ -6027,8 +5571,8 @@ function builderTools(app) {
     ),
     tool(
       "diagram_add_groups",
-      "Append container groups to a draft. Shape: { id, label, parent?, variant?, icon? }.",
-      { draftId: z8.string(), groups: z8.array(groupSchema2) },
+      "Append container groups to a draft. Shape: { id, label, parent?, variant? }.",
+      { draftId: z6.string(), groups: z6.array(groupSchema2) },
       ({ draftId, groups }) => {
         const d = app.builders.addGroups(draftId, groups);
         return text(`Added ${groups.length} group(s). ${draftSummary(draftId, d)}`);
@@ -6036,17 +5580,17 @@ function builderTools(app) {
     ),
     tool(
       "diagram_add_sequence",
-      "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered .drawio gets one extra page per sequence: Architecture + Sequence. Call once per sequence; pass `tabLabel` to name the page.",
-      { draftId: z8.string(), sequence: sequenceSchema, tabLabel: z8.union([z8.string(), z8.record(z8.string(), z8.string())]).optional(), tabId: z8.string().optional() },
-      ({ draftId, sequence, tabLabel, tabId }) => {
-        const { draft: d, tabId: id } = app.builders.addSequenceTab(draftId, sequence, tabLabel, tabId);
-        return text(`Added sequence tab "${id}": ${sequence.participants?.length || 0} participant(s), ${sequence.events?.length || 0} event(s). ${draftSummary(draftId, d)}`);
+      "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered .drawio gets one extra page per sequence: Architecture + Sequence. Call once per sequence; pass `pageName` to name the page.",
+      { draftId: z6.string(), sequence: sequenceSchema, pageName: z6.string().optional().describe("Name of the .drawio page (default 'Sequence')."), pageId: z6.string().optional() },
+      ({ draftId, sequence, pageName, pageId }) => {
+        const { draft: d, pageId: id } = app.builders.addSequence(draftId, sequence, pageName, pageId);
+        return text(`Added sequence page "${id}": ${sequence.participants?.length || 0} participant(s), ${sequence.events?.length || 0} event(s). ${draftSummary(draftId, d)}`);
       }
     ),
     tool(
       "diagram_render",
-      "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence tab — then discard the draft. Pass keep:true to keep the draft for further edits.",
-      { draftId: z8.string(), outputPath: z8.string().describe("Output .drawio file path"), keep: z8.boolean().optional() },
+      "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence — then discard the draft. Pass keep:true to keep the draft for further edits.",
+      { draftId: z6.string(), outputPath: z6.string().describe("Output .drawio file path"), keep: z6.boolean().optional() },
       async ({ draftId, outputPath, keep }) => {
         const d = app.builders.getDraft(draftId);
         let r2;
@@ -6063,7 +5607,7 @@ function builderTools(app) {
 __name(builderTools, "builderTools");
 
 // server/adapters/inbound/mcp/tools/sequence.ts
-import { z as z9 } from "zod";
+import { z as z7 } from "zod";
 var seqSummary = /* @__PURE__ */ __name((id, d) => `sequence ${id}: ${d.participants.length} participant(s), ${d.events.length} step(s), ${d.fragments.length} fragment(s), ${d.groups.length} group(s)`, "seqSummary");
 function sequenceTools(app) {
   return [
@@ -6071,16 +5615,14 @@ function sequenceTools(app) {
       "generate_sequence_diagram",
       "Generate an editable draw.io (.drawio) UML sequence diagram in ONE call. Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). For staged assembly use sequence_create + sequence_add_* + sequence_render. Narration fields (title/flow/desc/proof/code), tone, badge, icons and autoplay/stepMs are accepted but not drawn.",
       {
-        title: z9.string(),
-        subtitle: z9.string().optional(),
-        outputPath: z9.string().describe("Output .drawio file path"),
-        participants: z9.array(participantSchema).describe("Lifeline columns (actors + systems), left→right in the order given."),
-        events: z9.array(eventSchema).describe("Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, badge?, title?, flow?, desc?, proof?, code? } or note: { kind:'note', id, over:[ids], label, ... }. Reveal order = array order."),
-        fragments: z9.array(fragmentSchema).optional().describe("Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt)."),
-        groups: z9.array(groupSchema).optional().describe("Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids], tone? }."),
-        autoActivate: z9.boolean().optional().describe("Auto-derive activation bars (default true). Ignored if any message sets activate/deactivate; set false to hide bars."),
-        autoplay: z9.boolean().optional().describe("Start playing on load (default false — opens on step 1)."),
-        stepMs: z9.number().int().optional().describe("Default ms per step when playing (default 1300).")
+        title: z7.string(),
+        subtitle: z7.string().optional(),
+        outputPath: z7.string().describe("Output .drawio file path"),
+        participants: z7.array(participantSchema).describe("Lifeline columns (actors + systems), left→right in the order given."),
+        events: z7.array(eventSchema).describe("Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate? } or note: { kind:'note', id, over:[ids], label }. Top-to-bottom order = array order."),
+        fragments: z7.array(fragmentSchema).optional().describe("Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt)."),
+        groups: z7.array(groupSchema).optional().describe("Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids] }."),
+        autoActivate: z7.boolean().optional().describe("Auto-derive activation bars (default true). Ignored if any message sets activate/deactivate; set false to hide bars.")
       },
       ({ title, subtitle, outputPath, participants, events, fragments, groups, autoActivate }) => {
         const { written } = app.players.writeSequence(outputPath, { title, subtitle, participants, events, fragments, groups, autoActivate });
@@ -6094,16 +5636,16 @@ Open it in draw.io.`, written);
     tool(
       "sequence_create",
       "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the .drawio file.",
-      { title: z9.string(), subtitle: z9.string().optional(), autoActivate: z9.boolean().optional().describe("Auto-derive activation bars (default true)."), autoplay: z9.boolean().optional(), stepMs: z9.number().int().optional() },
-      ({ title, subtitle, autoActivate, autoplay, stepMs }) => {
-        const { id } = app.builders.createSequence({ title, subtitle, autoActivate, autoplay, stepMs });
+      { title: z7.string(), subtitle: z7.string().optional(), autoActivate: z7.boolean().optional().describe("Auto-derive activation bars (default true).") },
+      ({ title, subtitle, autoActivate }) => {
+        const { id } = app.builders.createSequence({ title, subtitle, autoActivate });
         return text(`Created ${id}. Add pieces with sequence_add_* (sequenceId="${id}"), then sequence_render.`);
       }
     ),
     tool(
       "sequence_add_participants",
-      "Append lifeline participants to a sequence draft. Shape: { id, label, sub?, service?, icon?, actor? }. Order = left→right column order.",
-      { sequenceId: z9.string(), participants: z9.array(participantSchema) },
+      "Append lifeline participants to a sequence draft. Shape: { id, label, sub?, actor?, stereotype? }. Order = left→right column order.",
+      { sequenceId: z7.string(), participants: z7.array(participantSchema) },
       ({ sequenceId, participants }) => {
         const d = app.builders.addParticipants(sequenceId, participants);
         return text(`Added ${participants.length} participant(s). ${seqSummary(sequenceId, d)}`);
@@ -6111,8 +5653,8 @@ Open it in draw.io.`, written);
     ),
     tool(
       "sequence_add_messages",
-      "Append message steps to a sequence draft (reveal order = call order across all add calls). Shape: { id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, tone?, badge?, title?, flow?, desc?, proof?, code?, codeLabel? }. arrow: sync=filled head, async=open head, reply=dashed open head.",
-      { sequenceId: z9.string(), messages: z9.array(messageSchema) },
+      "Append message steps to a sequence draft (top-to-bottom order = call order across all add calls). Shape: { id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate? }. arrow: sync=filled head, async=open head, reply=dashed open head.",
+      { sequenceId: z7.string(), messages: z7.array(messageSchema) },
       ({ sequenceId, messages }) => {
         const d = app.builders.addMessages(sequenceId, messages);
         return text(`Added ${messages.length} message(s). ${seqSummary(sequenceId, d)}`);
@@ -6120,8 +5662,8 @@ Open it in draw.io.`, written);
     ),
     tool(
       "sequence_add_notes",
-      "Append note bands (phase markers / asides) to a sequence draft, interleaved in reveal order. Shape: { id, over:[participantIds], label, tone?, badge?, title?, flow?, desc?, proof? }.",
-      { sequenceId: z9.string(), notes: z9.array(noteSchema) },
+      "Append note bands (phase markers / asides) to a sequence draft, interleaved in call order. Shape: { id, over:[participantIds], label }.",
+      { sequenceId: z7.string(), notes: z7.array(noteSchema) },
       ({ sequenceId, notes }) => {
         const d = app.builders.addNotes(sequenceId, notes);
         return text(`Added ${notes.length} note(s). ${seqSummary(sequenceId, d)}`);
@@ -6130,7 +5672,7 @@ Open it in draw.io.`, written);
     tool(
       "sequence_add_fragments",
       "Append alt/opt/loop/par fragment boxes to a sequence draft. Shape: { kind, label, startId, endId, dividers?:[{beforeId,label}] } — anchored by event ids already added.",
-      { sequenceId: z9.string(), fragments: z9.array(fragmentSchema) },
+      { sequenceId: z7.string(), fragments: z7.array(fragmentSchema) },
       ({ sequenceId, fragments }) => {
         const d = app.builders.addFragments(sequenceId, fragments);
         return text(`Added ${fragments.length} fragment(s). ${seqSummary(sequenceId, d)}`);
@@ -6138,8 +5680,8 @@ Open it in draw.io.`, written);
     ),
     tool(
       "sequence_add_groups",
-      "Append aggregation container boxes (PlantUML `box`) to a sequence draft — group contiguous participant columns under a labeled boundary. Shape: { label, participants:[ids], tone? }.",
-      { sequenceId: z9.string(), groups: z9.array(groupSchema) },
+      "Append aggregation container boxes (PlantUML `box`) to a sequence draft — group contiguous participant columns under a labeled boundary. Shape: { label, participants:[ids] }.",
+      { sequenceId: z7.string(), groups: z7.array(groupSchema) },
       ({ sequenceId, groups }) => {
         const d = app.builders.addSeqGroups(sequenceId, groups);
         return text(`Added ${groups.length} group(s). ${seqSummary(sequenceId, d)}`);
@@ -6148,7 +5690,7 @@ Open it in draw.io.`, written);
     tool(
       "sequence_render",
       "Render an incremental sequence draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.",
-      { sequenceId: z9.string(), outputPath: z9.string(), keep: z9.boolean().optional() },
+      { sequenceId: z7.string(), outputPath: z7.string(), keep: z7.boolean().optional() },
       ({ sequenceId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderSequence(sequenceId, outputPath, keep);
         return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}`, written);
@@ -6159,13 +5701,12 @@ Open it in draw.io.`, written);
 __name(sequenceTools, "sequenceTools");
 
 // server/adapters/inbound/mcp/tools/flow.ts
-import { z as z11 } from "zod";
+import { z as z9 } from "zod";
 
 // server/domain/schemas/flow.ts
-import { z as z10 } from "zod";
-var flowTypeEnum = z10.enum(["workflow", "dataflow", "lifecycle"]);
-var flowToneEnum = z10.enum(["accent", "info", "success", "warn", "danger", "neutral"]);
-var flowNodeKindEnum = z10.enum([
+import { z as z8 } from "zod";
+var flowTypeEnum = z8.enum(["workflow", "dataflow", "lifecycle"]);
+var flowNodeKindEnum = z8.enum([
   "box",
   "start",
   "task",
@@ -6181,31 +5722,27 @@ var flowNodeKindEnum = z10.enum([
   "choice",
   "final"
 ]);
-var flowNodeSchema = z10.object({
-  id: z10.string().describe("Stable id referenced by edges (from/to) and steps."),
-  label: z10.string().describe("Node label. Empty is allowed for initial/final markers."),
-  sub: z10.string().optional().describe("Second, smaller line under the label (e.g. a qualifier or actor)."),
-  kind: flowNodeKindEnum.optional().describe("Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle)."),
-  service: z10.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams"),
-  icon: z10.string().optional().describe("Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg')."),
-  tone: flowToneEnum.optional().describe("Static accent for the node border/fill (independent of the walkthrough).")
+var flowNodeSchema = z8.object({
+  id: z8.string().describe("Stable id referenced by edges (from/to)."),
+  label: z8.string().describe("Node label. Empty is allowed for initial/final markers."),
+  sub: z8.string().optional().describe("Second, smaller line under the label (e.g. a qualifier or actor)."),
+  kind: flowNodeKindEnum.optional().describe("Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle).")
 });
-var flowEdgeSchema = z10.object({
-  id: z10.string().describe("Stable id referenced by steps."),
-  from: z10.string().describe("Source node id."),
-  to: z10.string().describe("Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."),
-  label: z10.string().optional().describe("Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart')."),
-  kind: z10.enum(["flow", "branch", "back", "async"]).optional().describe("flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event)."),
-  dashed: z10.boolean().optional().describe("Force a dashed line regardless of kind."),
-  tone: flowToneEnum.optional().describe("Static accent for the edge (independent of the walkthrough).")
+var flowEdgeSchema = z8.object({
+  id: z8.string().describe("Stable id."),
+  from: z8.string().describe("Source node id."),
+  to: z8.string().describe("Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."),
+  label: z8.string().optional().describe("Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart')."),
+  kind: z8.enum(["flow", "branch", "back", "async"]).optional().describe("flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event)."),
+  dashed: z8.boolean().optional().describe("Force a dashed line regardless of kind.")
 });
-var flowInputSchema = z10.object({
+var flowInputSchema = z8.object({
   type: flowTypeEnum.describe("workflow | dataflow | lifecycle — selects node-kind defaults + legend."),
-  title: z10.string(),
-  subtitle: z10.string().optional(),
-  direction: z10.enum(["TB", "LR"]).optional().describe("Layout flow direction: TB = top→bottom (default), LR = left→right."),
-  nodes: z10.array(flowNodeSchema),
-  edges: z10.array(flowEdgeSchema)
+  title: z8.string(),
+  subtitle: z8.string().optional(),
+  direction: z8.enum(["TB", "LR"]).optional().describe("Layout flow direction: TB = top→bottom (default), LR = left→right."),
+  nodes: z8.array(flowNodeSchema),
+  edges: z8.array(flowEdgeSchema)
 });
 
 // server/adapters/inbound/mcp/tools/flow.ts
@@ -6234,12 +5771,12 @@ function flowTypeTools(app, type) {
       `generate_${type}_diagram`,
       `Generate an editable draw.io (.drawio) ${t.noun} in ONE call. Directed graph with a layered auto-layout, typed node shapes (${t.kinds}) and labeled edges. ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges + ${type}_render.`,
       {
-        title: z11.string(),
-        subtitle: z11.string().optional(),
-        outputPath: z11.string().describe("Output .drawio file path"),
-        direction: z11.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
-        nodes: z11.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
-        edges: z11.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`)
+        title: z9.string(),
+        subtitle: z9.string().optional(),
+        outputPath: z9.string().describe("Output .drawio file path"),
+        direction: z9.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
+        nodes: z9.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
+        edges: z9.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`)
       },
       ({ title, subtitle, outputPath, direction, nodes, edges }) => {
         const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges });
@@ -6251,7 +5788,7 @@ Open it in draw.io.`, written);
     tool(
       `${type}_create`,
       `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges in any order, then ${type}_render to write the .drawio file.`,
-      { title: z11.string(), subtitle: z11.string().optional(), direction: z11.enum(["TB", "LR"]).optional() },
+      { title: z9.string(), subtitle: z9.string().optional(), direction: z9.enum(["TB", "LR"]).optional() },
       ({ title, subtitle, direction }) => {
         const { id } = app.builders.createFlow(type, { title, subtitle, direction });
         return text(`Created ${id} (${type}). Add pieces with ${type}_add_* (flowId="${id}"), then ${type}_render.`);
@@ -6259,8 +5796,8 @@ Open it in draw.io.`, written);
     ),
     tool(
       `${type}_add_nodes`,
-      `Append nodes to a ${type} draft. Shape: { id, label, sub?, kind?, service?, icon?, tone? }. Kinds for ${type}: ${t.kinds}.`,
-      { flowId: z11.string(), nodes: z11.array(flowNodeSchema) },
+      `Append nodes to a ${type} draft. Shape: { id, label, sub?, kind? }. Kinds for ${type}: ${t.kinds}.`,
+      { flowId: z9.string(), nodes: z9.array(flowNodeSchema) },
       ({ flowId, nodes }) => {
         const d = app.builders.addNodes(flowId, nodes);
         return text(`Added ${nodes.length} node(s). ${flowSummary(flowId, d)}`);
@@ -6268,8 +5805,8 @@ Open it in draw.io.`, written);
     ),
     tool(
       `${type}_add_edges`,
-      `Append directed edges to a ${type} draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed?, tone? }. ${t.edgeHint}`,
-      { flowId: z11.string(), edges: z11.array(flowEdgeSchema) },
+      `Append directed edges to a ${type} draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed? }. ${t.edgeHint}`,
+      { flowId: z9.string(), edges: z9.array(flowEdgeSchema) },
       ({ flowId, edges }) => {
         const d = app.builders.addEdges(flowId, edges);
         return text(`Added ${edges.length} edge(s). ${flowSummary(flowId, d)}`);
@@ -6278,7 +5815,7 @@ Open it in draw.io.`, written);
     tool(
       `${type}_render`,
       `Render an incremental ${type} draft to a .drawio file, then discard the draft. Pass keep:true to keep it for further edits.`,
-      { flowId: z11.string(), outputPath: z11.string(), keep: z11.boolean().optional() },
+      { flowId: z9.string(), outputPath: z9.string(), keep: z9.boolean().optional() },
       ({ flowId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
         return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}`, written);
@@ -6293,7 +5830,7 @@ function flowTools(app) {
 __name(flowTools, "flowTools");
 
 // server/adapters/inbound/mcp/tools/typed.ts
-import { z as z12 } from "zod";
+import { z as z10 } from "zod";
 function typedTools(app) {
   const kinds = DRAWIO_TYPED_KINDS;
   return [
@@ -6301,11 +5838,11 @@ function typedTools(app) {
       "generate_typed_diagram",
       `Generate an editable draw.io (.drawio) typed diagram in ONE call: ${kinds.join(", ")}. Pass the document as \`diagram\` = { kind, title?, subtitle?, …fields of that kind }. The fields of each kind are its JSON Schema: get_schema({ name: 'typed/<kind>' }). An invalid document writes nothing and returns the spec's messages.`,
       {
-        outputPath: z12.string().describe("Output .drawio file path"),
-        diagram: z12.looseObject({
-          kind: z12.enum(kinds).describe("Diagram kind."),
-          title: z12.string().optional(),
-          subtitle: z12.string().optional()
+        outputPath: z10.string().describe("Output .drawio file path"),
+        diagram: z10.looseObject({
+          kind: z10.enum(kinds).describe("Diagram kind."),
+          title: z10.string().optional(),
+          subtitle: z10.string().optional()
         }).describe("The typed document: { kind, title?, subtitle?, … } with the fields of get_schema({ name: 'typed/<kind>' }).")
       },
       ({ outputPath, diagram }) => {
@@ -6321,10 +5858,10 @@ Open it in draw.io.`, r2.written);
 __name(typedTools, "typedTools");
 
 // server/adapters/inbound/mcp/contracts.ts
-import { z as z14 } from "zod";
+import { z as z12 } from "zod";
 
 // server/application/use-cases/contracts.ts
-import { z as z13 } from "zod";
+import { z as z11 } from "zod";
 
 // server/domain/schemas/schema-ids.ts
 var SCHEMA_BASE = "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/";
@@ -6343,50 +5880,28 @@ var posix = {
 };
 var schemaUri = /* @__PURE__ */ __name((id) => `${SCHEMA_BASE}${id}.schema.json`, "schemaUri");
 function buildContracts() {
-  const reg = z13.registry();
+  const reg = z11.registry();
   const add = /* @__PURE__ */ __name((schema, id, meta = {}) => {
     reg.add(schema, { id, ...meta });
     return schema;
   }, "add");
-  add(langText2, "common/lang-text", { title: "Text or per-language map" });
-  add(bulletSchema, "common/bullet");
-  add(httpUrl, "common/http-url");
+  add(langText, "common/lang-text", { title: "Text or per-language map" });
   add(serviceSchema, "diagram/service");
   add(connectionSchema, "diagram/connection");
   add(groupSchema2, "diagram/group");
-  add(stepSchema, "diagram/step");
-  add(captionSchema, "diagram/caption");
-  add(tabSchema, "diagram/tab");
-  add(sequenceSchema, "diagram/sequence-tab");
-  add(tabSchema.shape.diagram.unwrap(), "typed-diagram");
+  add(sequenceSchema, "diagram/sequence");
   add(participantSchema, "sequence/participant");
   add(eventSchema, "sequence/event");
   add(fragmentSchema, "sequence/fragment");
   add(groupSchema, "sequence/group");
   add(flowNodeSchema, "flow/node");
   add(flowEdgeSchema, "flow/edge");
-  add(jsonValue, "common/json-value", { title: "Any JSON value" });
-  add(slotEntrySchema, "layout/slot-entry");
-  add(patchOpSchema, "layout/patch-op");
-  add(layoutThemeSchema, "layout/theme");
-  add(layoutBrandingSchema, "layout/branding");
-  add(exprSchema, "app/expr", { title: "App-shell formula", description: "A literal, { ref } to a data key or metric, or { op, args } (sum, sub, mul, div, min, max, round, pct, if, eq, gt, lt). Evaluated by the core, never as code." });
-  add(formatSchema, "app/format");
-  add(displaySchema, "app/display");
-  add(textSchema, "app/text");
-  add(fieldSchema, "app/field");
-  add(appPageSchema, "app/page");
-  add(appConfigSchema, "app/config", { title: "App shell", description: "Sidebar components, pages and their components (layout shell 'app')." });
-  add(specDataSchema, "app/data");
-  add(specMetricsSchema, "app/metrics");
-  add(layoutSchema, "layout", { title: "Layout", description: "Which components fill each slot of the page, in what order and with which props, plus theme and branding." });
-  add(layoutRefSchema, "layout-ref", { title: "Layout reference", description: "A preset or saved layout name, or an inline layout." });
-  add(htmlDiagramInputSchema, "diagram", { title: "Architecture diagram spec", description: "Input of generate_html_diagram (minus outputPath/writeSpec) and the content of <name>.spec.json." });
+  add(architectureSchema, "diagram", { title: "Architecture diagram", description: "An architecture as the staged builders assemble it (diagram_create → diagram_add_* → diagram_render) and validate_diagram checks it." });
   add(sequenceInputSchema, "sequence", { title: "Sequence diagram", description: "Input of generate_sequence_diagram (minus outputPath)." });
   for (const t of ["workflow", "dataflow", "lifecycle"]) {
-    add(flowInputSchema.extend({ type: z13.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
+    add(flowInputSchema.extend({ type: z11.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
   }
-  const { schemas } = z13.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
+  const { schemas } = z11.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
   const files = {};
   for (const [id, s] of Object.entries(schemas)) files[id] = s;
   const contracts = exportTypeContracts();
@@ -6409,7 +5924,7 @@ function buildContracts() {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: schemaUri("typed-diagram"),
     title: "Typed diagram",
-    description: "Body of a kind='typed' tab: one of the typed diagram specs, selected by `kind`.",
+    description: "Input `diagram` of generate_typed_diagram: one of the typed diagram specs, selected by `kind`.",
     type: "object",
     required: ["kind"],
     properties: { kind: { enum: Object.keys(contracts) } },
@@ -6441,7 +5956,7 @@ __name(documentContracts, "documentContracts");
 
 // server/adapters/inbound/mcp/contracts.ts
 function toolInputSchema(t) {
-  return z14.toJSONSchema(z14.object(t.shape), { target: "draft-7", io: "input" });
+  return z12.toJSONSchema(z12.object(t.shape), { target: "draft-7", io: "input" });
 }
 __name(toolInputSchema, "toolInputSchema");
 function yaml(v, ind = "") {
@@ -6535,7 +6050,7 @@ function getSchemaTool(contracts) {
   return tool(
     "get_schema",
     "Return one published contract of THIS running server, generated from its own definitions: a document schema (diagram, sequence, flow-workflow|dataflow|lifecycle, typed/<kind>, typed-diagram, layout, layout-ref, components, spec, and the parts under diagram/, sequence/, flow/, layout/, common/), a tool's input (tools/<tool name>), or the OpenAPI 3.1 document (openapi). The same content is served as MCP resources schema://<name>.",
-    { name: z14.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
+    { name: z12.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/auto_generate_diagram', 'openapi'. Call with 'list' to get every name.") },
     ({ name }) => {
       if (name === "list") return text(JSON.stringify(contracts.names(), null, 2));
       try {

@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // Staged architecture drafts render to .drawio: the auto-layout page plus one
-// page per sequence tab.
+// page per sequence.
 import { describe, it, expect, afterAll } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
@@ -13,14 +13,14 @@ const tmp = mkdtempSync(join(tmpdir(), 'builders-drawio-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe('diagram_render → .drawio', () => {
-  it('writes the architecture page and a page per sequence tab', async () => {
+  it('writes the architecture page and a page per sequence', async () => {
     const { id } = app.builders.createDiagram({ title: 'Orders', subtitle: 'staged' });
     app.builders.addServices(id, [
       { id: 'api', service: 'Amazon API Gateway', category: 'networking' },
       { id: 'fn', service: 'AWS Lambda', category: 'compute', label: 'handler' },
     ] as any);
     app.builders.addConnections(id, [{ id: 'c1', source: 'api', target: 'fn', label: 'invoke' }] as any);
-    app.builders.addSequenceTab(id, {
+    app.builders.addSequence(id, {
       participants: [{ id: 'api', label: 'API' }, { id: 'fn', label: 'Lambda' }],
       events: [{ kind: 'message', id: 'm1', from: 'api', to: 'fn', label: 'invoke' }],
     } as any, 'Flow');

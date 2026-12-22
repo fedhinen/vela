@@ -60,14 +60,14 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       return text(`Created ${id} (${type}). Add pieces with ${type}_add_* (flowId="${id}"), then ${type}_render.`);
     }),
     tool(`${type}_add_nodes`,
-      `Append nodes to a ${type} draft. Shape: { id, label, sub?, kind?, service?, icon?, tone? }. Kinds for ${type}: ${t.kinds}.`,
+      `Append nodes to a ${type} draft. Shape: { id, label, sub?, kind? }. Kinds for ${type}: ${t.kinds}.`,
       { flowId: z.string(), nodes: z.array(flowNodeSchema) },
       ({ flowId, nodes }) => {
       const d = app.builders.addNodes(flowId, nodes);
       return text(`Added ${nodes.length} node(s). ${flowSummary(flowId, d)}`);
     }),
     tool(`${type}_add_edges`,
-      `Append directed edges to a ${type} draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed?, tone? }. ${t.edgeHint}`,
+      `Append directed edges to a ${type} draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed? }. ${t.edgeHint}`,
       { flowId: z.string(), edges: z.array(flowEdgeSchema) },
       ({ flowId, edges }) => {
       const d = app.builders.addEdges(flowId, edges);

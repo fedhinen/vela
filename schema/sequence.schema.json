@@ -37,16 +37,6 @@
     "autoActivate": {
       "description": "Auto-derive execution/activation bars on the lifelines (default true). Ignored when any message sets activate/deactivate (explicit mode). Set false to hide activation bars entirely.",
       "type": "boolean"
-    },
-    "autoplay": {
-      "description": "Start playing on load. Default false (opens on step 1, user drives).",
-      "type": "boolean"
-    },
-    "stepMs": {
-      "description": "Default ms per step when playing (default 1300; the slider still adjusts).",
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [

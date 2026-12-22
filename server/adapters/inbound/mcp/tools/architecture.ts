@@ -87,7 +87,7 @@ export function generateTools(app: Application): ToolDef[] {
 export function checkTools(app: Application): ToolDef[] {
   return [
     tool("validate_diagram",
-      "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI.",
+      "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, services with no AWS4 shape, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI.",
       {
     services: z.array(serviceSchema),
     connections: z.array(connectionSchema),

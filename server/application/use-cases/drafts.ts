@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // The drafts of the staged builders, as kept in a SessionStore.
-import type { Connection, Group, Service, Tab } from "#domain/schemas/architecture.ts";
+import type { Connection, Group, SequenceBody, Service } from "#domain/schemas/architecture.ts";
 import type { FlowEdge, FlowNode, FlowType } from "#domain/schemas/flow.ts";
 import type { Participant, SeqEvent, SeqFragment, SeqGroup } from "#domain/schemas/sequence.ts";
 
@@ -9,14 +9,11 @@ import type { Participant, SeqEvent, SeqFragment, SeqGroup } from "#domain/schem
 export interface DiagramDraft {
   title: string;
   subtitle: string;
-  direction: "LR" | "TB";
   services: Service[];
   connections: Connection[];
   groups: Group[];
-  tabs?: Tab[];
-  stepZoom: boolean;
-  stepFocus: boolean;
-  [option: string]: unknown;
+  /** Extra .drawio pages: one per diagram_add_sequence. */
+  sequences: { id: string; label?: string; sequence: SequenceBody }[];
 }
 
 export interface SequenceDraft {
@@ -27,8 +24,6 @@ export interface SequenceDraft {
   fragments: SeqFragment[];
   groups: SeqGroup[];
   autoActivate: boolean;
-  autoplay: boolean;
-  stepMs?: number;
 }
 
 export interface FlowDraft {

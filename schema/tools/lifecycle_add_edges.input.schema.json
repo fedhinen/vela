@@ -14,7 +14,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Stable id referenced by steps."
+            "description": "Stable id."
           },
           "from": {
             "type": "string",
@@ -41,18 +41,6 @@
           "dashed": {
             "description": "Force a dashed line regardless of kind.",
             "type": "boolean"
-          },
-          "tone": {
-            "description": "Static accent for the edge (independent of the walkthrough).",
-            "type": "string",
-            "enum": [
-              "accent",
-              "info",
-              "success",
-              "warn",
-              "danger",
-              "neutral"
-            ]
           }
         },
         "required": [

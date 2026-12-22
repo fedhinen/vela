@@ -53,8 +53,8 @@ paths:
   /tools/validate_diagram:
     post:
       operationId: "validate_diagram"
-      summary: "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references and group cycles."
-      description: "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, missing icons, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI."
+      summary: "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, services with no AWS4 shape, broken parent references and grou"
+      description: "Validate a diagram IR (services + connections + groups) for well-formedness — orphan nodes, dangling connection endpoints, duplicate ids, services with no AWS4 shape, broken parent references and group cycles. Returns a structured report with STABLE rule codes and, when repair=true (default), the auto-repaired IR plus a receipt of every change. diagram_render runs this same pass automatically; call this to lint first or in CI."
       x-transport:
         - "mcp"
       requestBody:
@@ -134,7 +134,7 @@ paths:
     post:
       operationId: "diagram_add_services"
       summary: "Append services (nodes) to a draft."
-      description: "Append services (nodes) to a draft. Service shape: { id, service, shape, category, icon?, role?, parentId?, subnet?, config? }."
+      description: "Append services (nodes) to a draft. Service shape: { id, service, shape?, category, label?, parentId?, subnet?, external?, isApi? }."
       x-transport:
         - "mcp"
       requestBody:
@@ -174,7 +174,7 @@ paths:
     post:
       operationId: "diagram_add_groups"
       summary: "Append container groups to a draft."
-      description: "Append container groups to a draft. Shape: { id, label, parent?, variant?, icon? }."
+      description: "Append container groups to a draft. Shape: { id, label, parent?, variant? }."
       x-transport:
         - "mcp"
       requestBody:
@@ -194,7 +194,7 @@ paths:
     post:
       operationId: "diagram_add_sequence"
       summary: "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes)."
-      description: "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered .drawio gets one extra page per sequence: Architecture + Sequence. Call once per sequence; pass `tabLabel` to name the page."
+      description: "Attach a UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered .drawio gets one extra page per sequence: Architecture + Sequence. Call once per sequence; pass `pageName` to name the page."
       x-transport:
         - "mcp"
       requestBody:
@@ -213,8 +213,8 @@ paths:
   /tools/diagram_render:
     post:
       operationId: "diagram_render"
-      summary: "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence tab — then discard the draft."
-      description: "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence tab — then discard the draft. Pass keep:true to keep the draft for further edits."
+      summary: "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence — then discard the draft."
+      description: "Render an incremental draft to an editable draw.io (.drawio) file — the same auto-layout as auto_generate_diagram, plus one page per sequence — then discard the draft. Pass keep:true to keep the draft for further edits."
       x-transport:
         - "mcp"
       requestBody:
@@ -274,7 +274,7 @@ paths:
     post:
       operationId: "sequence_add_participants"
       summary: "Append lifeline participants to a sequence draft."
-      description: "Append lifeline participants to a sequence draft. Shape: { id, label, sub?, service?, icon?, actor? }. Order = left→right column order."
+      description: "Append lifeline participants to a sequence draft. Shape: { id, label, sub?, actor?, stereotype? }. Order = left→right column order."
       x-transport:
         - "mcp"
       requestBody:
@@ -293,8 +293,8 @@ paths:
   /tools/sequence_add_messages:
     post:
       operationId: "sequence_add_messages"
-      summary: "Append message steps to a sequence draft (reveal order = call order across all add calls)."
-      description: "Append message steps to a sequence draft (reveal order = call order across all add calls). Shape: { id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, tone?, badge?, title?, flow?, desc?, proof?, code?, codeLabel? }. arrow: sync=filled head, async=open head, reply=dashed open head."
+      summary: "Append message steps to a sequence draft (top-to-bottom order = call order across all add calls)."
+      description: "Append message steps to a sequence draft (top-to-bottom order = call order across all add calls). Shape: { id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate? }. arrow: sync=filled head, async=open head, reply=dashed open head."
       x-transport:
         - "mcp"
       requestBody:
@@ -313,8 +313,8 @@ paths:
   /tools/sequence_add_notes:
     post:
       operationId: "sequence_add_notes"
-      summary: "Append note bands (phase markers / asides) to a sequence draft, interleaved in reveal order."
-      description: "Append note bands (phase markers / asides) to a sequence draft, interleaved in reveal order. Shape: { id, over:[participantIds], label, tone?, badge?, title?, flow?, desc?, proof? }."
+      summary: "Append note bands (phase markers / asides) to a sequence draft, interleaved in call order."
+      description: "Append note bands (phase markers / asides) to a sequence draft, interleaved in call order. Shape: { id, over:[participantIds], label }."
       x-transport:
         - "mcp"
       requestBody:
@@ -354,7 +354,7 @@ paths:
     post:
       operationId: "sequence_add_groups"
       summary: "Append aggregation container boxes (PlantUML `box`) to a sequence draft — group contiguous participant columns under a labeled boundary."
-      description: "Append aggregation container boxes (PlantUML `box`) to a sequence draft — group contiguous participant columns under a labeled boundary. Shape: { label, participants:[ids], tone? }."
+      description: "Append aggregation container boxes (PlantUML `box`) to a sequence draft — group contiguous participant columns under a labeled boundary. Shape: { label, participants:[ids] }."
       x-transport:
         - "mcp"
       requestBody:
@@ -434,7 +434,7 @@ paths:
     post:
       operationId: "workflow_add_nodes"
       summary: "Append nodes to a workflow draft."
-      description: "Append nodes to a workflow draft. Shape: { id, label, sub?, kind?, service?, icon?, tone? }. Kinds for workflow: start · task · decision (diamond branch) · subprocess · wait · end."
+      description: "Append nodes to a workflow draft. Shape: { id, label, sub?, kind? }. Kinds for workflow: start · task · decision (diamond branch) · subprocess · wait · end."
       x-transport:
         - "mcp"
       requestBody:
@@ -454,7 +454,7 @@ paths:
     post:
       operationId: "workflow_add_edges"
       summary: "Append directed edges to a workflow draft."
-      description: "Append directed edges to a workflow draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed?, tone? }. Label edges with the branch guard (e.g. '[approved]', '[else]')."
+      description: "Append directed edges to a workflow draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed? }. Label edges with the branch guard (e.g. '[approved]', '[else]')."
       x-transport:
         - "mcp"
       requestBody:
@@ -534,7 +534,7 @@ paths:
     post:
       operationId: "dataflow_add_nodes"
       summary: "Append nodes to a dataflow draft."
-      description: "Append nodes to a dataflow draft. Shape: { id, label, sub?, kind?, service?, icon?, tone? }. Kinds for dataflow: external (source/sink) · process · datastore (cylinder)."
+      description: "Append nodes to a dataflow draft. Shape: { id, label, sub?, kind? }. Kinds for dataflow: external (source/sink) · process · datastore (cylinder)."
       x-transport:
         - "mcp"
       requestBody:
@@ -554,7 +554,7 @@ paths:
     post:
       operationId: "dataflow_add_edges"
       summary: "Append directed edges to a dataflow draft."
-      description: "Append directed edges to a dataflow draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed?, tone? }. Each edge IS a data flow — label it with the data that moves (e.g. 'order.json')."
+      description: "Append directed edges to a dataflow draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed? }. Each edge IS a data flow — label it with the data that moves (e.g. 'order.json')."
       x-transport:
         - "mcp"
       requestBody:
@@ -634,7 +634,7 @@ paths:
     post:
       operationId: "lifecycle_add_nodes"
       summary: "Append nodes to a lifecycle draft."
-      description: "Append nodes to a lifecycle draft. Shape: { id, label, sub?, kind?, service?, icon?, tone? }. Kinds for lifecycle: initial (●) · state · choice (diamond) · final (◎)."
+      description: "Append nodes to a lifecycle draft. Shape: { id, label, sub?, kind? }. Kinds for lifecycle: initial (●) · state · choice (diamond) · final (◎)."
       x-transport:
         - "mcp"
       requestBody:
@@ -654,7 +654,7 @@ paths:
     post:
       operationId: "lifecycle_add_edges"
       summary: "Append directed edges to a lifecycle draft."
-      description: "Append directed edges to a lifecycle draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed?, tone? }. Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns."
+      description: "Append directed edges to a lifecycle draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed? }. Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns."
       x-transport:
         - "mcp"
       requestBody:
@@ -734,26 +734,14 @@ components:
   schemas:
     CommonLangText:
       $ref: "./common/lang-text.schema.json"
-    CommonBullet:
-      $ref: "./common/bullet.schema.json"
-    CommonHttpUrl:
-      $ref: "./common/http-url.schema.json"
     DiagramService:
       $ref: "./diagram/service.schema.json"
     DiagramConnection:
       $ref: "./diagram/connection.schema.json"
     DiagramGroup:
       $ref: "./diagram/group.schema.json"
-    DiagramStep:
-      $ref: "./diagram/step.schema.json"
-    DiagramCaption:
-      $ref: "./diagram/caption.schema.json"
-    DiagramTab:
-      $ref: "./diagram/tab.schema.json"
-    DiagramSequenceTab:
-      $ref: "./diagram/sequence-tab.schema.json"
-    TypedDiagram:
-      $ref: "./typed-diagram.schema.json"
+    DiagramSequence:
+      $ref: "./diagram/sequence.schema.json"
     SequenceParticipant:
       $ref: "./sequence/participant.schema.json"
     SequenceEvent:
@@ -766,38 +754,6 @@ components:
       $ref: "./flow/node.schema.json"
     FlowEdge:
       $ref: "./flow/edge.schema.json"
-    CommonJsonValue:
-      $ref: "./common/json-value.schema.json"
-    LayoutSlotEntry:
-      $ref: "./layout/slot-entry.schema.json"
-    LayoutPatchOp:
-      $ref: "./layout/patch-op.schema.json"
-    LayoutTheme:
-      $ref: "./layout/theme.schema.json"
-    LayoutBranding:
-      $ref: "./layout/branding.schema.json"
-    AppExpr:
-      $ref: "./app/expr.schema.json"
-    AppFormat:
-      $ref: "./app/format.schema.json"
-    AppDisplay:
-      $ref: "./app/display.schema.json"
-    AppText:
-      $ref: "./app/text.schema.json"
-    AppField:
-      $ref: "./app/field.schema.json"
-    AppPage:
-      $ref: "./app/page.schema.json"
-    AppConfig:
-      $ref: "./app/config.schema.json"
-    AppData:
-      $ref: "./app/data.schema.json"
-    AppMetrics:
-      $ref: "./app/metrics.schema.json"
-    Layout:
-      $ref: "./layout.schema.json"
-    LayoutRef:
-      $ref: "./layout-ref.schema.json"
     Diagram:
       $ref: "./diagram.schema.json"
     Sequence:
@@ -826,6 +782,8 @@ components:
       $ref: "./typed/journey.schema.json"
     TypedLayers:
       $ref: "./typed/layers.schema.json"
+    TypedDiagram:
+      $ref: "./typed-diagram.schema.json"
     AutoGenerateDiagramInput:
       $ref: "./tools/auto_generate_diagram.input.schema.json"
     GenerateDiagramInput:

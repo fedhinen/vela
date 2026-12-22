@@ -14,7 +14,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Stable id referenced by edges (from/to) and steps."
+            "description": "Stable id referenced by edges (from/to)."
           },
           "label": {
             "type": "string",
@@ -42,26 +42,6 @@
               "state",
               "choice",
               "final"
-            ]
-          },
-          "service": {
-            "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams",
-            "type": "string"
-          },
-          "icon": {
-            "description": "Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg').",
-            "type": "string"
-          },
-          "tone": {
-            "description": "Static accent for the node border/fill (independent of the walkthrough).",
-            "type": "string",
-            "enum": [
-              "accent",
-              "info",
-              "success",
-              "warn",
-              "danger",
-              "neutral"
             ]
           }
         },

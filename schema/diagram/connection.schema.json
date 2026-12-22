@@ -26,10 +26,6 @@
         "data"
       ]
     },
-    "bidirectional": {
-      "description": "Draw an arrowhead at BOTH ends (e.g. sync replication, peering, request/response). Default false = single arrow source→target.",
-      "type": "boolean"
-    },
     "dashed": {
       "type": "boolean"
     }

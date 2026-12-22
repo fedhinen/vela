@@ -94,21 +94,6 @@ describe('validateDiagram', () => {
     expect(parents.length).toBeLessThan(2);
   });
 
-  it('drops missing step refs and flags an unreachable beat', () => {
-    const { report, repaired } = validateDiagram({
-      services: [svc('a')],
-      connections: [{ id: 'e1', source: 'a', target: 'users' }],
-      steps: [
-        { title: 'ok', nodes: ['a', 'nope'], edges: ['e1'] },
-        { title: 'noop', nodes: ['gone'] },
-      ],
-    });
-    expect(report.findings.some((f: any) => f.code === 'STEP_BAD_REF')).toBe(true);
-    expect(report.findings.some((f: any) => f.code === 'UNREACHABLE_STEP')).toBe(true);
-    expect(repaired.steps[0].nodes).toEqual(['a']);
-    expect(repaired.steps[1].nodes).toEqual([]);
-  });
-
   it('exposes stable rule codes', () => {
     expect(Object.keys(RULES)).toContain('DANGLING_ENDPOINT');
     expect(RULES.DANGLING_ENDPOINT.severity).toBe('error');

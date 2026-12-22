@@ -13,14 +13,6 @@
     "autoActivate": {
       "description": "Auto-derive activation bars (default true).",
       "type": "boolean"
-    },
-    "autoplay": {
-      "type": "boolean"
-    },
-    "stepMs": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [

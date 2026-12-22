@@ -3,18 +3,16 @@
 // The core's domain, module by module: vocabulary invariants, membership,
 // layout primitives, the flow and sequence layouts (properties: no overlaps,
 // ordering, determinism), the inline grammar (incl. unsafe hrefs), costs,
-// icons, themes, a11y, app values, the document schemas.
+// icons, the document schemas.
 import { describe, it, expect } from 'vitest';
 import {
   AWS_ORANGE, TONE_COLORS, TONE_META, STATUS_COLORS, toneColor, toneMeta, resolveToneColor, DIAGRAM_TONES, PLAYER_TONES, PLAYER_TONE_NAMES, diagramToneColor,
-  DIAGRAM_THEME, diagramThemeCss, diagramBaseCss,
   GROUP_VARIANTS, VARIANT_ALIASES, DEFAULT_VARIANT, resolveVariant, variantKey, ALL_GROUP_ICONS,
   tr, trAll, i18n, UI_STRINGS, LANG_LABEL, makeUi, ui, makeLangLabel,
   resolveGroupsAndMembership, membershipFromNodes,
   DEFAULT_GEOMETRY, HORIZONTAL_GEOMETRY, SLIDES_GEOMETRY, elkSpacing, elkGraphOptions, elkGroupPadding, groupDepth, ancestorsOf, lcaContainer, radialLayout,
   layoutFlow, flowActiveSet, flowFrame, layoutSequence, sequenceHeadBoxW,
   SERVICE_ICONS, SHAPE_ICONS, DARK_VARIANT_BASES, iconForService, iconForShape, withServiceIcon, iconFilterKind, normTokens,
-  evalExpr, formatValue, exprRefs, APP_OPS,
   validateDiagram, validateSequence, diagramSchema, sequenceDocSchema,
 } from '@aws-sample-live-diagram/core';
 
@@ -33,16 +31,6 @@ describe('tones', () => {
   it('an explicit colour wins over a tone', () => {
     expect(resolveToneColor('info', '#123456')).toBe('#123456');
     expect(resolveToneColor('info')).toBe(toneColor('info'));
-  });
-});
-
-describe('themes', () => {
-  it('diagram theme: both modes carry the same token names; CSS scopes to the selectors', () => {
-    expect(Object.keys(DIAGRAM_THEME.light).sort()).toEqual(Object.keys(DIAGRAM_THEME.dark).sort());
-    const css = diagramThemeCss('.L', '.D');
-    expect(css).toContain('.L');
-    expect(css).toContain('.D');
-    expect(typeof diagramBaseCss('.x')).toBe('string');
   });
 });
 
@@ -250,28 +238,6 @@ describe('icons', () => {
   it('iconFilterKind and the dark variant bases are consistent', () => {
     expect(['none', 'invert', 'mono', 'dark'].some((k) => iconFilterKind('x.png') === k || typeof iconFilterKind('x.png') === 'string')).toBe(true);
     expect(DARK_VARIANT_BASES.size).toBeGreaterThan(0);
-  });
-});
-
-describe('app values', () => {
-  it('formulas: every op evaluates; references resolve through metrics; cycles stop', () => {
-    expect(APP_OPS.length).toBeGreaterThan(0);
-    const op = (o: string, ...args: unknown[]) => ({ op: o, args });
-    expect(evalExpr(op('sum', 1, 2, 3))).toBe(6);
-    expect(evalExpr(op('sub', 10, 3, 2))).toBe(5);
-    expect(evalExpr(op('div', 1, 0))).toBeNaN();
-    expect(evalExpr(op('round', 3.14159, 2))).toBe(3.14);
-    expect(evalExpr(op('pct', 1, 4))).toBe(25);
-    expect(evalExpr(op('if', op('gt', 2, 1), 'yes', 'no'))).toBe('yes');
-    expect(evalExpr(op('eq', 'a', 'a'))).toBe(1);
-    expect(evalExpr(op('min', 3, 1, 2))).toBe(1);
-    expect(evalExpr(op('nope', 1))).toBeNaN();
-    expect(evalExpr(op('mul', { ref: 'n' }, 2), { n: 21 })).toBe(42);
-    expect(evalExpr({ ref: 'm' }, {}, { m: op('sum', 1, 1) })).toBe(2);
-    expect(evalExpr({ ref: 'loop' }, {}, { loop: { ref: 'loop' } })).toBeNaN();
-    expect(evalExpr({ ref: 'missing' })).toBeNaN();
-    expect(exprRefs(op('sum', { ref: 'a' }, op('mul', { ref: 'b' }, 1)))).toEqual(['a', 'b']);
-    expect(typeof formatValue(1234.5, { style: 'currency', currency: 'USD' }, 'en')).toBe('string');
   });
 });
 

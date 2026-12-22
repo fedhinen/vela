@@ -16,7 +16,7 @@ const {
   iconForService, iconForShape, withServiceIcon,
   layoutSequence, layoutFlow, flowActiveSet,
   validateDiagram, resolveGroupsAndMembership, membershipFromNodes,
-  radialLayout, lcaContainer, ancestorsOf, textValue,
+  radialLayout, lcaContainer, ancestorsOf,
   planCompoundLayout,
 } = core;
 const { getDiagramType, validateTypedDiagram, describeTypedDiagram, DIAGRAM_TYPES } = typedEntry;
@@ -68,8 +68,6 @@ describe('every fixed lookup misses on prototype keys', () => {
       expect(getDiagramType(k)).toBeNull();
       expect(validateTypedDiagram({ kind: k }).valid).toBe(false);
       expect(describeTypedDiagram({ kind: k, title: 'T' })).toBe('T');
-      // app values
-      expect(textValue({ en: 'x' }, {}, {}, k)).toBe('x');
     });
   }
 });
@@ -113,7 +111,7 @@ describe('every exported table and registry misses on prototype keys', () => {
     .filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set) && !(v instanceof Map) && Object.getPrototypeOf(v) === Object.prototype);
   it('finds the tables', () => {
     const names = tables.map(([n]) => n);
-    for (const n of ['TONE_COLORS', 'TONE_META', 'DIAGRAM_TONES', 'PLAYER_TONES', 'GROUP_VARIANTS', 'VARIANT_ALIASES', 'UI_STRINGS', 'LANG_LABEL', 'SERVICE_ICONS', 'SHAPE_ICONS', 'DIAGRAM_TYPES', 'DIAGRAM_THEME']) expect(names, n).toContain(n);
+    for (const n of ['TONE_COLORS', 'TONE_META', 'DIAGRAM_TONES', 'PLAYER_TONES', 'GROUP_VARIANTS', 'VARIANT_ALIASES', 'UI_STRINGS', 'LANG_LABEL', 'SERVICE_ICONS', 'SHAPE_ICONS', 'DIAGRAM_TYPES']) expect(names, n).toContain(n);
   });
   for (const [name, table] of tables) {
     it(`${name}: no table carries a prototype key, and an own-property lookup misses`, () => {

@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/diagram/sequence-tab.schema.json",
+  "$id": "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/diagram/sequence.schema.json",
   "type": "object",
   "properties": {
     "title": {
-      "description": "Heading above the sequence canvas (defaults to the tab's title).",
+      "description": "Heading above the sequence (defaults to the page name).",
       "type": "string"
     },
     "subtitle": {
@@ -23,7 +23,7 @@
       "items": {
         "$ref": "../sequence/event.schema.json"
       },
-      "description": "The flow, in order (kind: 'message' | 'note'). One reveal step each."
+      "description": "The flow, in order (kind: 'message' | 'note')."
     },
     "fragments": {
       "description": "alt/opt/loop/par/break/critical/ref/neg/assert boxes anchored by event ids.",
@@ -42,16 +42,6 @@
     "autoActivate": {
       "description": "Auto-derive execution/activation bars (default true). Ignored when any message sets activate/deactivate.",
       "type": "boolean"
-    },
-    "autoplay": {
-      "description": "Start playing as soon as the tab opens. Default false.",
-      "type": "boolean"
-    },
-    "stepMs": {
-      "description": "Default ms per step when playing (default 1300; the slider still adjusts).",
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [

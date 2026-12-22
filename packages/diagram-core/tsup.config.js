@@ -28,7 +28,7 @@ const PEERS = ["dagre", "elkjs", "elkjs/lib/elk.bundled.js"];
 // The ports are types only (erased). Modules not listed are bundled into the
 // entry that imports them (they hold no state shared across entries).
 const PURE = [
-  ...["tones", "i18n", "groupVariants", "membership", "layout", "diagramModel", "flowLayout", "diagramTheme", "sequenceLayout", "icons", "serviceIcons", "darkVariants", "appData", "compoundLayout", "schemas/index", "schemas/sequence", "schemas/architecture"].map((m) => `domain/${m}`),
+  ...["tones", "i18n", "groupVariants", "membership", "layout", "diagramModel", "flowLayout", "sequenceLayout", "icons", "serviceIcons", "darkVariants", "compoundLayout", "schemas/index", "schemas/sequence", "schemas/architecture"].map((m) => `domain/${m}`),
   ...["layout"].map((m) => `application/${m}`),
 ];
 const OWNER = new Map([

@@ -31,14 +31,6 @@
             "description": "Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk').",
             "type": "string"
           },
-          "service": {
-            "description": "Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path",
-            "type": "string"
-          },
-          "icon": {
-            "description": "Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix).",
-            "type": "string"
-          },
           "actor": {
             "description": "Render as a UML stick-figure actor instead of a boxed service (for a human role like SA/Dev).",
             "type": "boolean"
@@ -119,150 +111,6 @@
                 "description": "Lost message: target is a filled boundary dot (unknown/external receiver); `to` is ignored for geometry.",
                 "type": "boolean"
               },
-              "tone": {
-                "description": "Accent for the arrow when it is the active step (default accent/orange).",
-                "type": "string",
-                "enum": [
-                  "accent",
-                  "info",
-                  "success",
-                  "warn",
-                  "danger",
-                  "neutral"
-                ]
-              },
-              "badge": {
-                "description": "Semantic badge shown on the step: gate (can abort), keyless, async, sync, phase, fail.",
-                "type": "string",
-                "enum": [
-                  "gate",
-                  "keyless",
-                  "async",
-                  "sync",
-                  "phase",
-                  "fail"
-                ]
-              },
-              "title": {
-                "description": "Narration-panel heading for this step (falls back to `label`).",
-                "type": "string"
-              },
-              "flow": {
-                "description": "Small sub-line under the panel title (e.g. 'SA/Dev → CodeCommit').",
-                "type": "string"
-              },
-              "desc": {
-                "description": "Panel description. Inline markdown: **bold**, `code`, *italic*.",
-                "type": "string"
-              },
-              "proof": {
-                "description": "Panel 'proof' line: either free text (inline `code` supported) OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link to the exact file@ref/lines.",
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "repo": {
-                        "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                        "type": "string"
-                      },
-                      "path": {
-                        "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                        "type": "string"
-                      },
-                      "ref": {
-                        "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                        "type": "string"
-                      },
-                      "lines": {
-                        "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                        "anyOf": [
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "number"
-                            }
-                          }
-                        ]
-                      },
-                      "url": {
-                        "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                        "type": "string"
-                      },
-                      "text": {
-                        "description": "Link label (defaults to path:lines or the URL).",
-                        "type": "string"
-                      }
-                    }
-                  }
-                ]
-              },
-              "code": {
-                "description": "Optional fenced snippet under the description (preserves whitespace).",
-                "type": "string"
-              },
-              "codeLabel": {
-                "description": "Uppercase label on the code block header (e.g. 'handler.py', 'asl').",
-                "type": "string"
-              },
-              "codeBlocks": {
-                "description": "Several files on this event, each a collapsible block with its own header, copy button and chevron (the first open, the rest collapsed unless `collapsed` says otherwise). Use instead of code/codeLabel.",
-                "maxItems": 20,
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "maxLength": 60
-                    },
-                    "label": {
-                      "type": "string",
-                      "maxLength": 120,
-                      "description": "File name or title shown on the block header, e.g. 'eks.tf'."
-                    },
-                    "lang": {
-                      "description": "Language tag on the header (default: from the label's extension).",
-                      "type": "string",
-                      "maxLength": 30
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "The file content (whitespace preserved)."
-                    },
-                    "collapsed": {
-                      "description": "Start collapsed (default: only the first block starts open).",
-                      "type": "boolean"
-                    },
-                    "maxLines": {
-                      "description": "Lines shown before 'Show more' (default 20).",
-                      "type": "integer",
-                      "minimum": 3,
-                      "maximum": 500
-                    }
-                  },
-                  "required": [
-                    "label",
-                    "code"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "codeSplit": {
-                "description": "Opt-in: split `code` at '===== name =====' lines into collapsible blocks. Without it a single code string is never split.",
-                "type": "string",
-                "enum": [
-                  "markers"
-                ]
-              },
               "kind": {
                 "type": "string",
                 "const": "message"
@@ -293,89 +141,6 @@
                 "type": "string",
                 "description": "Text inside the note band."
               },
-              "tone": {
-                "type": "string",
-                "enum": [
-                  "accent",
-                  "info",
-                  "success",
-                  "warn",
-                  "danger",
-                  "neutral"
-                ]
-              },
-              "badge": {
-                "type": "string",
-                "enum": [
-                  "gate",
-                  "keyless",
-                  "async",
-                  "sync",
-                  "phase",
-                  "fail"
-                ]
-              },
-              "title": {
-                "description": "Narration-panel heading (falls back to `label`).",
-                "type": "string"
-              },
-              "flow": {
-                "type": "string"
-              },
-              "desc": {
-                "description": "Panel description (inline markdown).",
-                "type": "string"
-              },
-              "proof": {
-                "description": "Free text (inline markdown) or a structured source ref rendered as a link.",
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "repo": {
-                        "description": "Repository base URL (e.g. 'https://github.com/aws-samples/sample-architecture-diagram-mcp-server'). Combined with path/ref/lines to build a blob link.",
-                        "type": "string"
-                      },
-                      "path": {
-                        "description": "File path within the repo (e.g. 'lib/sequence-generator.js').",
-                        "type": "string"
-                      },
-                      "ref": {
-                        "description": "Commit SHA, tag, or branch to pin the link to (default 'main'). Pin to a commit for a truly stable reference.",
-                        "type": "string"
-                      },
-                      "lines": {
-                        "description": "Line number, 'start-end' string, or [start,end] — appended as #L.. so the link opens on the exact lines.",
-                        "anyOf": [
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "number"
-                            }
-                          }
-                        ]
-                      },
-                      "url": {
-                        "description": "Explicit link URL — overrides repo/path/ref/lines construction.",
-                        "type": "string"
-                      },
-                      "text": {
-                        "description": "Link label (defaults to path:lines or the URL).",
-                        "type": "string"
-                      }
-                    }
-                  }
-                ]
-              },
               "kind": {
                 "type": "string",
                 "const": "note"
@@ -390,7 +155,7 @@
           }
         ]
       },
-      "description": "Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, badge?, title?, flow?, desc?, proof?, code? } or note: { kind:'note', id, over:[ids], label, ... }. Reveal order = array order."
+      "description": "Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate? } or note: { kind:'note', id, over:[ids], label }. Top-to-bottom order = array order."
     },
     "fragments": {
       "description": "Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt).",
@@ -445,18 +210,6 @@
                 "label"
               ]
             }
-          },
-          "tone": {
-            "description": "Accent color for the fragment frame and tab (default neutral).",
-            "type": "string",
-            "enum": [
-              "accent",
-              "info",
-              "success",
-              "warn",
-              "danger",
-              "neutral"
-            ]
           }
         },
         "required": [
@@ -468,7 +221,7 @@
       }
     },
     "groups": {
-      "description": "Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids], tone? }.",
+      "description": "Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids] }.",
       "type": "array",
       "items": {
         "type": "object",
@@ -484,18 +237,6 @@
               "type": "string"
             },
             "description": "Participant ids enclosed by the box. Should be contiguous columns; the box spans from the leftmost to the rightmost."
-          },
-          "tone": {
-            "description": "Accent color for the container border/tab (default neutral).",
-            "type": "string",
-            "enum": [
-              "accent",
-              "info",
-              "success",
-              "warn",
-              "danger",
-              "neutral"
-            ]
           }
         },
         "required": [
@@ -507,16 +248,6 @@
     "autoActivate": {
       "description": "Auto-derive activation bars (default true). Ignored if any message sets activate/deactivate; set false to hide bars.",
       "type": "boolean"
-    },
-    "autoplay": {
-      "description": "Start playing on load (default false — opens on step 1).",
-      "type": "boolean"
-    },
-    "stepMs": {
-      "description": "Default ms per step when playing (default 1300).",
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [

@@ -3,11 +3,10 @@
 //
 // The staged builders: a draft lives in a SessionStore between calls
 // (create → add_* → render). Architecture drafts render through the .drawio
-// auto-layout (plus a page per sequence tab); sequence and flow drafts through
+// auto-layout (plus a page per sequence); sequence and flow drafts through
 // their writers.
-import type { Connection, Group, Service, Tab } from "#domain/schemas/architecture.ts";
+import type { Connection, Group, SequenceBody, Service } from "#domain/schemas/architecture.ts";
 import type { FlowEdge, FlowNode, FlowType } from "#domain/schemas/flow.ts";
-import type { SequenceTabBody } from "#domain/schemas/architecture.ts";
 import type { Participant, SeqEvent, SeqFragment, SeqGroup, SeqMessage, SeqNote } from "#domain/schemas/sequence.ts";
 import type { WrittenFile } from "#application/ports/index.ts";
 import type { AppDeps } from "./deps.ts";
@@ -20,17 +19,6 @@ import { shapeForService } from "#domain/catalog/shapes.ts";
 import { plainText } from "#domain/shared/drawio.ts";
 import { sequenceModel } from "#domain/sequence/drawio-sequence.ts";
 
-export interface DiagramDraftOptions {
-  title: string;
-  subtitle?: string;
-  caption?: unknown;
-  direction?: "LR" | "TB";
-  stepZoom?: boolean;
-  stepFocus?: boolean;
-  /** The other spec options (startStep, lang, layout, …), kept as given. */
-  [option: string]: unknown;
-}
-
 function draftOf<T>(store: { get(id: string): T | undefined }, id: string, message: string): T {
   const d = store.get(id);
   if (!d) throw new Error(message);
@@ -42,32 +30,27 @@ export function createBuilders(deps: AppDeps, architecture: Architecture, player
   const getDraft = (id: string) => draftOf(diagrams, id, `Unknown draftId "${id}". Call diagram_create first.`);
   const getSeqDraft = (id: string) => draftOf(sequences, id, `Unknown sequenceId "${id}". Call sequence_create first.`);
   const getFlowDraft = (id: string) => draftOf(flows, id, `Unknown flowId "${id}". Call <type>_create first.`);
-  const archTabs = (d: DiagramDraft): Tab[] => (d.tabs = d.tabs || [{ id: "arch", kind: "architecture" } as Tab]);
 
   return {
     // ── Architecture drafts ──
-    createDiagram(o: DiagramDraftOptions): { id: string } {
-      // Same key order as every earlier release (the draft becomes the spec).
-      const { title, subtitle, caption, direction, stepZoom, stepFocus, ...rest } = o;
-      const id = diagrams.create({ title, subtitle: subtitle || "", caption, direction: direction || "LR", services: [], connections: [], groups: [], stepZoom: !!stepZoom, stepFocus: !!stepFocus, ...rest });
-      return { id };
+    createDiagram(o: { title: string; subtitle?: string }): { id: string } {
+      return { id: diagrams.create({ title: o.title, subtitle: o.subtitle || "", services: [], connections: [], groups: [], sequences: [] }) };
     },
     getDraft,
     addServices(id: string, services: Service[]): DiagramDraft { const d = getDraft(id); d.services.push(...services); return d; },
     addConnections(id: string, connections: Connection[]): DiagramDraft { const d = getDraft(id); d.connections.push(...connections); return d; },
     addGroups(id: string, groups: Group[]): DiagramDraft { const d = getDraft(id); d.groups.push(...groups); return d; },
-    addSequenceTab(id: string, sequence: SequenceTabBody, tabLabel?: string | Record<string, string>, tabId?: string): { draft: DiagramDraft; tabId: string } {
+    addSequence(id: string, sequence: SequenceBody, pageName?: string, pageId?: string): { draft: DiagramDraft; pageId: string } {
       const d = getDraft(id);
-      const tabs = archTabs(d);
-      const tid = tabId || `seq${tabs.filter(t => t.kind === "sequence").length + 1}`;
-      tabs.push({ id: tid, kind: "sequence", ...(tabLabel ? { label: tabLabel } : {}), sequence } as Tab);
-      return { draft: d, tabId: tid };
+      const pid = pageId || `seq${d.sequences.length + 1}`;
+      d.sequences.push({ id: pid, label: pageName, sequence });
+      return { draft: d, pageId: pid };
     },
-    /** Render a draft to .drawio (the auto-layout path, plus a page per sequence tab), then discard it unless `keep`. */
+    /** Render a draft to .drawio (the auto-layout path, plus a page per sequence), then discard it unless `keep`. */
     async renderDiagram(id: string, outputPath: string, { keep }: { keep?: boolean }): Promise<{ draft: DiagramDraft; report: ValidationReport; written: WrittenFile[] }> {
       const d = getDraft(id);
       const { report, repaired } = validateDiagram({ services: d.services, connections: d.connections, groups: d.groups }, { repair: true });
-      const pages = (d.tabs || []).flatMap(t => (t.kind === "sequence" && t.sequence ? [{ name: plainText(t.label) || "Sequence", model: sequenceModel({ ...t.sequence, title: t.sequence.title || plainText(t.title) }) }] : []));
+      const pages = d.sequences.map(p => ({ name: p.label || "Sequence", model: sequenceModel({ ...p.sequence, title: p.sequence.title || "" }) }));
       const { written } = await architecture.autoGenerateDrawio({
         title: d.title,
         subtitle: d.subtitle,
@@ -87,8 +70,8 @@ export function createBuilders(deps: AppDeps, architecture: Architecture, player
     },
 
     // ── Sequence drafts ──
-    createSequence(o: { title: string; subtitle?: string; autoActivate?: boolean; autoplay?: boolean; stepMs?: number }): { id: string } {
-      return { id: sequences.create({ title: o.title, subtitle: o.subtitle || "", participants: [], events: [], fragments: [], groups: [], autoActivate: o.autoActivate !== false, autoplay: !!o.autoplay, stepMs: o.stepMs }) };
+    createSequence(o: { title: string; subtitle?: string; autoActivate?: boolean }): { id: string } {
+      return { id: sequences.create({ title: o.title, subtitle: o.subtitle || "", participants: [], events: [], fragments: [], groups: [], autoActivate: o.autoActivate !== false }) };
     },
     getSequence: getSeqDraft,
     addParticipants(id: string, participants: Participant[]): SequenceDraft { const d = getSeqDraft(id); d.participants.push(...participants); return d; },

@@ -5,7 +5,6 @@
 //
 // Pure, dependency-free primitives (safe to import from anywhere):
 export * from "#core/domain/tones.ts";
-export * from "#core/domain/diagramTheme.ts";
 export * from "#core/domain/groupVariants.ts";
 export * from "#core/domain/membership.ts";
 export * from "#core/domain/i18n.ts";
@@ -32,8 +31,6 @@ export type { JsonSchema, JsonSchemaType, ValidationResult } from "#core/domain/
 // Cost estimate links: several estimates per environment. Pure.
 // Code blocks of a beat (codeBlocks / codeSplit: "markers"). Pure.
 // App-shell values: formulas over spec data + display formatting. Pure.
-export { evalExpr, formatValue, displayValue, textValue, exprRefs, OPS as APP_OPS, APP_GLYPH_NAMES } from "#core/domain/appData.ts";
-export type { AppOp, AppExpr, AppValue, AppFormat, AppDisplayValue, AppData, AppMetrics } from "#core/domain/appData.ts";
 // Compound layout: the pure plan/read halves (domain) and the use case over the
 // LayoutEngine port (application). The engines themselves (elkjs, dagre) are
 // NOT here — "@aws-sample-live-diagram/core/layout-engine" composes them, so the

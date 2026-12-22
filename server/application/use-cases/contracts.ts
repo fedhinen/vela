@@ -11,8 +11,6 @@ import { exportTypeContracts } from "@aws-sample-live-diagram/core/typed";
 import * as S from "#domain/schemas/architecture.ts";
 import * as Q from "#domain/schemas/sequence.ts";
 import * as F from "#domain/schemas/flow.ts";
-import * as LS from "#domain/schemas/layout.ts";
-import * as A from "#domain/schemas/app.ts";
 import { SCHEMA_BASE } from "#domain/schemas/schema-ids.ts";
 
 export { SCHEMA_BASE };
@@ -40,40 +38,17 @@ function buildContracts(): Record<string, JsonSchema> {
   const reg = z.registry<{ id: string; title?: string; description?: string }>();
   const add = (schema: z.ZodType, id: string, meta: { title?: string; description?: string } = {}) => { reg.add(schema, { id, ...meta }); return schema; };
   add(S.langText, "common/lang-text", { title: "Text or per-language map" });
-  add(S.bulletSchema, "common/bullet");
-  add(S.httpUrl, "common/http-url");
   add(S.serviceSchema, "diagram/service");
   add(S.connectionSchema, "diagram/connection");
   add(S.groupSchema, "diagram/group");
-  add(S.stepSchema, "diagram/step");
-  add(S.captionSchema, "diagram/caption");
-  add(S.tabSchema, "diagram/tab");
-  add(S.sequenceSchema, "diagram/sequence-tab");
-  // The typed tab body: replaced below by a oneOf over the typed specs.
-  add(S.tabSchema.shape.diagram.unwrap(), "typed-diagram");
+  add(S.sequenceSchema, "diagram/sequence");
   add(Q.participantSchema, "sequence/participant");
   add(Q.eventSchema, "sequence/event");
   add(Q.fragmentSchema, "sequence/fragment");
   add(Q.groupSchema, "sequence/group");
   add(F.flowNodeSchema, "flow/node");
   add(F.flowEdgeSchema, "flow/edge");
-  add(LS.jsonValue, "common/json-value", { title: "Any JSON value" });
-  add(LS.slotEntrySchema, "layout/slot-entry");
-  add(LS.patchOpSchema, "layout/patch-op");
-  add(LS.layoutThemeSchema, "layout/theme");
-  add(LS.layoutBrandingSchema, "layout/branding");
-  add(A.exprSchema, "app/expr", { title: "App-shell formula", description: "A literal, { ref } to a data key or metric, or { op, args } (sum, sub, mul, div, min, max, round, pct, if, eq, gt, lt). Evaluated by the core, never as code." });
-  add(A.formatSchema, "app/format");
-  add(A.displaySchema, "app/display");
-  add(A.textSchema, "app/text");
-  add(A.fieldSchema, "app/field");
-  add(A.appPageSchema, "app/page");
-  add(A.appConfigSchema, "app/config", { title: "App shell", description: "Sidebar components, pages and their components (layout shell 'app')." });
-  add(A.specDataSchema, "app/data");
-  add(A.specMetricsSchema, "app/metrics");
-  add(LS.layoutSchema, "layout", { title: "Layout", description: "Which components fill each slot of the page, in what order and with which props, plus theme and branding." });
-  add(LS.layoutRefSchema, "layout-ref", { title: "Layout reference", description: "A preset or saved layout name, or an inline layout." });
-  add(S.htmlDiagramInputSchema, "diagram", { title: "Architecture diagram spec", description: "Input of generate_html_diagram (minus outputPath/writeSpec) and the content of <name>.spec.json." });
+  add(S.architectureSchema, "diagram", { title: "Architecture diagram", description: "An architecture as the staged builders assemble it (diagram_create → diagram_add_* → diagram_render) and validate_diagram checks it." });
   add(Q.sequenceInputSchema, "sequence", { title: "Sequence diagram", description: "Input of generate_sequence_diagram (minus outputPath)." });
   for (const t of ["workflow", "dataflow", "lifecycle"]) {
     add(F.flowInputSchema.extend({ type: z.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
@@ -103,7 +78,7 @@ function buildContracts(): Record<string, JsonSchema> {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: schemaUri("typed-diagram"),
     title: "Typed diagram",
-    description: "Body of a kind='typed' tab: one of the typed diagram specs, selected by `kind`.",
+    description: "Input `diagram` of generate_typed_diagram: one of the typed diagram specs, selected by `kind`.",
     type: "object", required: ["kind"],
     properties: { kind: { enum: Object.keys(contracts) } },
     oneOf: Object.keys(contracts).map(k => ({ $ref: schemaUri(`typed/${k}`) })),
