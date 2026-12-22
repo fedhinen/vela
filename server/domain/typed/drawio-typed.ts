@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT-0
 // Typed diagrams → .drawio: validate a document with its kind's spec (the core's
 // typed registry), then dispatch to that kind's generator.
-import { validateTypedDiagram } from "@aws-sample-live-diagram/core/typed";
-import type { TypedDocByKind } from "@aws-sample-live-diagram/core/typed";
+import { validateTypedDiagram } from "#core/typed/index.ts";
+import type { TypedDocByKind } from "#core/typed/index.ts";
 import { drawioFile, drawioModel, plainText, titleCell, TITLE_H } from "#domain/shared/drawio.ts";
 import type { TypedCells } from "./style.ts";
 import { treeCells } from "./drawio-tree.ts";

@@ -1,19 +1,15 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// Layout for the .drawio path. Delegates node/group placement to the SAME shared
-// engine the interactive HTML uses (@aws-sample-live-diagram/core elkLayout — a real ELK
-// *compound* layout with nested containers), then adapts its output to the
-// absolute-coordinate shape generateDrawio() expects. One layout engine → the
-// .drawio and the HTML stay visually consistent, and arbitrary group nesting
-// (multi-VPC, accounts, AZs, on-prem) works exactly like the HTML.
-// The core's sources are imported by path (and shipped in this package's
-// `files`), so an installed MCP — npx, a release tarball — needs no separate
-// @aws-sample-live-diagram/core install. elkLayout pulls elkjs + dagre.
-import { resolveGroupsAndMembership as coreResolveGroupsAndMembership } from "@aws-sample-live-diagram/core";
-import { DEFAULT_GEOMETRY } from "@aws-sample-live-diagram/core";
-import { elkLayout as coreElkLayout } from "@aws-sample-live-diagram/core/layout-engine";
-import type { Membership, ResolvedGroup } from "@aws-sample-live-diagram/core";
+// Layout for the .drawio path. Delegates node/group placement to the core's
+// engine (#core/layout-engine.ts elkLayout — a real ELK *compound* layout with
+// nested containers), then adapts its output to the absolute-coordinate shape
+// generateDrawio() expects, so arbitrary group nesting (multi-VPC, accounts,
+// AZs, on-prem) just works. elkLayout pulls elkjs + dagre.
+import { resolveGroupsAndMembership as coreResolveGroupsAndMembership } from "#core/index.ts";
+import { DEFAULT_GEOMETRY } from "#core/index.ts";
+import { elkLayout as coreElkLayout } from "#core/layout-engine.ts";
+import type { Membership, ResolvedGroup } from "#core/index.ts";
 import type { DrawioConnection, DrawioExternal, DrawioGroup, DrawioPoint, DrawioService, DrawioStepBadge } from "./drawio-xml.ts";
 
 /** A service of the .drawio auto-layout input (auto_generate_diagram). */
@@ -66,7 +62,7 @@ const resolveGroupsAndMembership: (services: readonly LayoutServiceInput[], decl
 const elkLayout: (nodes: ElkNodeIn[], edges: ElkEdgeIn[], membership: Membership, opts: { direction: string; geometry: typeof DEFAULT_GEOMETRY; groups: ResolvedGroup[] }) => Promise<{ nodes: ElkNodeOut[] }> = coreElkLayout;
 interface Box { x: number; y: number; w: number; h: number }
 
-const SVC_W: number = DEFAULT_GEOMETRY.nodeW;   // 180 — same node box as the HTML
+const SVC_W: number = DEFAULT_GEOMETRY.nodeW;   // 180
 const SVC_H: number = DEFAULT_GEOMETRY.nodeH;   // 130
 
 export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
@@ -98,7 +94,7 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     for (const k of Object.keys(membership)) if (membership[k] === "aws-cloud") membership[k] = "region";
   }
 
-  // Build the ELK inputs in the same node/edge shape the HTML uses.
+  // Build the ELK inputs (the core's node/edge shape).
   const serviceNodes: ElkNodeIn[] = coreServices.map(s => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
   const edges = connections
     .filter(c => coreServices.some(n => n.id === c.source) && coreServices.some(n => n.id === c.target))

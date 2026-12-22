@@ -3,7 +3,7 @@
 // layers → .drawio. Geometry ported from the React view (adapters/react/typed/layers.tsx):
 // full-width bands top → bottom (label + desc left, item chips wrapping right)
 // and vertical side rails spanning a range of layers.
-import type { LayersDoc } from "@aws-sample-live-diagram/core/typed";
+import type { LayersDoc } from "#core/typed/index.ts";
 import { label, vertex } from "#domain/shared/drawio.ts";
 import { BG, TEXT, paletteColor, textW, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

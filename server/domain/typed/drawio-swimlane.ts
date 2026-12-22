@@ -5,7 +5,7 @@
 // lane holds as many slot rows as its busiest column; flows run in the free
 // channels between nodes (their bends become the edge's waypoints) and edges
 // sharing a channel are spread a few px apart.
-import type { SwimlaneDoc, SwimlaneFlow, SwimlaneStep } from "@aws-sample-live-diagram/core/typed";
+import type { SwimlaneDoc, SwimlaneFlow, SwimlaneStep } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { BG, LINE, MUTED, PANEL, TEXT, paletteColor, textW, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

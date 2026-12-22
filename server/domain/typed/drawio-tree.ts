@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 // tree → .drawio. The tidy layout is the React view's (adapters/react/typed/tree.tsx),
 // ported as-is: (breadth, depth) space mapped to x/y, stacked leaves in TB.
-import type { TreeDoc, TreeNode } from "@aws-sample-live-diagram/core/typed";
+import type { TreeDoc, TreeNode } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { LINE, PANEL, TEXT, paletteColor, textW, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

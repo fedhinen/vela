@@ -35,7 +35,7 @@ async function serveStdio(server) {
 }
 __name(serveStdio, "serveStdio");
 
-// packages/diagram-core/src/domain/own.ts
+// server/core/domain/own.ts
 var has = Object.prototype.hasOwnProperty;
 function own(table, key) {
   if (table == null) return void 0;
@@ -45,7 +45,7 @@ function own(table, key) {
 __name(own, "own");
 var dict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "dict");
 
-// packages/diagram-core/src/domain/tones.ts
+// server/core/domain/tones.ts
 var pick = /* @__PURE__ */ __name((table, key) => own(table, key), "pick");
 var AWS_ORANGE = "#FF9900";
 var TONE_COLORS = {
@@ -82,7 +82,7 @@ var PLAYER_TONE_NAMES = ["accent", "info", "success", "warn", "danger", "neutral
 var PLAYER_TONES = Object.fromEntries(PLAYER_TONE_NAMES.map((k) => [k, DIAGRAM_TONES[k]]));
 var diagramToneColor = /* @__PURE__ */ __name((tone8, fallback = DIAGRAM_TONES.info) => tone8 && (pick(DIAGRAM_TONES, tone8) || (/^#[0-9a-f]{3,8}$/i.test(tone8) ? tone8 : null)) || fallback, "diagramToneColor");
 
-// packages/diagram-core/src/domain/groupVariants.ts
+// server/core/domain/groupVariants.ts
 var GROUP_VARIANTS = {
   // ---- AWS networking ----
   "aws-cloud": { stroke: "#232F3E", icon: "AWS-Cloud_32.png", grIcon: "group_aws_cloud" },
@@ -126,30 +126,30 @@ function variantKey(v) {
 __name(variantKey, "variantKey");
 var ALL_GROUP_ICONS = [...new Set(Object.values(GROUP_VARIANTS).map((v) => v.icon))];
 
-// packages/diagram-core/src/domain/membership.ts
+// server/core/domain/membership.ts
 function resolveGroupsAndMembership(services, declaredGroups) {
-  const isExternal = /* @__PURE__ */ __name((s) => s.external || s.category === "user" || s.category === "external" || s.id === "users" || typeof s.id === "string" && s.id.startsWith("ext-"), "isExternal");
+  const isExternal = /* @__PURE__ */ __name((s2) => s2.external || s2.category === "user" || s2.category === "external" || s2.id === "users" || typeof s2.id === "string" && s2.id.startsWith("ext-"), "isExternal");
   const membership = dict();
   if (declaredGroups && declaredGroups.length) {
     const groups2 = declaredGroups.map((g) => ({ id: g.id, label: g.label || g.id, parent: g.parent, variant: g.variant, icon: g.icon, pill: g.pill, pillOverlay: g.pillOverlay, pillSide: g.pillSide }));
     const ids = new Set(groups2.map((g) => g.id));
-    for (const s of services) {
-      const p = s.parentId || s.group;
-      if (p && ids.has(p)) membership[s.id] = p;
+    for (const s2 of services) {
+      const p = s2.parentId || s2.group;
+      if (p && ids.has(p)) membership[s2.id] = p;
     }
     return { groups: groups2, membership };
   }
   let usesVpc = false, usesPub = false, usesPriv = false, usesCloud = false;
-  for (const s of services) {
-    if (isExternal(s)) continue;
-    if (s.subnet === "public") {
-      membership[s.id] = "pub-sub";
+  for (const s2 of services) {
+    if (isExternal(s2)) continue;
+    if (s2.subnet === "public") {
+      membership[s2.id] = "pub-sub";
       usesPub = usesVpc = true;
-    } else if (s.subnet === "private") {
-      membership[s.id] = "priv-sub";
+    } else if (s2.subnet === "private") {
+      membership[s2.id] = "priv-sub";
       usesPriv = usesVpc = true;
     } else {
-      membership[s.id] = "aws-cloud";
+      membership[s2.id] = "aws-cloud";
       usesCloud = true;
     }
   }
@@ -162,7 +162,7 @@ function resolveGroupsAndMembership(services, declaredGroups) {
 }
 __name(resolveGroupsAndMembership, "resolveGroupsAndMembership");
 
-// packages/diagram-core/src/domain/layout.ts
+// server/core/domain/layout.ts
 var DEFAULT_GEOMETRY = {
   nodeW: 180,
   nodeH: 130,
@@ -184,12 +184,12 @@ var DEFAULT_GEOMETRY = {
 function elkSpacing(scale = 1, base = {}) {
   const betweenLayers = base.betweenLayers ?? 140;
   const nodeNode = base.nodeNode ?? 70;
-  const s = /* @__PURE__ */ __name((n) => String(Math.round(n * scale)), "s");
+  const s2 = /* @__PURE__ */ __name((n) => String(Math.round(n * scale)), "s");
   return {
-    "elk.layered.spacing.nodeNodeBetweenLayers": s(betweenLayers),
-    "elk.spacing.nodeNode": s(nodeNode),
-    "elk.spacing.edgeNode": s(40),
-    "elk.layered.spacing.edgeNodeBetweenLayers": s(40)
+    "elk.layered.spacing.nodeNodeBetweenLayers": s2(betweenLayers),
+    "elk.spacing.nodeNode": s2(nodeNode),
+    "elk.spacing.edgeNode": s2(40),
+    "elk.layered.spacing.edgeNodeBetweenLayers": s2(40)
   };
 }
 __name(elkSpacing, "elkSpacing");
@@ -237,10 +237,10 @@ function ancestorsOf(svcId, membership, groupById) {
 __name(ancestorsOf, "ancestorsOf");
 function lcaContainer(src, tgt, membership, groupById) {
   const a = ancestorsOf(src, membership, groupById);
-  const b = ancestorsOf(tgt, membership, groupById);
+  const b2 = ancestorsOf(tgt, membership, groupById);
   let lca = null;
-  for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i] === b[i]) lca = a[i];
+  for (let i = 0; i < Math.min(a.length, b2.length); i++) {
+    if (a[i] === b2[i]) lca = a[i];
     else break;
   }
   return lca;
@@ -250,11 +250,11 @@ function radialLayout(serviceNodes, edges, geom = DEFAULT_GEOMETRY) {
   const { nodeW, nodeH } = geom;
   const degree = dict();
   for (const n of serviceNodes) degree[n.id] = 0;
-  for (const e of edges) {
-    if (degree[e.source] !== void 0) degree[e.source]++;
-    if (degree[e.target] !== void 0) degree[e.target]++;
+  for (const e2 of edges) {
+    if (degree[e2.source] !== void 0) degree[e2.source]++;
+    if (degree[e2.target] !== void 0) degree[e2.target]++;
   }
-  const hub = [...serviceNodes].sort((a, b) => (degree[b.id] || 0) - (degree[a.id] || 0))[0];
+  const hub = [...serviceNodes].sort((a, b2) => (degree[b2.id] || 0) - (degree[a.id] || 0))[0];
   const spokes = serviceNodes.filter((n) => n.id !== hub.id);
   const CX = 600, CY = 450;
   const RING = 260;
@@ -275,12 +275,12 @@ function radialLayout(serviceNodes, edges, geom = DEFAULT_GEOMETRY) {
 }
 __name(radialLayout, "radialLayout");
 
-// packages/diagram-core/src/domain/flowLayout.ts
+// server/core/domain/flowLayout.ts
 var flowDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "flowDict");
 var flowDictOf = /* @__PURE__ */ __name((entries) => Object.assign(flowDict(), Object.fromEntries(entries)), "flowDictOf");
 function bezierAt(p0, c1, c2, p1, t) {
-  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-  return { x: a * p0.x + b * c1.x + c * c2.x + d * p1.x, y: a * p0.y + b * c1.y + c * c2.y + d * p1.y };
+  const u = 1 - t, a = u * u * u, b2 = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return { x: a * p0.x + b2 * c1.x + c * c2.x + d * p1.x, y: a * p0.y + b2 * c1.y + c * c2.y + d * p1.y };
 }
 __name(bezierAt, "bezierAt");
 function cubicMid(p0, c1, c2, p1) {
@@ -301,21 +301,21 @@ function layoutFlow(flow, opts) {
   const hasIconOf = opts && opts.hasIcon || (() => false);
   const NODES = flow && flow.nodes || [];
   const nodeById = flowDictOf(NODES.map((n) => [n.id, n]));
-  const EDGES = (flow && flow.edges || []).filter((e) => !!e && e.from != null && e.to != null);
+  const EDGES = (flow && flow.edges || []).filter((e2) => !!e2 && e2.from != null && e2.to != null);
   const DIR = flow && flow.direction === "LR" ? "LR" : "TB";
   const succEdges = flowDictOf(NODES.map((n) => [n.id, []]));
-  EDGES.forEach((e) => {
-    if (succEdges[e.from]) succEdges[e.from].push(e);
+  EDGES.forEach((e2) => {
+    if (succEdges[e2.from]) succEdges[e2.from].push(e2);
   });
   const color = flowDict();
   const backSet = /* @__PURE__ */ new Set();
   (/* @__PURE__ */ __name((function detectBackEdges() {
     function visit(u) {
       color[u] = 1;
-      for (const e of succEdges[u]) {
-        if (e.to === u) continue;
-        if (color[e.to] === 1) backSet.add(e);
-        else if (!color[e.to] && succEdges[e.to]) visit(e.to);
+      for (const e2 of succEdges[u]) {
+        if (e2.to === u) continue;
+        if (color[e2.to] === 1) backSet.add(e2);
+        else if (!color[e2.to] && succEdges[e2.to]) visit(e2.to);
       }
       color[u] = 2;
     }
@@ -326,10 +326,10 @@ function layoutFlow(flow, opts) {
   }), "detectBackEdges"))();
   const fpred = flowDictOf(NODES.map((n) => [n.id, []]));
   const fsucc = flowDictOf(NODES.map((n) => [n.id, []]));
-  EDGES.forEach((e) => {
-    if (e.from === e.to || backSet.has(e) || !fsucc[e.from] || !fpred[e.to]) return;
-    fsucc[e.from].push(e.to);
-    fpred[e.to].push(e.from);
+  EDGES.forEach((e2) => {
+    if (e2.from === e2.to || backSet.has(e2) || !fsucc[e2.from] || !fpred[e2.to]) return;
+    fsucc[e2.from].push(e2.to);
+    fpred[e2.to].push(e2.from);
   });
   const layer = flowDict();
   (/* @__PURE__ */ __name((function assignLayers() {
@@ -357,21 +357,21 @@ function layoutFlow(flow, opts) {
     const bary = /* @__PURE__ */ __name((id, usePred) => {
       const neigh = usePred ? fpred[id] : fsucc[id];
       if (!neigh.length) return pos[id];
-      let s = 0, c = 0;
+      let s2 = 0, c = 0;
       neigh.forEach((v) => {
         if (pos[v] != null) {
-          s += pos[v];
+          s2 += pos[v];
           c++;
         }
       });
-      return c ? s / c : pos[id];
+      return c ? s2 / c : pos[id];
     }, "bary");
     for (let sweep = 0; sweep < 6; sweep++) {
       const down = sweep % 2 === 0;
       const order = down ? layers.map((_, i) => i) : layers.map((_, i) => i).reverse();
       for (const li of order) {
         if (down && li === 0 || !down && li === layers.length - 1) continue;
-        layers[li].sort((a, b) => bary(a, down) - bary(b, down));
+        layers[li].sort((a, b2) => bary(a, down) - bary(b2, down));
         layers[li].forEach((id, i) => pos[id] = i);
       }
     }
@@ -411,8 +411,8 @@ function layoutFlow(flow, opts) {
     acc += maxF + LAYER_GAP;
   });
   layers.forEach((arr, li) => {
-    const ordered = [...arr].sort((a, b) => pos[a] - pos[b]);
-    const total = ordered.reduce((s, id) => s + crossExt(id), 0) + CROSS_GAP * Math.max(0, ordered.length - 1);
+    const ordered = [...arr].sort((a, b2) => pos[a] - pos[b2]);
+    const total = ordered.reduce((s2, id) => s2 + crossExt(id), 0) + CROSS_GAP * Math.max(0, ordered.length - 1);
     let c = -total / 2;
     ordered.forEach((id) => {
       const ce = crossExt(id), cc = c + ce / 2;
@@ -454,20 +454,20 @@ function layoutFlow(flow, opts) {
       return { x: cx + dx / len * r2, y: cy + dy / len * r2 };
     }
     if (m.shape === "diamond") {
-      const s2 = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
-      return { x: cx + dx * s2, y: cy + dy * s2 };
+      const s3 = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+      return { x: cx + dx * s3, y: cy + dy * s3 };
     }
-    const s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
-    return { x: cx + dx * s, y: cy + dy * s };
+    const s2 = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
+    return { x: cx + dx * s2, y: cy + dy * s2 };
   }
   __name(border, "border");
   const edges = [];
-  EDGES.forEach((e) => {
-    if (!nodeById[e.from] || !nodeById[e.to]) return;
-    const isBack = e.kind === "back" || backSet.has(e) || layer[e.to] < layer[e.from];
+  EDGES.forEach((e2) => {
+    if (!nodeById[e2.from] || !nodeById[e2.to]) return;
+    const isBack = e2.kind === "back" || backSet.has(e2) || layer[e2.to] < layer[e2.from];
     let p0, c1, c2, p1;
-    if (e.from === e.to) {
-      const m = M6[e.from], cx = X[e.from], cy = Y[e.from], hw = m.w / 2, hh = m.h / 2;
+    if (e2.from === e2.to) {
+      const m = M6[e2.from], cx = X[e2.from], cy = Y[e2.from], hw = m.w / 2, hh = m.h / 2;
       if (DIR === "TB") {
         const rx = cx + hw;
         p0 = { x: rx, y: cy - 8 };
@@ -482,8 +482,8 @@ function layoutFlow(flow, opts) {
         p1 = { x: cx + 8, y: by };
       }
     } else {
-      p0 = border(e.from, X[e.to], Y[e.to]);
-      p1 = border(e.to, X[e.from], Y[e.from]);
+      p0 = border(e2.from, X[e2.to], Y[e2.to]);
+      p1 = border(e2.to, X[e2.from], Y[e2.from]);
       if (isBack) {
         if (DIR === "TB") {
           const K = 54 + Math.abs(p1.y - p0.y) * 0.16;
@@ -506,8 +506,8 @@ function layoutFlow(flow, opts) {
     }
     const d = "M " + p0.x + "," + p0.y + " C " + c1.x + "," + c1.y + " " + c2.x + "," + c2.y + " " + p1.x + "," + p1.y;
     const mid = cubicMid(p0, c1, c2, p1);
-    const label2 = e.label ? { x: mid.x, y: mid.y, w: String(e.label).length * 6.2 + 10 } : null;
-    edges.push({ edge: e, id: e.id, isBack, d, label: label2 });
+    const label2 = e2.label ? { x: mid.x, y: mid.y, w: String(e2.label).length * 6.2 + 10 } : null;
+    edges.push({ edge: e2, id: e2.id, isBack, d, label: label2 });
   });
   function bboxOf(ids) {
     if (!ids || !ids.size) return { x0: 0, y0: 0, x1: W, y1: H };
@@ -528,12 +528,12 @@ function layoutFlow(flow, opts) {
 }
 __name(layoutFlow, "layoutFlow");
 
-// packages/diagram-core/src/domain/sequenceLayout.ts
+// server/core/domain/sequenceLayout.ts
 var seqDict = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "seqDict");
 var seqOwn = /* @__PURE__ */ __name((table, key) => Object.prototype.hasOwnProperty.call(table, key) ? table[key] : void 0, "seqOwn");
 function textLen(v) {
   if (v == null) return 0;
-  if (typeof v === "object") return Math.max(0, ...Object.values(v).map((s) => String(s ?? "").length));
+  if (typeof v === "object") return Math.max(0, ...Object.values(v).map((s2) => String(s2 ?? "").length));
   return String(v).length;
 }
 __name(textLen, "textLen");
@@ -555,8 +555,8 @@ function layoutSequence(seq, opts) {
   });
   const evIndexById = seqDict();
   const evAt = /* @__PURE__ */ __name((id) => evIndexById[String(id)], "evAt");
-  EV.forEach((e, i) => {
-    if (e?.id != null) evIndexById[e.id] = i;
+  EV.forEach((e2, i) => {
+    if (e2?.id != null) evIndexById[e2.id] = i;
   });
   const HAS_GROUPS = GROUPS.length > 0;
   const HAS_STEREO = P.some((p) => p.stereotype && !p.actor);
@@ -581,41 +581,41 @@ function layoutSequence(seq, opts) {
   const H = ROW0 + EV.length * ROW2 + 40;
   const rowY = /* @__PURE__ */ __name((n) => ROW0 + n * ROW2, "rowY");
   const createRow = seqDict(), destroyRow = seqDict();
-  EV.forEach((e, n) => {
-    if (e?.kind !== "message") return;
-    if (e.create && e.to != null) createRow[e.to] = n;
-    if (e.destroy && e.to != null) destroyRow[e.to] = n;
+  EV.forEach((e2, n) => {
+    if (e2?.kind !== "message") return;
+    if (e2.create && e2.to != null) createRow[e2.to] = n;
+    if (e2.destroy && e2.to != null) destroyRow[e2.to] = n;
   });
   const pStartStep = P.map((p) => createRow[p.id] != null ? createRow[p.id] : -1);
   const pEndStep = P.map((p) => destroyRow[p.id] != null ? destroyRow[p.id] : -1);
   const headTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) - HEAD_H / 2 : HEAD_Y, "headTopOf");
   const lifeTopOf = /* @__PURE__ */ __name((i) => pStartStep[i] >= 0 ? rowY(pStartStep[i]) + HEAD_H / 2 : LIFE_TOP, "lifeTopOf");
   const lifeBotOf = /* @__PURE__ */ __name((i) => pEndStep[i] >= 0 ? rowY(pEndStep[i]) : H - 24, "lifeBotOf");
-  const eventParticipants = /* @__PURE__ */ __name((e) => {
-    if (!e) return [];
-    const s = /* @__PURE__ */ new Set();
+  const eventParticipants = /* @__PURE__ */ __name((e2) => {
+    if (!e2) return [];
+    const s2 = /* @__PURE__ */ new Set();
     const add = /* @__PURE__ */ __name((i) => {
-      if (i != null) s.add(i);
+      if (i != null) s2.add(i);
     }, "add");
-    if (e.kind === "note") (e.over || []).forEach((o) => add(ix(o)));
+    if (e2.kind === "note") (e2.over || []).forEach((o) => add(ix(o)));
     else {
-      if (!e.found) add(ix(e.from));
-      if (!e.lost) add(ix(e.to));
+      if (!e2.found) add(ix(e2.from));
+      if (!e2.lost) add(ix(e2.to));
     }
-    return [...s];
+    return [...s2];
   }, "eventParticipants");
   const acts = (() => {
-    const explicit = EV.some((e) => e?.kind === "message" && (e.activate || e.deactivate));
+    const explicit = EV.some((e2) => e2?.kind === "message" && (e2.activate || e2.deactivate));
     if (explicit) {
       const stacks = {}, out = [];
-      EV.forEach((e, n) => {
-        if (e?.kind !== "message") return;
-        const pTo = ix(e.to), pFrom = ix(e.from);
-        if (e.activate && pTo != null) {
+      EV.forEach((e2, n) => {
+        if (e2?.kind !== "message") return;
+        const pTo = ix(e2.to), pFrom = ix(e2.from);
+        if (e2.activate && pTo != null) {
           const p = pTo;
           (stacks[p] = stacks[p] || []).push({ p, from: n, to: n });
         }
-        if (e.deactivate && pFrom != null) {
+        if (e2.deactivate && pFrom != null) {
           const st = stacks[pFrom];
           const a = st && st.pop();
           if (a) {
@@ -632,14 +632,14 @@ function layoutSequence(seq, opts) {
     }
     if (seq?.autoActivate === false) return [];
     const raw = [];
-    EV.forEach((e, n) => {
-      if (e?.kind !== "message" || e.found || e.from === e.to) return;
-      const p = ix(e.to);
+    EV.forEach((e2, n) => {
+      if (e2?.kind !== "message" || e2.found || e2.from === e2.to) return;
+      const p = ix(e2.to);
       if (p == null) return;
       let end = n;
       for (let m = n + 1; m < EV.length; m++) {
-        const e2 = EV[m];
-        if (e2?.kind === "message" && ix(e2.from) === p) {
+        const e22 = EV[m];
+        if (e22?.kind === "message" && ix(e22.from) === p) {
           end = m;
           break;
         }
@@ -653,7 +653,7 @@ function layoutSequence(seq, opts) {
     const merged = [];
     Object.keys(byP).forEach((k) => {
       let run = null;
-      byP[+k].sort((a, b) => a.from - b.from).forEach((a) => {
+      byP[+k].sort((a, b2) => a.from - b2.from).forEach((a) => {
         if (run && a.from <= run.to) run.to = Math.max(run.to, a.to);
         else {
           run = { p: +k, from: a.from, to: a.to };
@@ -684,44 +684,44 @@ function layoutSequence(seq, opts) {
   const groupBoxes = GROUPS.map((gr) => {
     const cols = (gr.participants || []).map((id) => ix(id)).filter((v) => v != null);
     if (!cols.length) return null;
-    const a = Math.min(...cols), b = Math.max(...cols);
+    const a = Math.min(...cols), b2 = Math.max(...cols);
     const label2 = String(gr.label || "");
     return {
       label: label2,
       color: toneOf(gr.tone) || "#8593a3",
       x: cx(a) - COL2 * 0.44,
-      w: cx(b) - cx(a) + COL2 * 0.88,
+      w: cx(b2) - cx(a) + COL2 * 0.88,
       tw: Math.max(60, label2.length * 6.6 + 16)
     };
   }).filter((x) => x != null);
-  const evGeom = EV.map((e, n) => {
+  const evGeom = EV.map((e2, n) => {
     const y = rowY(n);
-    const kind = e?.kind === "message" ? e.arrow || (e.style === "dashed" ? "reply" : "sync") : null;
+    const kind = e2?.kind === "message" ? e2.arrow || (e2.style === "dashed" ? "reply" : "sync") : null;
     const isReply = kind === "reply";
-    const isCreate = e?.kind === "message" && !!e.create;
-    const cls = e?.kind === "note" ? "note" : isReply || isCreate ? "ret" : "msg";
+    const isCreate = e2?.kind === "message" && !!e2.create;
+    const cls = e2?.kind === "note" ? "note" : isReply || isCreate ? "ret" : "msg";
     const marker = isReply || isCreate ? "aor" : kind === "async" ? "ao" : "ah";
     const base = { y, cls, marker, drawOn: cls === "msg" };
-    if (e?.kind === "note") {
-      const cols = (e.over || []).map((id) => ix(id)).filter((v) => v != null);
+    if (e2?.kind === "note") {
+      const cols = (e2.over || []).map((id) => ix(id)).filter((v) => v != null);
       if (!cols.length) return { ...base, shape: "none" };
       return { ...base, shape: "note", x1: cx(Math.min(...cols)) - 56, x2: cx(Math.max(...cols)) + 56 };
     }
-    if (e?.found || e?.lost) {
-      const ai = ix(e.found ? e.to : e.from);
+    if (e2?.found || e2?.lost) {
+      const ai = ix(e2.found ? e2.to : e2.from);
       if (ai == null) return { ...base, shape: "none" };
       const side = ai === 0 ? 1 : -1;
       const dotx = cx(ai) + side * 64;
-      const xa2 = e.found ? dotx : cx(ai), xb2 = e.found ? cx(ai) : dotx;
+      const xa2 = e2.found ? dotx : cx(ai), xb2 = e2.found ? cx(ai) : dotx;
       const dir2 = xb2 > xa2 ? 1 : -1;
       return { ...base, shape: "boundary", dotx, x1: xa2, x2: xb2 - dir2 * 6, mid: (xa2 + xb2) / 2 };
     }
-    if (e?.from === e?.to) {
-      const i = ix(e.from);
+    if (e2?.from === e2?.to) {
+      const i = ix(e2.from);
       if (i == null) return { ...base, shape: "none" };
       return { ...base, shape: "self", x: cx(i) };
     }
-    const ia = ix(e.from), ib = ix(e.to);
+    const ia = ix(e2.from), ib = ix(e2.to);
     if (ia == null || ib == null) return { ...base, shape: "none" };
     const xa = cx(ia), xb = cx(ib), dir = xb > xa ? 1 : -1;
     return {
@@ -729,7 +729,7 @@ function layoutSequence(seq, opts) {
       shape: "arrow",
       isCreate,
       x1: xa + dir * 4,
-      x2: xb - dir * (e.create ? 46 : 5),
+      x2: xb - dir * (e2.create ? 46 : 5),
       // stop at the activation / created box
       mid: (xa + xb) / 2
     };
@@ -763,7 +763,7 @@ function layoutSequence(seq, opts) {
 }
 __name(layoutSequence, "layoutSequence");
 
-// packages/diagram-core/src/domain/serviceIcons.ts
+// server/core/domain/serviceIcons.ts
 var SERVICE_ICONS = {
   "API Gateway": "Arch_Amazon-API-Gateway_48.png",
   "AWS Activate": "Arch_AWS-Activate_48.png",
@@ -1488,9 +1488,9 @@ var SHAPE_ICONS = {
   "memorydb": "Arch_Amazon-MemoryDB-for-Redis_48.png"
 };
 
-// packages/diagram-core/src/domain/icons.ts
-function normTokens(s) {
-  return String(s).replace(/\.(png|svg)$/i, "").replace(/^(Arch|Res|Arch-Category)[_-]/i, "").replace(/_(light|dark)$/i, "").replace(/_(48|32|16|64)$/i, "").replace(/\b(amazon|aws)\b/gi, " ").toLowerCase().split(/[^a-z0-9]+/i).filter((t) => t.length > 1);
+// server/core/domain/icons.ts
+function normTokens(s2) {
+  return String(s2).replace(/\.(png|svg)$/i, "").replace(/^(Arch|Res|Arch-Category)[_-]/i, "").replace(/_(light|dark)$/i, "").replace(/_(48|32|16|64)$/i, "").replace(/\b(amazon|aws)\b/gi, " ").toLowerCase().split(/[^a-z0-9]+/i).filter((t) => t.length > 1);
 }
 __name(normTokens, "normTokens");
 var INDEX = /* @__PURE__ */ new WeakMap();
@@ -1507,7 +1507,7 @@ function fuzzyIndex(files) {
   return idx;
 }
 __name(fuzzyIndex, "fuzzyIndex");
-var bareName = /* @__PURE__ */ __name((s) => s.replace(/^(Amazon|AWS)\s+/i, "").toLowerCase(), "bareName");
+var bareName = /* @__PURE__ */ __name((s2) => s2.replace(/^(Amazon|AWS)\s+/i, "").toLowerCase(), "bareName");
 var BARE = /* @__PURE__ */ new Map();
 for (const [svc, file] of Object.entries(SERVICE_ICONS)) if (!BARE.has(bareName(svc))) BARE.set(bareName(svc), file);
 function iconForService(name, files) {
@@ -1530,7 +1530,142 @@ function iconForService(name, files) {
 }
 __name(iconForService, "iconForService");
 
-// packages/diagram-core/src/domain/compoundLayout.ts
+// server/core/domain/schemas/sequence.ts
+var SEQUENCE_KIND = "sequence";
+var SEQ_TONES = ["accent", "info", "success", "warn", "danger", "neutral"];
+var SEQ_BADGES = ["gate", "keyless", "async", "sync", "phase", "fail"];
+var SEQ_ARROWS = ["sync", "async", "reply"];
+var SEQ_FRAGMENTS = ["alt", "opt", "loop", "par", "break", "critical", "ref", "neg", "assert"];
+var TONES = SEQ_TONES;
+var BADGES = SEQ_BADGES;
+var ARROWS = SEQ_ARROWS;
+var FRAGMENTS = SEQ_FRAGMENTS;
+var s = /* @__PURE__ */ __name((description) => ({ type: "string", ...description ? { description } : {} }), "s");
+var b = /* @__PURE__ */ __name((description) => ({ type: "boolean", ...description ? { description } : {} }), "b");
+var e = /* @__PURE__ */ __name((values, description) => ({ type: "string", enum: values, ...description ? { description } : {} }), "e");
+var proof = {
+  description: "Free text (inline markdown) or a source ref {repo,path,ref,lines,url,text} rendered as a link.",
+  anyOf: [{ type: "string" }, {
+    type: "object",
+    additionalProperties: false,
+    properties: { repo: s(), path: s(), ref: s(), lines: { anyOf: [{ type: "number" }, { type: "string" }, { type: "array", items: { type: "number" } }] }, url: s(), text: s() }
+  }]
+};
+var narration = {
+  tone: e(TONES, "Accent when this is the active step"),
+  badge: e(BADGES, "Semantic badge on the step"),
+  title: s("Narration heading (falls back to label)"),
+  flow: s('Sub-line under the heading (e.g. "SA → CodeCommit")'),
+  desc: s("Narration text — inline markdown (**bold**, `code`, *italic*)"),
+  proof
+};
+var sequenceDocSchema = {
+  type: "object",
+  required: ["participants", "events"],
+  additionalProperties: true,
+  properties: {
+    kind: e([SEQUENCE_KIND], "Diagram kind (when stored next to other kinds)"),
+    title: s("Diagram title"),
+    subtitle: s("Subtitle (inline markdown)"),
+    participants: {
+      type: "array",
+      description: "Lifeline columns, left to right",
+      items: {
+        type: "object",
+        required: ["id", "label"],
+        additionalProperties: false,
+        properties: {
+          id: s("Stable id referenced by events"),
+          label: s("Header label"),
+          sub: s("Second header line"),
+          service: s('AWS service name → header icon (e.g. "AWS Lambda")'),
+          icon: s('Explicit icon: bare Arch_*.png name or a public path like "tech-icons/vault.svg"'),
+          actor: b("Stick-figure actor instead of a box"),
+          stereotype: s("UML stereotype («boundary», «control»…)")
+        }
+      }
+    },
+    events: {
+      type: "array",
+      description: "Ordered steps: messages and notes",
+      items: {
+        type: "object",
+        required: ["kind", "id"],
+        additionalProperties: false,
+        properties: {
+          kind: e(["message", "note"], "message = arrow between lifelines; note = band over lifelines"),
+          id: s("Stable id (fragment anchors)"),
+          from: s("Source participant id (message)"),
+          to: s("Target participant id (message; == from for a self-call)"),
+          over: { type: "array", items: { type: "string" }, description: "Participant ids a note spans (note)" },
+          label: s("Arrow / note text"),
+          arrow: e(ARROWS, "sync (filled head), async (open head), reply (dashed)"),
+          style: e(["solid", "dashed"], "Legacy: dashed = reply"),
+          activate: b("Start an activation bar on `to`"),
+          deactivate: b("Close the activation bar on `from`"),
+          create: b("«create»: `to` starts at this step"),
+          destroy: b("`to` ends here with an X"),
+          found: b("Message from an unknown sender (boundary dot)"),
+          lost: b("Message to an unknown receiver"),
+          code: s("Code snippet under the narration"),
+          codeLabel: s("Code header label"),
+          codeBlocks: {
+            type: "array",
+            maxItems: 20,
+            description: "Several files, each a collapsible block (header, copy, chevron)",
+            items: {
+              type: "object",
+              required: ["label", "code"],
+              additionalProperties: false,
+              properties: {
+                id: s(),
+                label: s("File name or title on the block header"),
+                lang: s("Language tag"),
+                code: s("File content"),
+                collapsed: b("Start collapsed (default: only the first block is open)"),
+                maxLines: { type: "integer", minimum: 3, maximum: 500, description: "Lines shown before 'Show more' (default 20)" }
+              }
+            }
+          },
+          codeSplit: e(["markers"], "Opt-in: split `code` at '===== name =====' lines into collapsible blocks"),
+          ...narration
+        }
+      }
+    },
+    fragments: {
+      type: "array",
+      description: "Combined fragments around a contiguous range of events",
+      items: {
+        type: "object",
+        required: ["kind", "label", "startId", "endId"],
+        additionalProperties: false,
+        properties: {
+          kind: e(FRAGMENTS),
+          label: s("Guard / tab label"),
+          startId: s("First event id"),
+          endId: s("Last event id"),
+          tone: e(TONES),
+          dividers: { type: "array", items: { type: "object", required: ["beforeId", "label"], additionalProperties: false, properties: { beforeId: s(), label: s() } } }
+        }
+      }
+    },
+    groups: {
+      type: "array",
+      description: "Boxes aggregating contiguous participant columns",
+      items: {
+        type: "object",
+        required: ["label", "participants"],
+        additionalProperties: false,
+        properties: { label: s(), participants: { type: "array", items: { type: "string" } }, tone: e(TONES) }
+      }
+    },
+    autoActivate: b("Derive activation bars automatically (default true)"),
+    autoplay: b("MCP player only"),
+    stepMs: { type: "number", description: "MCP player only: ms per step" }
+  }
+};
+
+// server/core/domain/compoundLayout.ts
 var geomOf = /* @__PURE__ */ __name((g) => ({ ...DEFAULT_GEOMETRY, ...g || {} }), "geomOf");
 function isRadialLayout(serviceCount, opts = {}) {
   const { direction = "TB", groups = [] } = opts;
@@ -1612,13 +1747,13 @@ function planCompoundLayout(serviceNodes, edges, membership, opts = {}) {
   }, "groupElk");
   const seenEdge = /* @__PURE__ */ new Set();
   const elkEdges = [];
-  for (const e of edges) {
-    const s = visibleServiceId(e.source), t = visibleServiceId(e.target);
-    if (s === t) continue;
-    const key = `${s}->${t}`;
+  for (const e2 of edges) {
+    const s2 = visibleServiceId(e2.source), t = visibleServiceId(e2.target);
+    if (s2 === t) continue;
+    const key = `${s2}->${t}`;
     if (seenEdge.has(key)) continue;
     seenEdge.add(key);
-    elkEdges.push({ id: e.id, sources: [s], targets: [t] });
+    elkEdges.push({ id: e2.id, sources: [s2], targets: [t] });
   }
   const graph = {
     id: "root",
@@ -1636,39 +1771,39 @@ function planCompoundLayout(serviceNodes, edges, membership, opts = {}) {
       }
     }, "walk");
     walk(res, 0, 0);
-    const groupNodes = [...groups].filter((gp) => abs.has(gp.id) && groupRendered(gp.id)).sort((a, b) => groupDepth(a.id, groupById) - groupDepth(b.id, groupById)).map((gp) => {
-      const b = abs.get(gp.id);
+    const groupNodes = [...groups].filter((gp) => abs.has(gp.id) && groupRendered(gp.id)).sort((a, b2) => groupDepth(a.id, groupById) - groupDepth(b2.id, groupById)).map((gp) => {
+      const b2 = abs.get(gp.id);
       const variant = resolveVariant(gp.variant);
       const depth = groupDepth(gp.id, groupById);
       const col = isCollapsed(gp.id);
       return {
         id: gp.id,
         type: "group",
-        position: { x: b.x, y: b.y },
+        position: { x: b2.x, y: b2.y },
         data: { label: gp.label, variant: variantKey(gp.variant), icon: gp.icon, pill: gp.pill, pillOverlay: gp.pillOverlay, pillSide: gp.pillSide, collapsed: col, collapsible: true },
-        style: groupStyle(variant, b.w, b.h, depth),
+        style: groupStyle(variant, b2.w, b2.h, depth),
         selectable: groupsInteractive,
         draggable: groupsInteractive
       };
     });
     const positioned = serviceNodes.filter((n) => svcRendered(n.id)).map((n) => {
-      const b = abs.get(n.id);
-      return b ? { ...n, position: { x: b.x, y: b.y } } : { ...n, position: { x: 0, y: 0 } };
+      const b2 = abs.get(n.id);
+      return b2 ? { ...n, position: { x: b2.x, y: b2.y } } : { ...n, position: { x: 0, y: 0 } };
     });
     const isH0 = direction !== "TB";
     const srcAnchor = /* @__PURE__ */ __name((id) => {
       if (id == null) return null;
-      const b = abs.get(id);
-      if (!b) return null;
-      return isH0 ? { x: b.x + (b.w || nodeW), y: b.y + (b.h || nodeH) / 2 } : { x: b.x + (b.w || nodeW) / 2, y: b.y + (b.h || nodeH) };
+      const b2 = abs.get(id);
+      if (!b2) return null;
+      return isH0 ? { x: b2.x + (b2.w || nodeW), y: b2.y + (b2.h || nodeH) / 2 } : { x: b2.x + (b2.w || nodeW) / 2, y: b2.y + (b2.h || nodeH) };
     }, "srcAnchor");
-    const d2 = /* @__PURE__ */ __name((a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y), "d2");
+    const d2 = /* @__PURE__ */ __name((a, b2) => Math.abs(a.x - b2.x) + Math.abs(a.y - b2.y), "d2");
     const edgePaths = dict();
-    for (const e of res.edges || []) {
-      const sec = e.sections && e.sections[0];
+    for (const e2 of res.edges || []) {
+      const sec = e2.sections && e2.sections[0];
       if (!sec) continue;
       let pts = [sec.startPoint, ...sec.bendPoints || [], sec.endPoint];
-      const src = e.sources?.[0], tgt = e.targets?.[0];
+      const src = e2.sources?.[0], tgt = e2.targets?.[0];
       const lca = src && tgt ? lcaContainer(src, tgt, membership, groupById) : null;
       const o = lca && abs.get(lca) || { x: 0, y: 0 };
       if (o.x || o.y) {
@@ -1679,18 +1814,18 @@ function planCompoundLayout(serviceNodes, edges, membership, opts = {}) {
           pts = pts.map((p) => ({ x: p.x + o.x, y: p.y + o.y }));
         }
       }
-      edgePaths[e.id] = pts;
+      edgePaths[e2.id] = pts;
     }
     const isH = isH0;
-    for (const e of edges) {
-      if (edgePaths[e.id]) continue;
-      const sb = abs.get(visibleServiceId(e.source)) || abs.get(e.source);
-      const tb = abs.get(visibleServiceId(e.target)) || abs.get(e.target);
+    for (const e2 of edges) {
+      if (edgePaths[e2.id]) continue;
+      const sb = abs.get(visibleServiceId(e2.source)) || abs.get(e2.source);
+      const tb = abs.get(visibleServiceId(e2.target)) || abs.get(e2.target);
       if (!sb || !tb) continue;
       const start = isH ? { x: sb.x + (sb.w || nodeW), y: sb.y + (sb.h || nodeH) / 2 } : { x: sb.x + (sb.w || nodeW) / 2, y: sb.y + (sb.h || nodeH) };
       const end = isH ? { x: tb.x, y: tb.y + (tb.h || nodeH) / 2 } : { x: tb.x + (tb.w || nodeW) / 2, y: tb.y };
       const mid = isH ? (start.x + end.x) / 2 : (start.y + end.y) / 2;
-      edgePaths[e.id] = isH ? [start, { x: mid, y: start.y }, { x: mid, y: end.y }, end] : [start, { x: start.x, y: mid }, { x: end.x, y: mid }, end];
+      edgePaths[e2.id] = isH ? [start, { x: mid, y: start.y }, { x: mid, y: end.y }, end] : [start, { x: start.x, y: mid }, { x: end.x, y: mid }, end];
     }
     return { nodes: [...groupNodes, ...positioned], edgePaths };
   }, "read");
@@ -1733,7 +1868,7 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
     options: { rankdir, nodesep: sepPad, ranksep: (rankdir === "LR" ? 90 : 70) + sepPad, marginx: 16, marginy: 16 },
     compound: true,
     nodes,
-    edges: edges.filter((e) => known.has(e.source) && known.has(e.target)).map((e) => ({ source: e.source, target: e.target }))
+    edges: edges.filter((e2) => known.has(e2.source) && known.has(e2.target)).map((e2) => ({ source: e2.source, target: e2.target }))
   };
   const read = /* @__PURE__ */ __name((result) => {
     const positioned = serviceNodes.map((n) => {
@@ -1747,11 +1882,11 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
       if (p && members) members.push(n);
     }
     const boxById = /* @__PURE__ */ new Map();
-    const deepestFirst = [...groups].sort((a, b) => groupDepth(b.id, groupById) - groupDepth(a.id, groupById));
+    const deepestFirst = [...groups].sort((a, b2) => groupDepth(b2.id, groupById) - groupDepth(a.id, groupById));
     const groupNodes = [];
     for (const grp of deepestFirst) {
       const rects = [];
-      for (const s of svcByGroup.get(grp.id) || []) rects.push({ x: s.position.x, y: s.position.y, w: nodeW, h: nodeH });
+      for (const s2 of svcByGroup.get(grp.id) || []) rects.push({ x: s2.position.x, y: s2.position.y, w: nodeW, h: nodeH });
       for (const child of childrenOf.get(grp.id) || []) {
         const cb = boxById.get(child);
         if (cb) rects.push({ x: cb.x, y: cb.y, w: cb.w, h: cb.h });
@@ -1793,18 +1928,18 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
         return out;
       }, "descendantsOf");
       const GAP3 = 48;
-      const ordered = rootGroups.map((gp) => ({ gp, box: boxById.get(gp.id) })).filter((r2) => !!r2.box).sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
+      const ordered = rootGroups.map((gp) => ({ gp, box: boxById.get(gp.id) })).filter((r2) => !!r2.box).sort((a, b2) => a.box.x - b2.box.x || a.box.y - b2.box.y);
       for (let i = 1; i < ordered.length; i++) {
         const cur = ordered[i];
         for (let j = 0; j < i; j++) {
           const prev = ordered[j];
-          const a = boxById.get(prev.gp.id), b = boxById.get(cur.gp.id);
-          const dx = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-          const dy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          const a = boxById.get(prev.gp.id), b2 = boxById.get(cur.gp.id);
+          const dx = Math.min(a.x + a.w, b2.x + b2.w) - Math.max(a.x, b2.x);
+          const dy = Math.min(a.y + a.h, b2.y + b2.h) - Math.max(a.y, b2.y);
           if (dx <= 0 || dy <= 0) continue;
           const shift = { x: 0, y: 0 };
-          if (dx < dy) shift.x = (b.x >= a.x ? 1 : -1) * (dx + GAP3);
-          else shift.y = (b.y >= a.y ? 1 : -1) * (dy + GAP3);
+          if (dx < dy) shift.x = (b2.x >= a.x ? 1 : -1) * (dx + GAP3);
+          else shift.y = (b2.y >= a.y ? 1 : -1) * (dy + GAP3);
           const ids = /* @__PURE__ */ new Set([cur.gp.id, ...descendantsOf(cur.gp.id)]);
           for (const gn of groupNodes) if (ids.has(gn.id)) {
             gn.position.x += shift.x;
@@ -1824,7 +1959,7 @@ function planLayeredLayout(serviceNodes, edges, membership, opts = {}) {
       }
     }
     const depthOf = /* @__PURE__ */ __name((id) => groupDepth(id, groupById), "depthOf");
-    groupNodes.sort((a, b) => depthOf(a.id) - depthOf(b.id));
+    groupNodes.sort((a, b2) => depthOf(a.id) - depthOf(b2.id));
     return [...groupNodes, ...positioned];
   }, "read");
   return { graph, read };
@@ -1842,7 +1977,7 @@ function groupStyle(variant, w, h, depth = 0) {
 }
 __name(groupStyle, "groupStyle");
 
-// packages/diagram-core/src/application/layout.ts
+// server/core/application/layout.ts
 function createCompoundLayout({ engine, fallback }) {
   function elkLayout3(serviceNodes, edges, membership, opts = {}) {
     if (isRadialLayout(serviceNodes.length, opts)) {
@@ -1866,7 +2001,7 @@ function createCompoundLayout({ engine, fallback }) {
 }
 __name(createCompoundLayout, "createCompoundLayout");
 
-// packages/diagram-core/src/adapters/layout/elk.ts
+// server/core/adapters/layout/elk.ts
 import ElkImport from "elkjs/lib/elk.bundled.js";
 var ELK = ElkImport.default ?? ElkImport;
 var elk = new ELK();
@@ -1876,7 +2011,7 @@ var elkLayoutEngine = {
   layout: /* @__PURE__ */ __name((graph) => elk.layout(graph), "layout")
 };
 
-// packages/diagram-core/src/adapters/layout/dagre.ts
+// server/core/adapters/layout/dagre.ts
 import dagre from "dagre";
 function graphLabel(o) {
   const out = { rankdir: o.rankdir, nodesep: o.nodesep, ranksep: o.ranksep };
@@ -1896,10 +2031,10 @@ var dagreLayeredEngine = {
     g.setDefaultEdgeLabel(() => ({}));
     for (const n of input.nodes) g.setNode(n.id, { width: n.width, height: n.height });
     for (const n of input.nodes) if (n.parent !== void 0) g.setParent(n.id, n.parent);
-    for (const e of input.edges) {
-      if (e.name !== void 0) g.setEdge(e.source, e.target, e.label ?? {}, e.name);
-      else if (e.label !== void 0) g.setEdge(e.source, e.target, e.label);
-      else g.setEdge(e.source, e.target);
+    for (const e2 of input.edges) {
+      if (e2.name !== void 0) g.setEdge(e2.source, e2.target, e2.label ?? {}, e2.name);
+      else if (e2.label !== void 0) g.setEdge(e2.source, e2.target, e2.label);
+      else g.setEdge(e2.source, e2.target);
     }
     dagre.layout(g);
     const nodes = {};
@@ -1907,8 +2042,8 @@ var dagreLayeredEngine = {
       const p = g.node(n.id);
       nodes[n.id] = p ? { x: p.x, y: p.y, width: p.width, height: p.height } : void 0;
     }
-    const edges = input.edges.map((e) => {
-      const ed = e.name !== void 0 ? g.edge(e.source, e.target, e.name) : g.edge(e.source, e.target);
+    const edges = input.edges.map((e2) => {
+      const ed = e2.name !== void 0 ? g.edge(e2.source, e2.target, e2.name) : g.edge(e2.source, e2.target);
       if (!ed) return void 0;
       const x = ed.x, y = ed.y;
       return { points: ed.points || [], ...typeof x === "number" ? { x } : {}, ...typeof y === "number" ? { y } : {} };
@@ -1918,7 +2053,7 @@ var dagreLayeredEngine = {
   }
 };
 
-// packages/diagram-core/src/layout-engine.ts
+// server/core/layout-engine.ts
 var production = createCompoundLayout({ engine: elkLayoutEngine, fallback: dagreLayeredEngine });
 function elkLayout(serviceNodes, edges, membership, opts = {}) {
   return production.elkLayout(serviceNodes, edges, membership, opts);
@@ -1932,8 +2067,8 @@ var SVC_W = DEFAULT_GEOMETRY.nodeW;
 var SVC_H = DEFAULT_GEOMETRY.nodeH;
 async function computeLayout(spec10) {
   const { services, connections, region = "us-east-1", groups: declaredGroups } = spec10;
-  const isExternal = /* @__PURE__ */ __name((s) => s.external || s.id === "users", "isExternal");
-  const coreServices = services.filter((s) => !isExternal(s));
+  const isExternal = /* @__PURE__ */ __name((s2) => s2.external || s2.id === "users", "isExternal");
+  const coreServices = services.filter((s2) => !isExternal(s2));
   const { groups: resolvedGroups, membership } = resolveGroupsAndMembership2(coreServices, declaredGroups);
   let groupsForLayout = resolvedGroups;
   const hasCloud = resolvedGroups.some((g) => g.id === "aws-cloud");
@@ -1944,7 +2079,7 @@ async function computeLayout(spec10) {
     groupsForLayout.splice(cloudIdx + 1, 0, { id: "region", label: region, parent: "aws-cloud", variant: "region" });
     for (const k of Object.keys(membership)) if (membership[k] === "aws-cloud") membership[k] = "region";
   }
-  const serviceNodes = coreServices.map((s) => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
+  const serviceNodes = coreServices.map((s2) => ({ id: s2.id, type: "aws", position: { x: 0, y: 0 }, data: {} }));
   const edges = connections.filter((c) => coreServices.some((n) => n.id === c.source) && coreServices.some((n) => n.id === c.target)).map((c) => ({ id: c.id, source: c.source, target: c.target }));
   const { nodes } = await elkLayout2(serviceNodes, edges, membership, {
     direction: "TB",
@@ -1972,39 +2107,39 @@ async function computeLayout(spec10) {
   }
   const OFFSET_X = 200;
   const OFFSET_Y = 170;
-  const shift = /* @__PURE__ */ __name((b) => ({ ...b, x: b.x + OFFSET_X, y: b.y + OFFSET_Y }), "shift");
+  const shift = /* @__PURE__ */ __name((b2) => ({ ...b2, x: b2.x + OFFSET_X, y: b2.y + OFFSET_Y }), "shift");
   for (const id in svcPos) {
     svcPos[id].x += OFFSET_X;
     svcPos[id].y += OFFSET_Y;
   }
-  for (const [id, b] of boxById) boxById.set(id, shift(b));
+  for (const [id, b2] of boxById) boxById.set(id, shift(b2));
   const groups = groupNodes.map((id) => {
-    const b = boxById.get(id);
+    const b2 = boxById.get(id);
     return {
       id,
       type: groupTypeById.get(id) || "group",
       label: groupLabelById.get(id),
-      x: b.x,
-      y: b.y,
-      w: b.w,
-      h: b.h,
+      x: b2.x,
+      y: b2.y,
+      w: b2.w,
+      h: b2.h,
       parentId: groupParentById.get(id)
     };
   });
-  const positioned = coreServices.map((s) => ({ ...s, x: (svcPos[s.id] || { x: 0, y: 0 }).x, y: (svcPos[s.id] || { x: 0, y: 0 }).y }));
+  const positioned = coreServices.map((s2) => ({ ...s2, x: (svcPos[s2.id] || { x: 0, y: 0 }).x, y: (svcPos[s2.id] || { x: 0, y: 0 }).y }));
   const rootGroup = groups.find((g) => !g.parentId) || groups[0];
   const cloudBounds = rootGroup ? { minX: rootGroup.x, minY: rootGroup.y, maxX: rootGroup.x + rootGroup.w, maxY: rootGroup.y + rootGroup.h } : null;
   const privBox = boxById.get("priv-sub");
   let usersPos = null;
-  if (services.some((s) => s.id === "users") && cloudBounds) {
+  if (services.some((s2) => s2.id === "users") && cloudBounds) {
     usersPos = { x: cloudBounds.minX - 170, y: cloudBounds.minY + 20 };
   }
-  const externals = services.filter((s) => s.external);
+  const externals = services.filter((s2) => s2.external);
   const extPositioned = [];
   const extX = (cloudBounds?.minX ?? 300) - 170;
   const extStartY = privBox ? privBox.y : (cloudBounds?.minY ?? 200) + 200;
-  externals.forEach((s, i) => extPositioned.push({ ...s, x: extX, y: extStartY + i * 90 }));
-  const posOf = /* @__PURE__ */ __name((id) => svcPos[id] || extPositioned.find((e) => e.id === id), "posOf");
+  externals.forEach((s2, i) => extPositioned.push({ ...s2, x: extX, y: extStartY + i * 90 }));
+  const posOf = /* @__PURE__ */ __name((id) => svcPos[id] || extPositioned.find((e2) => e2.id === id), "posOf");
   const edgesWithPoints = connections.map((c) => {
     const src = posOf(c.source), tgt = posOf(c.target);
     if (!src || !tgt) return { ...c, exitX: 1, exitY: 0.5, entryX: 0, entryY: 0.5 };
@@ -2029,12 +2164,12 @@ async function computeLayout(spec10) {
     }
     return { ...c, exitX, exitY, entryX, entryY };
   });
-  const badges = edgesWithPoints.map((e, i) => {
-    const src = posOf(e.source) || { x: 0, y: 0 };
-    const tgt = posOf(e.target) || { x: 0, y: 0 };
+  const badges = edgesWithPoints.map((e2, i) => {
+    const src = posOf(e2.source) || { x: 0, y: 0 };
+    const tgt = posOf(e2.target) || { x: 0, y: 0 };
     const midX = Math.round(((src.x || 0) + (tgt.x || 0)) / 2 + SVC_W / 2 - 14);
     const midY = Math.round(((src.y || 0) + (tgt.y || 0)) / 2 + SVC_H / 2 - 34);
-    return { number: i + 1, badgeX: midX, badgeY: midY, description: e.label || "" };
+    return { number: i + 1, badgeX: midX, badgeY: midY, description: e2.label || "" };
   });
   return { services: positioned, connections: edgesWithPoints, groups, users: usersPos, externals: extPositioned, badges };
 }
@@ -2042,8 +2177,8 @@ __name(computeLayout, "computeLayout");
 
 // server/domain/shared/xml.ts
 var XML_ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
-var escapeXml = /* @__PURE__ */ __name((s) => String(s ?? "").replace(/[&<>"']/g, (c) => XML_ENTITIES[c]), "escapeXml");
-var htmlValue = /* @__PURE__ */ __name((s) => escapeXml(escapeXml(s)), "htmlValue");
+var escapeXml = /* @__PURE__ */ __name((s2) => String(s2 ?? "").replace(/[&<>"']/g, (c) => XML_ENTITIES[c]), "escapeXml");
+var htmlValue = /* @__PURE__ */ __name((s2) => escapeXml(escapeXml(s2)), "htmlValue");
 
 // server/domain/shared/drawio.ts
 var plainText = /* @__PURE__ */ __name((t) => t == null ? "" : typeof t === "object" ? String(Object.values(t).find((v) => v) ?? "") : String(t), "plainText");
@@ -2196,16 +2331,16 @@ function architectureModel(title, subtitle, services, connections, groups, optio
   for (const g of groups) {
     cells.push(groupCell(g.id, g.type, g.label, g.x, g.y, g.w, g.h, g.parentId));
   }
-  for (const s of services) {
-    cells.push(serviceCell(s.id, s.service, s.shape, s.category, s.x, s.y, s.label, s.parentId));
+  for (const s2 of services) {
+    cells.push(serviceCell(s2.id, s2.service, s2.shape, s2.category, s2.x, s2.y, s2.label, s2.parentId));
   }
   for (const c of connections) {
     cells.push(edgeCell(c.id, c.source, c.target, c.dashed, c.exitX, c.exitY, c.entryX, c.entryY, c.type, c.label));
   }
   if (steps && steps.length > 0) {
-    for (const s of steps) {
-      if (s.badgeX !== void 0) {
-        cells.push(stepBadge(s.number, s.badgeX, s.badgeY));
+    for (const s2 of steps) {
+      if (s2.badgeX !== void 0) {
+        cells.push(stepBadge(s2.number, s2.badgeX, s2.badgeY));
       }
     }
     let maxX = 0, minY = Infinity;
@@ -2213,17 +2348,17 @@ function architectureModel(title, subtitle, services, connections, groups, optio
       maxX = Math.max(maxX, g.x + g.w);
       minY = Math.min(minY, g.y);
     }
-    for (const s of services) {
-      maxX = Math.max(maxX, s.x + 180);
-      minY = Math.min(minY, s.y);
+    for (const s2 of services) {
+      maxX = Math.max(maxX, s2.x + 180);
+      minY = Math.min(minY, s2.y);
     }
     if (users) {
       maxX = Math.max(maxX, users.x + 107);
       minY = Math.min(minY, users.y);
     }
-    for (const e of externals || []) {
-      maxX = Math.max(maxX, e.x + 130);
-      minY = Math.min(minY, e.y);
+    for (const e2 of externals || []) {
+      maxX = Math.max(maxX, e2.x + 130);
+      minY = Math.min(minY, e2.y);
     }
     const panelX = (maxX > 0 ? maxX : 1740) + 60;
     const panelY = Number.isFinite(minY) ? Math.max(minY, 130) : 130;
@@ -2275,13 +2410,13 @@ function legendPanel(steps, panelX = 1780, panelY = 130) {
           <mxGeometry x="${panelX + 20}" y="${panelY + 10}" width="200" height="25" as="geometry" />
         </mxCell>`;
   for (let i = 0; i < steps.length; i++) {
-    const s = steps[i];
+    const s2 = steps[i];
     const entryY = panelY + 45 + i * 55;
     cells += `
-        <mxCell id="legend-badge-${s.number}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#007CBD;strokeColor=default;fontColor=#FFFFFF;fontStyle=1;fontSize=14;fontFamily=Helvetica;shadow=1;glass=0;strokeWidth=2;" value="${s.number}" vertex="1" parent="1">
+        <mxCell id="legend-badge-${s2.number}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#007CBD;strokeColor=default;fontColor=#FFFFFF;fontStyle=1;fontSize=14;fontFamily=Helvetica;shadow=1;glass=0;strokeWidth=2;" value="${s2.number}" vertex="1" parent="1">
           <mxGeometry x="${panelX + 20}" y="${entryY}" width="32" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="legend-text-${s.number}" style="text;html=1;fontSize=12;fontFamily=Helvetica;fontColor=#232F3E;align=left;verticalAlign=middle;whiteSpace=wrap;" value="${htmlValue(s.description)}" vertex="1" parent="1">
+        <mxCell id="legend-text-${s2.number}" style="text;html=1;fontSize=12;fontFamily=Helvetica;fontColor=#232F3E;align=left;verticalAlign=middle;whiteSpace=wrap;" value="${htmlValue(s2.description)}" vertex="1" parent="1">
           <mxGeometry x="${panelX + 62}" y="${entryY}" width="468" height="32" as="geometry" />
         </mxCell>`;
   }
@@ -2349,10 +2484,10 @@ function validateDiagram(input, options = {}) {
   const add = /* @__PURE__ */ __name((code, message, ids) => findings.push({ code, severity: RULES[code]?.severity || "warning", message, ids }), "add");
   const receipt = /* @__PURE__ */ __name((code, action, detail) => receipts.push({ code, action, detail }), "receipt");
   const serviceIds = /* @__PURE__ */ new Set();
-  for (const s of services) {
-    if (!s || s.id == null) continue;
-    if (serviceIds.has(s.id)) add("DUP_SERVICE_ID", `Duplicate service id "${s.id}" — ids must be unique (React keys, connection endpoints). Rename one; not auto-fixed to avoid re-pointing the wrong connections.`, [s.id]);
-    serviceIds.add(s.id);
+  for (const s2 of services) {
+    if (!s2 || s2.id == null) continue;
+    if (serviceIds.has(s2.id)) add("DUP_SERVICE_ID", `Duplicate service id "${s2.id}" — ids must be unique (React keys, connection endpoints). Rename one; not auto-fixed to avoid re-pointing the wrong connections.`, [s2.id]);
+    serviceIds.add(s2.id);
   }
   const nodeIds = /* @__PURE__ */ new Set([...serviceIds, ...IMPLICIT_NODE_IDS]);
   const groupIds = /* @__PURE__ */ new Set();
@@ -2395,15 +2530,15 @@ function validateDiagram(input, options = {}) {
   }
   let repairedServices = services;
   const rewriteService = /* @__PURE__ */ __name((id, patch) => {
-    repairedServices = (repairedServices === services ? services.slice() : repairedServices).map((s) => s && s.id === id ? { ...s, ...patch } : s);
+    repairedServices = (repairedServices === services ? services.slice() : repairedServices).map((s2) => s2 && s2.id === id ? { ...s2, ...patch } : s2);
   }, "rewriteService");
   const validGroupIds = new Set(repairedGroups.map((g) => g?.id));
-  for (const s of services) {
-    if (s && s.parentId != null && !validGroupIds.has(s.parentId)) {
-      add("BAD_PARENT", `Service "${s.id}" has parentId "${s.parentId}" which is not a declared group.`, [s.id, s.parentId]);
+  for (const s2 of services) {
+    if (s2 && s2.parentId != null && !validGroupIds.has(s2.parentId)) {
+      add("BAD_PARENT", `Service "${s2.id}" has parentId "${s2.parentId}" which is not a declared group.`, [s2.id, s2.parentId]);
       if (repair) {
-        rewriteService(s.id, { parentId: void 0 });
-        receipt("BAD_PARENT", "cleared-parentId", `service "${s.id}": dropped missing parentId "${s.parentId}"`);
+        rewriteService(s2.id, { parentId: void 0 });
+        receipt("BAD_PARENT", "cleared-parentId", `service "${s2.id}": dropped missing parentId "${s2.parentId}"`);
       }
     }
   }
@@ -2452,13 +2587,13 @@ function validateDiagram(input, options = {}) {
     keptConnections.push(outC);
   }
   if (connMutated) repairedConnections = keptConnections;
-  for (const s of services) {
-    if (!s || s.id == null || IMPLICIT_NODE_IDS.has(s.id)) continue;
-    if (!touched.has(s.id)) add("ORPHAN_NODE", `Service "${s.id}" is not referenced by any connection (isolated node).`, [s.id]);
+  for (const s2 of services) {
+    if (!s2 || s2.id == null || IMPLICIT_NODE_IDS.has(s2.id)) continue;
+    if (!touched.has(s2.id)) add("ORPHAN_NODE", `Service "${s2.id}" is not referenced by any connection (isolated node).`, [s2.id]);
   }
-  for (const s of repairedServices) {
-    if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || s.shape || shapeForService(s.service)) continue;
-    add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}) resolves to NO AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
+  for (const s2 of repairedServices) {
+    if (!s2 || s2.external || IMPLICIT_NODE_IDS.has(s2.id) || s2.shape || shapeForService(s2.service)) continue;
+    add("MISSING_SHAPE", `Service "${s2.id}" (service: ${JSON.stringify(s2.service)}) resolves to NO AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s2.id]);
   }
   const counts = { error: 0, warning: 0, info: 0 };
   for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
@@ -2481,7 +2616,7 @@ function formatValidationReport(report) {
   if (!report) return "";
   if (!report.findings.length) return "\n\n✅ Validation: no issues found.";
   const order = { error: 0, warning: 1, info: 2 };
-  const lines2 = report.findings.slice().sort((a, b) => order[a.severity] - order[b.severity]).map((f) => `  [${f.severity.toUpperCase()}] ${f.code}: ${f.message}`);
+  const lines2 = report.findings.slice().sort((a, b2) => order[a.severity] - order[b2.severity]).map((f) => `  [${f.severity.toUpperCase()}] ${f.code}: ${f.message}`);
   let out = `
 
 🔎 Validation — ${report.summary}
@@ -2598,24 +2733,24 @@ function generateFlowDrawio(input) {
   const isBack = new Map(L.edges.map((g) => [g.edge, g.isBack]));
   const TB = L.dir === "TB";
   const lanes = { right: 0, left: 0 };
-  input.edges.forEach((e, i) => {
-    if (!ids.has(e.from) || !ids.has(e.to)) return;
-    const dashed = e.dashed || e.kind === "back";
-    let style = EDGE + (dashed ? "dashed=1;" : "") + (e.kind === "async" ? "endArrow=open;endFill=0;" : "endArrow=block;endFill=1;");
-    const ends = { source: nodeId(e.from), target: nodeId(e.to) };
-    const lo = Math.min(L.layer[e.from], L.layer[e.to]), hi = Math.max(L.layer[e.from], L.layer[e.to]);
-    const side = e.from === e.to ? null : isBack.get(e) ? "right" : hi - lo > 1 ? "left" : null;
+  input.edges.forEach((e2, i) => {
+    if (!ids.has(e2.from) || !ids.has(e2.to)) return;
+    const dashed = e2.dashed || e2.kind === "back";
+    let style = EDGE + (dashed ? "dashed=1;" : "") + (e2.kind === "async" ? "endArrow=open;endFill=0;" : "endArrow=block;endFill=1;");
+    const ends = { source: nodeId(e2.from), target: nodeId(e2.to) };
+    const lo = Math.min(L.layer[e2.from], L.layer[e2.to]), hi = Math.max(L.layer[e2.from], L.layer[e2.to]);
+    const side = e2.from === e2.to ? null : isBack.get(e2) ? "right" : hi - lo > 1 ? "left" : null;
     if (side) {
       const span = nodes.filter((n) => L.layer[n.id] >= lo && L.layer[n.id] <= hi);
       const ext = /* @__PURE__ */ __name((n, sign) => (TB ? L.X[n.id] : L.Y[n.id]) + sign * (TB ? L.M[n.id].w : L.M[n.id].h) / 2, "ext");
       const off = 36 + 14 * lanes[side]++;
       const c = side === "right" ? Math.max(...span.map((n) => ext(n, 1))) + off : Math.min(...span.map((n) => ext(n, -1))) - off;
       const at = /* @__PURE__ */ __name((id) => TB ? { x: c, y: L.Y[id] + TITLE_H } : { x: L.X[id], y: c + TITLE_H }, "at");
-      ends.points = [at(e.from), at(e.to)];
+      ends.points = [at(e2.from), at(e2.to)];
       const p = side === "right" ? TB ? "X=1;{}Y=0.5;" : "X=0.5;{}Y=1;" : TB ? "X=0;{}Y=0.5;" : "X=0.5;{}Y=0;";
       style += `exit${p.replace("{}", "exit")}entry${p.replace("{}", "entry")}`;
     }
-    cells.push(edge(`e-${e.id ?? i}`, label(e.label ?? ""), style, ends));
+    cells.push(edge(`e-${e2.id ?? i}`, label(e2.label ?? ""), style, ends));
   });
   return drawioFile([{ name: input.title || input.type, model: drawioModel(cells) }]);
 }
@@ -2658,9 +2793,9 @@ function sequenceCells(seq, dy = 0) {
     cells.push(vertex(`act-${ai}`, "", "html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#FFFFFF;strokeColor=#232F3E;", L.cx(a.p) - 5, y(top), 10, bot - top));
   });
   L.evGeom.forEach((g, n) => {
-    const e = L.EV[n];
-    const id = `ev-${e.id ?? n}`;
-    const text2 = label(e.label ?? "");
+    const e2 = L.EV[n];
+    const id = `ev-${e2.id ?? n}`;
+    const text2 = label(e2.label ?? "");
     const style = MSG + ARROW[g.marker];
     if (g.shape === "note") cells.push(vertex(id, text2, `${FONT}shape=note;size=10;fillColor=#FFF8DC;strokeColor=#B7791F;`, g.x1, y(g.y - 18), g.x2 - g.x1, 36));
     else if (g.shape === "arrow") cells.push(edge(id, text2, style, { sourcePoint: { x: g.x1, y: y(g.y) }, targetPoint: { x: g.x2, y: y(g.y) } }));
@@ -2684,7 +2819,7 @@ function generateSequenceDrawio(seq) {
 }
 __name(generateSequenceDrawio, "generateSequenceDrawio");
 
-// packages/diagram-core/src/domain/typed/validate.ts
+// server/core/domain/typed/validate.ts
 var isObj = /* @__PURE__ */ __name((v) => v != null && typeof v === "object", "isObj");
 function valuesAt(doc, path) {
   let cur = [doc];
@@ -2741,10 +2876,10 @@ var typeOk = /* @__PURE__ */ __name((t, v) => {
 function walkSchema(schema, value, path, errors) {
   if (!schema || value === void 0) return;
   if (schema.anyOf) {
-    const ok = schema.anyOf.some((s) => {
-      const e = [];
-      walkSchema(s, value, path, e);
-      return e.length === 0;
+    const ok = schema.anyOf.some((s2) => {
+      const e2 = [];
+      walkSchema(s2, value, path, e2);
+      return e2.length === 0;
     });
     if (!ok) errors.push(`${path}: formato inválido`);
     return;
@@ -2787,10 +2922,10 @@ function validateWithSpec(spec10, doc) {
 }
 __name(validateWithSpec, "validateWithSpec");
 
-// packages/diagram-core/src/domain/typedText.ts
-var textW = /* @__PURE__ */ __name((s, size = 12) => String(s || "").length * size * 0.56, "textW");
-function wrapText(s, maxW, size = 12) {
-  const words = String(s || "").split(/\s+/).filter(Boolean);
+// server/core/domain/typedText.ts
+var textW = /* @__PURE__ */ __name((s2, size = 12) => String(s2 || "").length * size * 0.56, "textW");
+function wrapText(s2, maxW, size = 12) {
+  const words = String(s2 || "").split(/\s+/).filter(Boolean);
   const lines2 = [];
   let line = "";
   for (const w of words) {
@@ -2807,7 +2942,7 @@ __name(wrapText, "wrapText");
 var PALETTE = ["#2f6fed", "#ff9900", "#1a7f37", "#8c4fff", "#11a5c3", "#dd344c", "#b7791f", "#5f6b7a"];
 var paletteColor = /* @__PURE__ */ __name((i) => PALETTE[i % PALETTE.length], "paletteColor");
 
-// packages/diagram-core/src/domain/typed/swimlane.ts
+// server/core/domain/typed/swimlane.ts
 var tone = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da raia (padrão: paleta)" };
 var spec = {
   kind: "swimlane",
@@ -2946,15 +3081,15 @@ var spec = {
   ],
   describe: /* @__PURE__ */ __name((doc) => {
     const lanes = new Map((doc.lanes || []).map((l) => [l.id, l.label]));
-    const st = new Map((doc.steps || []).map((s) => [s.id, s]));
-    const steps = [...doc.steps || []].sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
+    const st = new Map((doc.steps || []).map((s2) => [s2.id, s2]));
+    const steps = [...doc.steps || []].sort((a, b2) => (a.col ?? 0) - (b2.col ?? 0));
     const flows = (doc.flows || []).map((f) => `${st.get(f.from)?.label || f.from} → ${st.get(f.to)?.label || f.to}${f.label ? ` (${f.label})` : ""}`);
-    return `Diagrama de raias com ${lanes.size} raias (${[...lanes.values()].join(", ")}) e ${steps.length} etapas: ${steps.map((s) => `${s.label} [${lanes.get(s.lane) || s.lane}${s.type && s.type !== "task" ? `, ${s.type === "decision" ? "decisão" : s.type === "start" ? "início" : "fim"}` : ""}]`).join("; ")}. Fluxos: ${flows.join("; ")}.`;
+    return `Diagrama de raias com ${lanes.size} raias (${[...lanes.values()].join(", ")}) e ${steps.length} etapas: ${steps.map((s2) => `${s2.label} [${lanes.get(s2.lane) || s2.lane}${s2.type && s2.type !== "task" ? `, ${s2.type === "decision" ? "decisão" : s2.type === "start" ? "início" : "fim"}` : ""}]`).join("; ")}. Fluxos: ${flows.join("; ")}.`;
   }, "describe")
 };
 var swimlane_default = spec;
 
-// packages/diagram-core/src/domain/typed/tree.ts
+// server/core/domain/typed/tree.ts
 var tone2 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor do nó (padrão: cor do ramo)" };
 var spec2 = {
   kind: "tree",
@@ -3080,7 +3215,7 @@ var spec2 = {
 };
 var tree_default = spec2;
 
-// packages/diagram-core/src/domain/typed/gantt.ts
+// server/core/domain/typed/gantt.ts
 var tone3 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor da barra (padrão: cor da seção)" };
 var isoDate = { type: "string", description: "Data ISO AAAA-MM-DD" };
 var spec3 = {
@@ -3197,14 +3332,14 @@ var spec3 = {
     }
   ],
   describe: /* @__PURE__ */ __name((doc) => {
-    const secs = new Map((doc.sections || []).map((s) => [s.id, s.label]));
+    const secs = new Map((doc.sections || []).map((s2) => [s2.id, s2.label]));
     const t = (doc.tasks || []).map((x) => `${x.label}${x.section && secs.has(x.section) ? ` [${secs.get(x.section)}]` : ""}: ${x.milestone ? `marco em ${x.start}` : `${x.start} a ${x.end || `${x.durationDays || 1} dias`}`}${x.progress != null && !x.milestone ? `, ${x.progress}%` : ""}${x.dependsOn?.length ? `, depende de ${x.dependsOn.join(", ")}` : ""}`);
     return `Gráfico de Gantt com ${(doc.tasks || []).length} tarefas${secs.size ? ` em ${secs.size} seções` : ""}. ${t.join("; ")}.`;
   }, "describe")
 };
 var gantt_default = spec3;
 
-// packages/diagram-core/src/domain/typed/timeline.ts
+// server/core/domain/typed/timeline.ts
 var tone4 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor semântica do evento" };
 var spec4 = {
   kind: "timeline",
@@ -3272,11 +3407,11 @@ var spec4 = {
       ]
     }
   ],
-  describe: /* @__PURE__ */ __name((doc) => `Linha do tempo ${doc.orientation === "vertical" ? "vertical" : "horizontal"} com ${(doc.events || []).length} eventos: ${(doc.events || []).map((e) => `${e.date} — ${e.label}${e.desc ? ` (${e.desc})` : ""}`).join("; ")}.`, "describe")
+  describe: /* @__PURE__ */ __name((doc) => `Linha do tempo ${doc.orientation === "vertical" ? "vertical" : "horizontal"} com ${(doc.events || []).length} eventos: ${(doc.events || []).map((e2) => `${e2.date} — ${e2.label}${e2.desc ? ` (${e2.desc})` : ""}`).join("; ")}.`, "describe")
 };
 var timeline_default = spec4;
 
-// packages/diagram-core/src/domain/typed/er.ts
+// server/core/domain/typed/er.ts
 var tone5 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"] };
 var card = { type: "string", enum: ["1", "0..1", "1..*", "0..*"] };
 var spec5 = {
@@ -3427,8 +3562,8 @@ var spec5 = {
   }), "empty"),
   describe: /* @__PURE__ */ __name((doc) => {
     const ents = doc.entities || [];
-    const name = /* @__PURE__ */ __name((id) => ents.find((e) => e.id === id)?.label || id, "name");
-    return `Diagrama entidade-relacionamento com ${ents.length} tabela(s): ${ents.map((e) => `${e.label} (${(e.columns || []).map((c) => c.name + (c.pk ? " PK" : "") + (c.fk ? " FK" : "")).join(", ")})`).join("; ")}. Relacionamentos: ${(doc.relations || []).map((r2) => `${name(r2.from)} ${r2.fromCard} — ${r2.toCard} ${name(r2.to)}${r2.label ? ` (${r2.label})` : ""}`).join("; ") || "nenhum"}.`;
+    const name = /* @__PURE__ */ __name((id) => ents.find((e2) => e2.id === id)?.label || id, "name");
+    return `Diagrama entidade-relacionamento com ${ents.length} tabela(s): ${ents.map((e2) => `${e2.label} (${(e2.columns || []).map((c) => c.name + (c.pk ? " PK" : "") + (c.fk ? " FK" : "")).join(", ")})`).join("; ")}. Relacionamentos: ${(doc.relations || []).map((r2) => `${name(r2.from)} ${r2.fromCard} — ${r2.toCard} ${name(r2.to)}${r2.label ? ` (${r2.label})` : ""}`).join("; ") || "nenhum"}.`;
   }, "describe"),
   samples: [
     {
@@ -3458,7 +3593,7 @@ var spec5 = {
 };
 var er_default = spec5;
 
-// packages/diagram-core/src/domain/typed/class.ts
+// server/core/domain/typed/class.ts
 var relType = { type: "string", enum: ["inheritance", "realization", "association", "aggregation", "composition", "dependency"] };
 var spec6 = {
   kind: "class",
@@ -3572,7 +3707,7 @@ var spec6 = {
 };
 var class_default = spec6;
 
-// packages/diagram-core/src/domain/typed/kanban.ts
+// server/core/domain/typed/kanban.ts
 var tone6 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"] };
 var spec7 = {
   kind: "kanban",
@@ -3690,7 +3825,7 @@ var spec7 = {
 };
 var kanban_default = spec7;
 
-// packages/diagram-core/src/domain/typed/journey.ts
+// server/core/domain/typed/journey.ts
 var str = /* @__PURE__ */ __name((description) => ({ type: "string", description }), "str");
 var spec8 = {
   kind: "journey",
@@ -3796,15 +3931,15 @@ var spec8 = {
   ],
   describe: /* @__PURE__ */ __name((doc) => {
     const stages = doc.stages || [], steps = doc.steps || [];
-    return `Jornada com ${stages.length} etapas e ${steps.length} passos. ` + stages.map((s) => {
-      const ss = steps.filter((p) => p.stage === s.id);
-      return `${s.label}: ${ss.map((p) => `${p.label}${p.emotion != null ? ` (emoção ${p.emotion})` : ""}${p.pains?.length ? `; dores: ${p.pains.join(", ")}` : ""}${p.opportunities?.length ? `; oportunidades: ${p.opportunities.join(", ")}` : ""}`).join(" | ") || "sem passos"}`;
+    return `Jornada com ${stages.length} etapas e ${steps.length} passos. ` + stages.map((s2) => {
+      const ss = steps.filter((p) => p.stage === s2.id);
+      return `${s2.label}: ${ss.map((p) => `${p.label}${p.emotion != null ? ` (emoção ${p.emotion})` : ""}${p.pains?.length ? `; dores: ${p.pains.join(", ")}` : ""}${p.opportunities?.length ? `; oportunidades: ${p.opportunities.join(", ")}` : ""}`).join(" | ") || "sem passos"}`;
     }).join(". ") + ".";
   }, "describe")
 };
 var journey_default = spec8;
 
-// packages/diagram-core/src/domain/typed/layers.ts
+// server/core/domain/typed/layers.ts
 var tone7 = { type: "string", enum: ["accent", "info", "success", "warn", "danger", "neutral", "purple", "teal", "pink"], description: "Cor" };
 var spec9 = {
   kind: "layers",
@@ -3905,10 +4040,10 @@ var spec9 = {
 };
 var layers_default = spec9;
 
-// packages/diagram-core/src/domain/typed/index.ts
+// server/core/domain/typed/index.ts
 var SPECS = [swimlane_default, tree_default, gantt_default, timeline_default, er_default, class_default, kanban_default, journey_default, layers_default];
-var DIAGRAM_TYPES = Object.fromEntries(SPECS.map((s) => [s.kind, s]));
-var TYPED_KINDS = SPECS.map((s) => s.kind);
+var DIAGRAM_TYPES = Object.fromEntries(SPECS.map((s2) => [s2.kind, s2]));
+var TYPED_KINDS = SPECS.map((s2) => s2.kind);
 var getDiagramType = /* @__PURE__ */ __name((kind) => own(DIAGRAM_TYPES, kind) || null, "getDiagramType");
 var kindOf = /* @__PURE__ */ __name((doc) => doc != null && typeof doc === "object" ? doc.kind : void 0, "kindOf");
 function validateTypedDiagram(doc) {
@@ -3918,13 +4053,13 @@ function validateTypedDiagram(doc) {
 }
 __name(validateTypedDiagram, "validateTypedDiagram");
 function exportTypeContracts() {
-  return Object.fromEntries(SPECS.map((s) => [s.kind, {
-    label: s.label,
-    description: s.description,
-    category: s.category,
-    schema: s.schema,
-    unique: s.unique || [],
-    refs: s.refs || []
+  return Object.fromEntries(SPECS.map((s2) => [s2.kind, {
+    label: s2.label,
+    description: s2.description,
+    category: s2.category,
+    schema: s2.schema,
+    unique: s2.unique || [],
+    refs: s2.refs || []
   }]));
 }
 __name(exportTypeContracts, "exportTypeContracts");
@@ -4002,13 +4137,13 @@ function layoutTree(doc, minStack = 4) {
     }
     v.kids.forEach(measure3);
     if (stacked(v)) {
-      const s2 = Math.max(B(v), STACK_IN + Math.max(...v.kids.map((k) => B(info.get(k)))));
-      sw.set(id, s2);
-      return s2;
+      const s3 = Math.max(B(v), STACK_IN + Math.max(...v.kids.map((k) => B(info.get(k)))));
+      sw.set(id, s3);
+      return s3;
     }
-    const s = Math.max(B(v), v.kids.reduce((a, k) => a + sw.get(k), 0) + SIB * (v.kids.length - 1));
-    sw.set(id, s);
-    return s;
+    const s2 = Math.max(B(v), v.kids.reduce((a, k) => a + sw.get(k), 0) + SIB * (v.kids.length - 1));
+    sw.set(id, s2);
+    return s2;
   }, "measure");
   topIds.forEach(measure3);
   const maxD = [];
@@ -4022,9 +4157,9 @@ function layoutTree(doc, minStack = 4) {
   for (let i = 1; i < maxD.length; i++) lvl[i] = lvl[i - 1] + (maxD[i - 1] || 0) + gap;
   const pos = /* @__PURE__ */ new Map();
   const place = /* @__PURE__ */ __name((id, left) => {
-    const v = info.get(id), s = sw.get(id);
+    const v = info.get(id), s2 = sw.get(id);
     if (!v.kids.length) {
-      pos.set(id, { c: left + s / 2, p: lvl[v.d] });
+      pos.set(id, { c: left + s2 / 2, p: lvl[v.d] });
       return;
     }
     if (stacked(v)) {
@@ -4038,13 +4173,13 @@ function layoutTree(doc, minStack = 4) {
       return;
     }
     const total = v.kids.reduce((a, k) => a + sw.get(k), 0) + SIB * (v.kids.length - 1);
-    let cur2 = left + (s - total) / 2;
+    let cur2 = left + (s2 - total) / 2;
     for (const k of v.kids) {
       place(k, cur2);
       cur2 += sw.get(k) + SIB;
     }
     const mid = (pos.get(v.kids[0]).c + pos.get(v.kids[v.kids.length - 1]).c) / 2;
-    pos.set(id, { c: Math.max(left + B(v) / 2, Math.min(left + s - B(v) / 2, mid)), p: lvl[v.d] });
+    pos.set(id, { c: Math.max(left + B(v) / 2, Math.min(left + s2 - B(v) / 2, mid)), p: lvl[v.d] });
   }, "place");
   let cur = M;
   for (const id of topIds) {
@@ -4123,17 +4258,17 @@ var layersCells = /* @__PURE__ */ __name((doc, dy) => {
     return { l, i, c: diagramToneColor(l.tone, paletteColor(i)), y: 0, h, chips, chipsH };
   });
   let y = PAD;
-  for (const b of bands) {
-    b.y = y;
-    y += b.h + BAND_GAP;
+  for (const b2 of bands) {
+    b2.y = y;
+    y += b2.h + BAND_GAP;
   }
   const H = y - BAND_GAP + PAD;
-  for (const b of bands) {
-    const value = `&lt;b style=&quot;font-size:16px&quot;&gt;${label(b.l.label)}&lt;/b&gt;` + (b.l.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#5F6B7A&quot;&gt;${label(b.l.desc)}&lt;/span&gt;` : "");
-    cells.push(vertex(`layer-${b.l.id}`, value, `${TEXT}rounded=1;arcSize=6;fillColor=${b.c};fillOpacity=13;strokeColor=${b.c};align=left;verticalAlign=middle;spacingLeft=22;spacingRight=${bandW - LABEL_W + 18};`, bandX, b.y + dy, bandW, b.h));
-    b.chips.forEach((ch, j) => {
-      const cy = b.y + b.h / 2 - b.chipsH / 2 + ch.row * (CHIP_H + CHIP_GAP);
-      cells.push(vertex(`layer-${b.l.id}-item-${j}`, label(ch.t), `${TEXT}rounded=1;arcSize=50;fillColor=${BG};strokeColor=${b.c};fontSize=${CHIP_FS};fontStyle=1;`, ch.x, cy + dy, ch.w, CHIP_H));
+  for (const b2 of bands) {
+    const value = `&lt;b style=&quot;font-size:16px&quot;&gt;${label(b2.l.label)}&lt;/b&gt;` + (b2.l.desc ? `&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#5F6B7A&quot;&gt;${label(b2.l.desc)}&lt;/span&gt;` : "");
+    cells.push(vertex(`layer-${b2.l.id}`, value, `${TEXT}rounded=1;arcSize=6;fillColor=${b2.c};fillOpacity=13;strokeColor=${b2.c};align=left;verticalAlign=middle;spacingLeft=22;spacingRight=${bandW - LABEL_W + 18};`, bandX, b2.y + dy, bandW, b2.h));
+    b2.chips.forEach((ch, j) => {
+      const cy = b2.y + b2.h / 2 - b2.chipsH / 2 + ch.row * (CHIP_H + CHIP_GAP);
+      cells.push(vertex(`layer-${b2.l.id}-item-${j}`, label(ch.t), `${TEXT}rounded=1;arcSize=50;fillColor=${BG};strokeColor=${b2.c};fontSize=${CHIP_FS};fontStyle=1;`, ch.x, cy + dy, ch.w, CHIP_H));
     });
   }
   rails.forEach((r2, k) => {
@@ -4161,8 +4296,8 @@ var BAR_H = 18;
 var LS2 = 13;
 var LLH2 = 16;
 var LW = 300;
-var parse = /* @__PURE__ */ __name((s) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
+var parse = /* @__PURE__ */ __name((s2) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s2 || ""));
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY : null;
 }, "parse");
 var ymd = /* @__PURE__ */ __name((d) => {
@@ -4175,12 +4310,12 @@ var dm = /* @__PURE__ */ __name((d) => {
 }, "dm");
 function layout(doc) {
   const sections = doc.sections || [];
-  const secIdx = new Map(sections.map((s, i) => [s.id, i]));
+  const secIdx = new Map(sections.map((s2, i) => [s2.id, i]));
   const tasks = (doc.tasks || []).map((t, i) => {
-    const s = parse(t.start);
-    let e = t.milestone ? s : parse(t.end);
-    if (s != null && !t.milestone) e = e != null ? Math.max(e + 1, s + 1) : s + Math.max(1, Number(t.durationDays) || 1);
-    return { t, i, s, e, sec: t.section != null && secIdx.has(t.section) ? secIdx.get(t.section) : -1 };
+    const s2 = parse(t.start);
+    let e2 = t.milestone ? s2 : parse(t.end);
+    if (s2 != null && !t.milestone) e2 = e2 != null ? Math.max(e2 + 1, s2 + 1) : s2 + Math.max(1, Number(t.durationDays) || 1);
+    return { t, i, s: s2, e: e2, sec: t.section != null && secIdx.has(t.section) ? secIdx.get(t.section) : -1 };
   });
   const dated = tasks.filter((x) => x.s != null);
   const today = parse(doc.today);
@@ -4207,8 +4342,8 @@ function layout(doc) {
     rows.push({ type: "task", x, lines: lines2, h: Math.max(36, lines2.length * LLH2 + 16), y: 0 });
   }, "add");
   tasks.filter((x) => x.sec < 0).forEach(add);
-  sections.forEach((s, si) => {
-    rows.push({ type: "section", s, si, h: SEC_H, y: 0 });
+  sections.forEach((s2, si) => {
+    rows.push({ type: "section", s: s2, si, h: SEC_H, y: 0 });
     tasks.filter((x) => x.sec === si).forEach(add);
   });
   const HDR = weekly ? 50 : 32;
@@ -4225,8 +4360,8 @@ function layout(doc) {
     for (; ; ) {
       const a = Date.UTC(yy, mm, 1) / DAY;
       if (a >= hi) break;
-      const b = Date.UTC(yy, mm + 1, 1) / DAY;
-      months.push({ a, b, yy, mm });
+      const b2 = Date.UTC(yy, mm + 1, 1) / DAY;
+      months.push({ a, b: b2, yy, mm });
       mm++;
       if (mm > 11) {
         mm = 0;
@@ -4264,11 +4399,11 @@ var ganttCells = /* @__PURE__ */ __name((doc, dy) => {
   for (const m of L.months) if (m.a > L.lo) cells.push(vertex(`grid-m-${m.a}`, "", rule(L.years.length && m.mm !== 0 ? GRID : LINE), L.X(m.a), top, 1, chartBot - top));
   cells.push(vertex("axis-x", "", rule(LINE), L.X0, chartTop, CHW, 1), vertex("axis-y", "", rule(LINE), L.X0, top, 1, chartBot - top));
   if (L.years.length) for (const yv of L.years) {
-    const a = clampX(L.X(yv.a)), b = clampX(L.X(yv.b));
-    if (b - a > 40) cells.push(vertex(`hdr-y-${yv.yy}`, String(yv.yy), MUTED_TEXT, a, top, b - a, 28));
+    const a = clampX(L.X(yv.a)), b2 = clampX(L.X(yv.b));
+    if (b2 - a > 40) cells.push(vertex(`hdr-y-${yv.yy}`, String(yv.yy), MUTED_TEXT, a, top, b2 - a, 28));
   }
   else for (const m of L.months) {
-    const a = clampX(L.X(m.a)), b = clampX(L.X(m.b)), w = b - a;
+    const a = clampX(L.X(m.a)), b2 = clampX(L.X(m.b)), w = b2 - a;
     const lab = w >= 62 ? `${MES[m.mm]} ${m.yy}` : w >= 30 ? MES[m.mm] : "";
     if (lab) cells.push(vertex(`hdr-m-${m.a}`, lab, MUTED_TEXT, a, top, w, 28));
   }
@@ -4372,7 +4507,7 @@ var M4 = 20;
 var CPAD = 10;
 var CARD_GAP = 10;
 var TL = 17;
-var hash = /* @__PURE__ */ __name((s) => [...String(s || "")].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), "hash");
+var hash = /* @__PURE__ */ __name((s2) => [...String(s2 || "")].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), "hash");
 function cardHeight(card2, w) {
   const inner = w - 24;
   const title = wrapText(card2.title, inner, 13);
@@ -4464,19 +4599,19 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   const cw = COL - GAP2;
   const cells = [];
   const cols = [];
-  const stageBox = stages.map((s, si) => {
-    const own2 = steps.filter((p) => p.stage === s.id);
+  const stageBox = stages.map((s2, si) => {
+    const own2 = steps.filter((p) => p.stage === s2.id);
     const x0 = LG + cols.length * COL;
     if (own2.length) own2.forEach((p) => cols.push({ p, si }));
     else cols.push({ p: null, si });
-    return { s, si, x0, w: cols.length * COL - (x0 - LG) - GAP2 };
+    return { s: s2, si, x0, w: cols.length * COL - (x0 - LG) - GAP2 };
   });
   const W = LG + cols.length * COL - GAP2 + PAD3;
   const colX = /* @__PURE__ */ __name((i) => LG + i * COL, "colX");
   let y = PAD3;
   const personaY = personas.length ? y + 8 : null;
   if (personas.length) y += 36;
-  const stageLines = stageBox.map((b) => wrapText(b.s.label, b.w - 40, 14));
+  const stageLines = stageBox.map((b2) => wrapText(b2.s.label, b2.w - 40, 14));
   const headH = Math.max(46, ...stageLines.map((l) => l.length * 17 + 18));
   const headY = y;
   y += headH + 14;
@@ -4492,7 +4627,7 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   y += cardH2 + 18;
   const hasEmo = steps.some((p) => p.emotion != null);
   const emoY = y, LV = 30, emoH = hasEmo ? LV * 4 + 56 : 0;
-  const levelY = /* @__PURE__ */ __name((e) => emoY + 36 + (2 - e) * LV, "levelY");
+  const levelY = /* @__PURE__ */ __name((e2) => emoY + 36 + (2 - e2) * LV, "levelY");
   if (hasEmo) y += emoH + 12;
   const pains = cols.map((c) => chipHeights(c.p?.pains || [], cw));
   const opps = cols.map((c) => chipHeights(c.p?.opportunities || [], cw));
@@ -4512,14 +4647,14 @@ var journeyCells = /* @__PURE__ */ __name((doc, dy) => {
   if (hasEmo) band("band-emotion", emoY, emoH, "Emoção");
   if (painH > 0) band("band-pains", painY, painH - 6, "Dores");
   if (oppH > 0) band("band-opportunities", oppY, oppH - 6, "Oportunidades");
-  if (hasEmo) for (const e of [2, 1, 0, -1, -2]) {
-    cells.push(vertex(`emo-line-${e}`, "", `line;strokeColor=${GRID};strokeWidth=1.2;${e === 0 ? "" : "dashed=1;dashPattern=3 5;"}`, LG - 6, levelY(e) - 5 + dy, W - PAD3 - LG + 6, 10));
-    cells.push(vertex(`emo-label-${e}`, EMO_LABEL[e], `${TEXT}text;align=right;verticalAlign=middle;fontSize=11;fontColor=${MUTED};`, PAD3, levelY(e) - 8 + dy, LG - 32, 16));
+  if (hasEmo) for (const e2 of [2, 1, 0, -1, -2]) {
+    cells.push(vertex(`emo-line-${e2}`, "", `line;strokeColor=${GRID};strokeWidth=1.2;${e2 === 0 ? "" : "dashed=1;dashPattern=3 5;"}`, LG - 6, levelY(e2) - 5 + dy, W - PAD3 - LG + 6, 10));
+    cells.push(vertex(`emo-label-${e2}`, EMO_LABEL[e2], `${TEXT}text;align=right;verticalAlign=middle;fontSize=11;fontColor=${MUTED};`, PAD3, levelY(e2) - 8 + dy, LG - 32, 16));
   }
-  stageBox.forEach((b, i) => {
+  stageBox.forEach((b2, i) => {
     const c = paletteColor(STAGE_PAL[i % STAGE_PAL.length]);
-    const x0 = b.x0 - (i ? GAP2 / 2 : 0), x1 = b.x0 + b.w + GAP2 / 2 - 2;
-    cells.push(vertex(`stage-${b.s.id}`, label(b.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
+    const x0 = b2.x0 - (i ? GAP2 / 2 : 0), x1 = b2.x0 + b2.w + GAP2 / 2 - 2;
+    cells.push(vertex(`stage-${b2.s.id}`, label(b2.s.label), `${TEXT}shape=step;perimeter=stepPerimeter;fixedSize=1;size=16;${i ? "" : "notch=0;"}fillColor=${c};strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;`, x0, headY + dy, x1 - x0, headH));
   });
   const chips = /* @__PURE__ */ __name((list, hs, x, y0, tone8, prefix) => {
     const c = diagramToneColor(tone8);
@@ -4560,35 +4695,35 @@ var FLH = 17;
 var SS2 = 12.5;
 var SLH2 = 15;
 var DS = 12;
-function nodeGeom(s) {
-  const type = s.type || "task";
+function nodeGeom(s2) {
+  const type = s2.type || "task";
   if (type === "start" || type === "end") return { type, hw: R, hh: R };
   if (type === "decision") {
-    const words = String(s.label || "").split(/\s+/);
-    const lines3 = wrapText(s.label, Math.max(DW * 0.56, ...words.map((w2) => textW(w2, DS))), DS);
+    const words = String(s2.label || "").split(/\s+/);
+    const lines3 = wrapText(s2.label, Math.max(DW * 0.56, ...words.map((w2) => textW(w2, DS))), DS);
     const lw = Math.max(...lines3.map((l) => textW(l, DS))) + 16;
     const w = Math.min(CW - 14, Math.max(DW, lw / 0.62));
     const dy = (lines3.length - 1) / 2 * SLH2 + 9;
     const hh = Math.min(SH / 2 - 6, Math.max(44, dy / Math.max(0.2, 1 - lw / w)));
     return { type, hw: w / 2, hh };
   }
-  const lines2 = wrapText(s.label, NW - 22, FS);
+  const lines2 = wrapText(s2.label, NW - 22, FS);
   return { type, hw: NW / 2, hh: Math.max(25, (lines2.length * FLH + 20) / 2) };
 }
 __name(nodeGeom, "nodeGeom");
 function layout2(doc) {
   const lanes = doc.lanes || [];
   const laneIdx = new Map(lanes.map((l, i) => [l.id, i]));
-  const steps = (doc.steps || []).filter((s) => laneIdx.has(s.lane));
-  const cols = [...new Set(steps.map((s) => Number(s.col) || 0))].sort((a, b) => a - b);
+  const steps = (doc.steps || []).filter((s2) => laneIdx.has(s2.lane));
+  const cols = [...new Set(steps.map((s2) => Number(s2.col) || 0))].sort((a, b2) => a - b2);
   const colIdx = new Map(cols.map((c, i) => [c, i]));
   const cellCount = /* @__PURE__ */ new Map();
-  const nodes = steps.map((s) => {
-    const li = laneIdx.get(s.lane) ?? 0, ci = colIdx.get(Number(s.col) || 0) ?? 0;
+  const nodes = steps.map((s2) => {
+    const li = laneIdx.get(s2.lane) ?? 0, ci = colIdx.get(Number(s2.col) || 0) ?? 0;
     const key = `${li}:${ci}`;
     const slot = cellCount.get(key) || 0;
     cellCount.set(key, slot + 1);
-    return { s, li, ci, slot, g: nodeGeom(s), row: 0, x: 0, y: 0 };
+    return { s: s2, li, ci, slot, g: nodeGeom(s2), row: 0, x: 0, y: 0 };
   });
   const laneSlots = lanes.map((_, li) => Math.max(1, ...nodes.filter((n) => n.li === li).map((n) => n.slot + 1)));
   const laneTop = [];
@@ -4617,36 +4752,36 @@ function layout2(doc) {
   return { lanes, laneTop, laneSlots, nodes, byId: new Map(nodes.map((n) => [n.s.id, n])), rowTop, occ, W, H, bx };
 }
 __name(layout2, "layout");
-function route(L, a, b) {
+function route(L, a, b2) {
   const free = /* @__PURE__ */ __name((row, c0, c1) => {
     for (let c = c0; c <= c1; c++) if (L.occ.has(`${row}:${c}`)) return false;
     return true;
   }, "free");
   const right = /* @__PURE__ */ __name((n) => [n.x + n.g.hw, n.y], "right"), left = /* @__PURE__ */ __name((n) => [n.x - n.g.hw, n.y], "left");
   const rowB = /* @__PURE__ */ __name((r2) => L.rowTop[r2] + SH, "rowB");
-  if (b.ci > a.ci) {
-    const [x1, y1] = right(a), [x22, y22] = left(b);
-    if (a.row === b.row && free(a.row, a.ci + 1, b.ci - 1)) return { kind: "straight", pts: [[x1, y1], [x22, y22]] };
-    if (a.row !== b.row && free(b.row, a.ci + 1, b.ci - 1)) return { kind: "early", v: a.ci + 1, pts: [[x1, y1], [L.bx(a.ci + 1), y1], [L.bx(a.ci + 1), y22], [x22, y22]] };
-    if (a.row !== b.row && free(a.row, a.ci + 1, b.ci - 1)) return { kind: "late", v: b.ci, pts: [[x1, y1], [L.bx(b.ci), y1], [L.bx(b.ci), y22], [x22, y22]] };
-    const hy2 = b.row > a.row ? L.rowTop[b.row] : rowB(b.row);
-    const hRow = b.row > a.row ? b.row : b.row + 1;
-    return { kind: "over", v: a.ci + 1, v2: b.ci, h: hRow, pts: [[x1, y1], [L.bx(a.ci + 1), y1], [L.bx(a.ci + 1), hy2], [L.bx(b.ci), hy2], [L.bx(b.ci), y22], [x22, y22]] };
+  if (b2.ci > a.ci) {
+    const [x1, y1] = right(a), [x22, y22] = left(b2);
+    if (a.row === b2.row && free(a.row, a.ci + 1, b2.ci - 1)) return { kind: "straight", pts: [[x1, y1], [x22, y22]] };
+    if (a.row !== b2.row && free(b2.row, a.ci + 1, b2.ci - 1)) return { kind: "early", v: a.ci + 1, pts: [[x1, y1], [L.bx(a.ci + 1), y1], [L.bx(a.ci + 1), y22], [x22, y22]] };
+    if (a.row !== b2.row && free(a.row, a.ci + 1, b2.ci - 1)) return { kind: "late", v: b2.ci, pts: [[x1, y1], [L.bx(b2.ci), y1], [L.bx(b2.ci), y22], [x22, y22]] };
+    const hy2 = b2.row > a.row ? L.rowTop[b2.row] : rowB(b2.row);
+    const hRow = b2.row > a.row ? b2.row : b2.row + 1;
+    return { kind: "over", v: a.ci + 1, v2: b2.ci, h: hRow, pts: [[x1, y1], [L.bx(a.ci + 1), y1], [L.bx(a.ci + 1), hy2], [L.bx(b2.ci), hy2], [L.bx(b2.ci), y22], [x22, y22]] };
   }
-  if (b.ci === a.ci && a.row !== b.row) {
-    const lo = Math.min(a.row, b.row), hi = Math.max(a.row, b.row);
+  if (b2.ci === a.ci && a.row !== b2.row) {
+    const lo = Math.min(a.row, b2.row), hi = Math.max(a.row, b2.row);
     let clear = true;
     for (let r2 = lo + 1; r2 < hi; r2++) if (L.occ.has(`${r2}:${a.ci}`)) clear = false;
     if (clear) {
-      const down = b.row > a.row;
-      return { kind: down ? "down" : "up", pts: [[a.x, down ? a.y + a.g.hh : a.y - a.g.hh], [b.x, down ? b.y - b.g.hh : b.y + b.g.hh]] };
+      const down = b2.row > a.row;
+      return { kind: down ? "down" : "up", pts: [[a.x, down ? a.y + a.g.hh : a.y - a.g.hh], [b2.x, down ? b2.y - b2.g.hh : b2.y + b2.g.hh]] };
     }
   }
-  const up = b.row < a.row;
+  const up = b2.row < a.row;
   const sy = up ? a.y - a.g.hh : a.y + a.g.hh;
   const hy = up ? L.rowTop[a.row] : rowB(a.row);
-  const [x2, y2] = left(b);
-  return { kind: up ? "back-up" : "back-down", v: b.ci, h: up ? a.row : a.row + 1, pts: [[a.x, sy], [a.x, hy], [L.bx(b.ci), hy], [L.bx(b.ci), y2], [x2, y2]] };
+  const [x2, y2] = left(b2);
+  return { kind: up ? "back-up" : "back-down", v: b2.ci, h: up ? a.row : a.row + 1, pts: [[a.x, sy], [a.x, hy], [L.bx(b2.ci), hy], [L.bx(b2.ci), y2], [x2, y2]] };
 }
 __name(route, "route");
 var PORTS = {
@@ -4682,35 +4817,35 @@ var swimlaneCells = /* @__PURE__ */ __name((doc, dy) => {
   }
   const edges = [];
   (doc.flows || []).forEach((f, k) => {
-    const a = L.byId.get(f.from), b = L.byId.get(f.to);
-    if (!a || !b || a === b) return;
-    edges.push({ f, k, a, b, r: route(L, a, b) });
+    const a = L.byId.get(f.from), b2 = L.byId.get(f.to);
+    if (!a || !b2 || a === b2) return;
+    edges.push({ f, k, a, b: b2, r: route(L, a, b2) });
   });
   const vUse = /* @__PURE__ */ new Map(), hUse = /* @__PURE__ */ new Map();
-  const push = /* @__PURE__ */ __name((m, key, e) => {
+  const push = /* @__PURE__ */ __name((m, key, e2) => {
     if (!m.has(key)) m.set(key, []);
-    m.get(key).push(e);
+    m.get(key).push(e2);
   }, "push");
-  for (const e of edges) {
-    if (e.r.v != null) push(vUse, e.r.v, e);
-    if (e.r.v2 != null && e.r.v2 !== e.r.v) push(vUse, e.r.v2, e);
-    if (e.r.h != null) push(hUse, e.r.h, e);
+  for (const e2 of edges) {
+    if (e2.r.v != null) push(vUse, e2.r.v, e2);
+    if (e2.r.v2 != null && e2.r.v2 !== e2.r.v) push(vUse, e2.r.v2, e2);
+    if (e2.r.h != null) push(hUse, e2.r.h, e2);
   }
-  const spread = /* @__PURE__ */ __name((list) => new Map(list.map((e, i) => [e, (i - (list.length - 1) / 2) * 8])), "spread");
+  const spread = /* @__PURE__ */ __name((list) => new Map(list.map((e2, i) => [e2, (i - (list.length - 1) / 2) * 8])), "spread");
   for (const [c, list] of vUse) {
     const off = spread(list), X = L.bx(c);
-    for (const e of list) e.r.pts = e.r.pts.map(([x, y]) => [Math.abs(x - X) < 0.01 ? x + (off.get(e) ?? 0) : x, y]);
+    for (const e2 of list) e2.r.pts = e2.r.pts.map(([x, y]) => [Math.abs(x - X) < 0.01 ? x + (off.get(e2) ?? 0) : x, y]);
   }
   for (const [h, list] of hUse) {
     const off = spread(list), Y = L.rowTop[h] ?? L.H - M5;
-    for (const e of list) {
-      const pts = e.r.pts;
-      e.r.pts = pts.map(([x, y], i) => [x, i > 0 && i < pts.length - 1 && Math.abs(y - Y) < 0.01 ? y + (off.get(e) ?? 0) : y]);
+    for (const e2 of list) {
+      const pts = e2.r.pts;
+      e2.r.pts = pts.map(([x, y], i) => [x, i > 0 && i < pts.length - 1 && Math.abs(y - Y) < 0.01 ? y + (off.get(e2) ?? 0) : y]);
     }
   }
-  for (const e of edges) {
-    const points = e.r.pts.slice(1, -1).map(([x, y]) => ({ x, y: y + dy }));
-    cells.push(edge(`flow-${e.k}`, label(e.f.label ?? ""), `edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;${PORTS[e.r.kind]}strokeColor=${MUTED};strokeWidth=1.5;endArrow=block;endFill=1;fontSize=11.5;fontStyle=1;fontColor=${MUTED};labelBackgroundColor=${BG};`, { source: stepId(e.a.s.id), target: stepId(e.b.s.id), points }));
+  for (const e2 of edges) {
+    const points = e2.r.pts.slice(1, -1).map(([x, y]) => ({ x, y: y + dy }));
+    cells.push(edge(`flow-${e2.k}`, label(e2.f.label ?? ""), `edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;${PORTS[e2.r.kind]}strokeColor=${MUTED};strokeWidth=1.5;endArrow=block;endFill=1;fontSize=11.5;fontStyle=1;fontColor=${MUTED};labelBackgroundColor=${BG};`, { source: stepId(e2.a.s.id), target: stepId(e2.b.s.id), points }));
   }
   return cells;
 }, "swimlaneCells");
@@ -4721,17 +4856,17 @@ var ROW = 26;
 var ROWN = 40;
 var PADX = 12;
 var BADGE = 26;
-var monoW = /* @__PURE__ */ __name((s, size) => String(s || "").length * size * 0.62, "monoW");
-function measure(e) {
-  const cols = e.columns || [];
+var monoW = /* @__PURE__ */ __name((s2, size) => String(s2 || "").length * size * 0.62, "monoW");
+function measure(e2) {
+  const cols = e2.columns || [];
   const both = cols.some((c) => c.pk && c.fk);
   const anyBadge = cols.some((c) => c.pk || c.fk);
   const badgeW = anyBadge ? (both ? BADGE * 2 + 4 : BADGE) + 8 : 0;
   const nameW = Math.max(0, ...cols.map((c) => Math.max(textW(c.name, 13) * (c.pk ? 1.08 : 1), c.note ? textW(c.note, 11) : 0)));
   const typeW = Math.max(0, ...cols.map((c) => monoW((c.type || "") + (c.nullable ? "?" : ""), 12)));
-  const w = Math.ceil(Math.max(180, PADX * 2 + badgeW + nameW + 20 + typeW, monoW(e.label, 15) + PADX * 2 + 8));
+  const w = Math.ceil(Math.max(180, PADX * 2 + badgeW + nameW + 20 + typeW, monoW(e2.label, 15) + PADX * 2 + 8));
   const rows = cols.map((c) => c.note ? ROWN : ROW);
-  const h = HEAD + (rows.length ? rows.reduce((a, b) => a + b, 0) : 22) + 6;
+  const h = HEAD + (rows.length ? rows.reduce((a, b2) => a + b2, 0) : 22) + 6;
   return { w, h, rows, badgeW, typeW };
 }
 __name(measure, "measure");
@@ -4739,29 +4874,29 @@ var ER_ARROW = { "1": "ERmandOne", "0..1": "ERzeroToOne", "1..*": "ERoneToMany",
 var CELL = "shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontFamily=Helvetica;";
 var erCells = /* @__PURE__ */ __name((doc, dy) => {
   const ents = doc.entities || [];
-  const ids = new Set(ents.map((e) => e.id));
+  const ids = new Set(ents.map((e2) => e2.id));
   const rels = (doc.relations || []).filter((r2) => ids.has(r2.from) && ids.has(r2.to));
   const LR = (doc.direction || "LR") !== "TB";
   const loopExtra = /* @__PURE__ */ new Map();
   rels.forEach((r2) => {
     if (r2.from === r2.to) loopExtra.set(r2.from, Math.max(loopExtra.get(r2.from) || 0, 54 + (r2.label ? textW(r2.label, 12) + 8 : 0)));
   });
-  const m = new Map(ents.map((e) => [e.id, measure(e)]));
+  const m = new Map(ents.map((e2) => [e2.id, measure(e2)]));
   const g = dagreLayeredEngine.layout({
     options: { rankdir: LR ? "LR" : "TB", nodesep: LR ? 46 : 60, ranksep: LR ? 120 : 90, edgesep: 24, marginx: 24, marginy: 24 },
     multigraph: true,
-    nodes: ents.map((e) => ({ id: e.id, width: m.get(e.id).w + (loopExtra.get(e.id) || 0), height: m.get(e.id).h })),
+    nodes: ents.map((e2) => ({ id: e2.id, width: m.get(e2.id).w + (loopExtra.get(e2.id) || 0), height: m.get(e2.id).h })),
     edges: rels.flatMap((r2, i) => r2.from === r2.to ? [] : [{ source: r2.from, target: r2.to, name: `e${i}`, label: r2.label ? { width: textW(r2.label, 12) + 14, height: 20, labelpos: "c" } : {} }])
   });
   const cells = [];
-  for (const e of ents) {
-    const nd = g.nodes[e.id], mm = m.get(e.id);
-    const c = diagramToneColor(e.tone, diagramToneColor("info"));
-    const tid = `entity-${e.id}`;
-    cells.push(vertex(tid, label(e.label), `shape=table;startSize=${HEAD};container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fillColor=${c}29;swimlaneFillColor=${BG};strokeColor=${c};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
+  for (const e2 of ents) {
+    const nd = g.nodes[e2.id], mm = m.get(e2.id);
+    const c = diagramToneColor(e2.tone, diagramToneColor("info"));
+    const tid = `entity-${e2.id}`;
+    cells.push(vertex(tid, label(e2.label), `shape=table;startSize=${HEAD};container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fillColor=${c}29;swimlaneFillColor=${BG};strokeColor=${c};strokeWidth=1.5;`, nd.x - nd.width / 2, nd.y - mm.h / 2 + dy, mm.w, mm.h));
     const kw = Math.max(32, mm.badgeW), tw = mm.typeW + 20, nw = mm.w - kw - tw;
     let y = HEAD;
-    (e.columns || []).forEach((col, k) => {
+    (e2.columns || []).forEach((col, k) => {
       const h = mm.rows[k], rid = `${tid}-col-${k}`;
       cells.push(vertex(rid, "", "shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;html=1;", 0, y, mm.w, h, tid));
       const key = [col.pk ? "PK" : "", col.fk ? "FK" : ""].filter(Boolean).join(" ");
@@ -4781,14 +4916,14 @@ var erCells = /* @__PURE__ */ __name((doc, dy) => {
 // server/domain/typed/drawio-class.ts
 var MEM = 19;
 var PADX2 = 12;
-var monoW2 = /* @__PURE__ */ __name((s, size) => String(s || "").length * size * 0.62, "monoW");
+var monoW2 = /* @__PURE__ */ __name((s2, size) => String(s2 || "").length * size * 0.62, "monoW");
 var STEREO_TONE = { interface: "info", abstract: "purple", enum: "success", service: "teal" };
 function measure2(c) {
   const at = c.attributes || [], me = c.methods || [];
   const nameH = c.stereotype ? 50 : 36;
   const atH = at.length ? at.length * MEM + 10 : 12;
   const meH = me.length ? me.length * MEM + 10 : 12;
-  const w = Math.ceil(Math.max(170, monoW2(c.name, 15) + PADX2 * 2 + 6, c.stereotype ? textW(`«${c.stereotype}»`, 12) + PADX2 * 2 : 0, ...[...at, ...me].map((s) => monoW2(s, 12) + PADX2 * 2)));
+  const w = Math.ceil(Math.max(170, monoW2(c.name, 15) + PADX2 * 2 + 6, c.stereotype ? textW(`«${c.stereotype}»`, 12) + PADX2 * 2 : 0, ...[...at, ...me].map((s2) => monoW2(s2, 12) + PADX2 * 2)));
   return { w, h: nameH + atH + meH, nameH, atH, meH };
 }
 __name(measure2, "measure");
@@ -4800,7 +4935,7 @@ var REL_STYLE = {
   aggregation: "startArrow=diamondThin;startFill=0;startSize=16;endArrow=none;",
   composition: "startArrow=diamondThin;startFill=1;startSize=16;endArrow=none;"
 };
-var lines = /* @__PURE__ */ __name((list) => list.map((s) => htmlValue(s)).join("&lt;br&gt;"), "lines");
+var lines = /* @__PURE__ */ __name((list) => list.map((s2) => htmlValue(s2)).join("&lt;br&gt;"), "lines");
 var classCells = /* @__PURE__ */ __name((doc, dy) => {
   const cls = doc.classes || [];
   const ids = new Set(cls.map((c) => c.id));
@@ -4949,16 +5084,16 @@ function createBuilders(deps, architecture, players) {
         outputPath,
         region: "us-east-1",
         includeUsers: false,
-        services: repaired.services.map((s) => ({
-          id: s.id,
-          service: plainText(s.service),
-          shape: s.shape || shapeForService(s.service),
-          category: s.category,
-          label: plainText(s.label) || void 0,
-          parentId: s.parentId,
-          subnet: s.subnet,
-          external: s.external,
-          isApi: s.isApi
+        services: repaired.services.map((s2) => ({
+          id: s2.id,
+          service: plainText(s2.service),
+          shape: s2.shape || shapeForService(s2.service),
+          category: s2.category,
+          label: plainText(s2.label) || void 0,
+          parentId: s2.parentId,
+          subnet: s2.subnet,
+          external: s2.external,
+          isApi: s2.isApi
         })),
         connections: repaired.connections.map((c) => ({ id: c.id, source: c.source, target: c.target, label: plainText(c.label) || void 0, type: c.type, dashed: c.dashed })),
         groups: repaired.groups.length ? repaired.groups.map((g) => ({ id: g.id, label: plainText(g.label), parent: g.parent, variant: g.variant })) : void 0,
@@ -5038,8 +5173,8 @@ function createExport(deps) {
       if (!deps.drawio.available()) return { status: "no-converter" };
       try {
         deps.drawio.export({ inputPath: input, outputPath: output, format, scale });
-      } catch (e) {
-        return { status: "failed", message: e instanceof Error ? e.message : String(e) };
+      } catch (e2) {
+        return { status: "failed", message: e2 instanceof Error ? e2.message : String(e2) };
       }
       if (!ws.exists(output)) return { status: "no-output" };
       const files = new WrittenFiles(ws);
@@ -5367,8 +5502,8 @@ function tool(name, description, shape, run) {
 }
 __name(tool, "tool");
 var text = /* @__PURE__ */ __name((t, written) => written ? { text: t, written } : { text: t }, "text");
-var errorOf = /* @__PURE__ */ __name((e) => e instanceof Error ? e.message : String(e), "errorOf");
-var toolError = /* @__PURE__ */ __name((e) => ({ text: `Error: ${errorOf(e)}`, isError: true }), "toolError");
+var errorOf = /* @__PURE__ */ __name((e2) => e2 instanceof Error ? e2.message : String(e2), "errorOf");
+var toolError = /* @__PURE__ */ __name((e2) => ({ text: `Error: ${errorOf(e2)}`, isError: true }), "toolError");
 var failure = /* @__PURE__ */ __name((t) => ({ text: t, isError: true }), "failure");
 
 // server/adapters/inbound/mcp/tools/architecture.ts
@@ -5594,8 +5729,8 @@ function builderTools(app) {
         let r2;
         try {
           r2 = await app.builders.renderDiagram(draftId, outputPath, { keep });
-        } catch (e) {
-          return toolError(e);
+        } catch (e2) {
+          return toolError(e2);
         }
         return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(r2.report)}`, r2.written);
       }
@@ -5846,7 +5981,7 @@ function typedTools(app) {
       ({ outputPath, diagram }) => {
         const r2 = app.players.writeTyped(outputPath, diagram);
         if ("errors" in r2) return failure(`Invalid ${diagram.kind} diagram:
-${r2.errors.map((e) => `  • ${e}`).join("\n")}`);
+${r2.errors.map((e2) => `  • ${e2}`).join("\n")}`);
         return text(`${diagram.kind} diagram saved: ${outputPath}
 Open it in draw.io.`, r2.written);
       }
@@ -5901,7 +6036,7 @@ function buildContracts() {
   }
   const { schemas } = z11.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
   const files = {};
-  for (const [id, s] of Object.entries(schemas)) files[id] = s;
+  for (const [id, s2] of Object.entries(schemas)) files[id] = s2;
   const contracts = exportTypeContracts();
   for (const [kind, c] of Object.entries(contracts)) {
     const schema = c.schema;
@@ -5933,9 +6068,9 @@ function buildContracts() {
 __name(buildContracts, "buildContracts");
 function relativize(files) {
   const out = {};
-  for (const [id, s] of Object.entries(files)) {
+  for (const [id, s2] of Object.entries(files)) {
     const from = posix.dirname(`${id}.schema.json`);
-    out[id] = JSON.parse(JSON.stringify(s), (k, v) => {
+    out[id] = JSON.parse(JSON.stringify(s2), (k, v) => {
       if (k === "$ref" && typeof v === "string" && v.startsWith(SCHEMA_BASE)) {
         const rel = posix.relative(from, v.slice(SCHEMA_BASE.length));
         return rel.startsWith(".") ? rel : `./${rel}`;
@@ -6023,7 +6158,7 @@ function createContracts(tools, version) {
     if (memo2) return memo2;
     const docs = documentContracts();
     const out = {};
-    for (const [id, s] of Object.entries(docs)) out[`${id}.schema.json`] = JSON.stringify(s, null, 2) + "\n";
+    for (const [id, s2] of Object.entries(docs)) out[`${id}.schema.json`] = JSON.stringify(s2, null, 2) + "\n";
     for (const t of tools()) {
       out[`tools/${t.name}.input.schema.json`] = JSON.stringify({ $id: `${SCHEMA_BASE}tools/${t.name}.input.schema.json`, title: `${t.name} input`, ...toolInputSchema(t) }, null, 2) + "\n";
     }
@@ -6053,8 +6188,8 @@ function getSchemaTool(contracts) {
       if (name === "list") return text(JSON.stringify(contracts.names(), null, 2));
       try {
         return text(contracts.text(name));
-      } catch (e) {
-        return failure(`Error: ${e instanceof Error ? e.message : String(e)}`);
+      } catch (e2) {
+        return failure(`Error: ${e2 instanceof Error ? e2.message : String(e2)}`);
       }
     }
   );

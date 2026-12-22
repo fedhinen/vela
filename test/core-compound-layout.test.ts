@@ -4,8 +4,8 @@
 // engine gets (planCompoundLayout / planLayeredLayout) and the reading of its
 // answer, driven here with hand-written engine results.
 import { describe, it, expect } from 'vitest';
-import { planCompoundLayout, planLayeredLayout, isRadialLayout, radialCompoundLayout, DEFAULT_GEOMETRY, elkGraphOptions } from '@aws-sample-live-diagram/core';
-import type { LayoutGraph, LayoutGraphNode } from '@aws-sample-live-diagram/core';
+import { planCompoundLayout, planLayeredLayout, isRadialLayout, radialCompoundLayout, DEFAULT_GEOMETRY, elkGraphOptions } from '#core/index.ts';
+import type { LayoutGraph, LayoutGraphNode } from '#core/index.ts';
 
 const svc = (id: string) => ({ id });
 const groups = [

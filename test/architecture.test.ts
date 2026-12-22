@@ -3,9 +3,11 @@
 // The hexagonal dependency rule and the import convention (docs/architecture.md):
 //   * dependencies point inwards only; domain and application do no I/O;
 //   * cross-directory imports use the package.json "imports" aliases
-//     (#domain/*, #application/*, #adapters/*, #main/*) with real
+//     (#domain/*, #application/*, #adapters/*, #main/*, #core/*) with real
 //     .ts extensions; same-directory imports are ./x.ts; never ../;
-//   * the core is reached only through its public package entries.
+//   * the core (server/core: the layout engine and the typed specs) is a pure
+//     inner layer the others reach only through its entries; its own
+//     layering is checked by core-architecture.test.ts.
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
@@ -24,13 +26,15 @@ const layerOf = (file: string) => relative(SERVER, file).split('/')[0];
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 const imports = (src: string) => [...src.matchAll(IMPORT)].map((m) => m[1] ?? m[2]);
 
-const LAYERS = ['domain', 'application', 'adapters', 'main'];
-const PURE_PACKAGES = new Set(['zod', '@aws-sample-live-diagram/core']);
+const LAYERS = ['core', 'domain', 'application', 'adapters', 'main'];
+const PURE_PACKAGES = new Set(['zod']);
+const CORE_ENTRIES = ['#core/index.ts', '#core/layout-engine.ts', '#core/typed/index.ts'];
 const ALLOWED: Record<string, string[]> = {
-  domain: ['domain'],
-  application: ['application', 'domain'],
-  adapters: ['adapters', 'application', 'domain'],
-  main: ['main', 'adapters', 'application', 'domain'],
+  core: ['core'],
+  domain: ['domain', 'core'],
+  application: ['application', 'domain', 'core'],
+  adapters: ['adapters', 'application', 'domain', 'core'],
+  main: ['main', 'adapters', 'application', 'domain', 'core'],
 };
 // The runtime platform named in the inner layers would leak it into the core
 // (AWS service names are domain vocabulary here: the diagrams draw them).
@@ -40,7 +44,7 @@ describe('hexagonal architecture', () => {
   const files = walk(SERVER);
 
   it('has server sources in every layer', () => {
-    for (const l of ['domain', 'application', 'adapters', 'main']) expect(files.some((f) => layerOf(f) === l), l).toBe(true);
+    for (const l of LAYERS) expect(files.some((f) => layerOf(f) === l), l).toBe(true);
   });
 
   for (const file of files) {
@@ -50,7 +54,7 @@ describe('hexagonal architecture', () => {
       const src = readFileSync(file, 'utf-8');
       for (const spec of imports(src)) {
         expect(spec.startsWith('../'), `${rel}: no ../ imports (${spec})`).toBe(false);
-        expect(spec.startsWith('@core/') || spec.startsWith('#core-src/'), `${rel}: core only via its public entries (${spec})`).toBe(false);
+        if (layer !== 'core' && spec.startsWith('#core/')) expect(CORE_ENTRIES, `${rel}: core only via its entries (${spec})`).toContain(spec);
         if (spec.startsWith('./')) {
           expect(/\.(tsx?|json)(\?raw)?$|\.html\?raw$/.test(spec), `${rel}: real extension on ${spec}`).toBe(true);
           expect(spec.slice(2).includes('/'), `${rel}: ./ only within the same directory (${spec})`).toBe(false);

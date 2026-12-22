@@ -1,26 +1,12 @@
 node_modules/
 
-# Built core (tsup) — rebuilt by `npm test` / `build:standalone` (pre-scripts)
-# and by the release workflow before `npm pack`; never committed.
-packages/diagram-core/dist/
-
-# AWS Architecture Icons are NOT redistributed with this repo (see their
-# Terms of Use). Run scripts/fetch-icons.sh to populate these locally.
-assets/icons/
-assets/aws-icons/
-assets/tech-icons/
-
-# Generated example output (contains base64-inlined icons → not redistributed)
-examples/*.html
-
 # Local example generators — may embed real customer architectures (never ship)
 gen-*.mjs
 
 # Personal scratch notes
 TODO.md
 
-# Local diagram outputs / scratch
-*.local.html
+# Local scratch
 .DS_Store
 *.log
 
@@ -28,6 +14,3 @@ TODO.md
 .claude/
 .kiro/
 .worktrees/
-
-# PCSR scanner evidence — attached to the SIM ticket, not shipped in the repo
-docs/pcsr/

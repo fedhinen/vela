@@ -4,8 +4,8 @@
 // placed by the layered layout port (dagre, as in the view); each table is a
 // draw.io shape=table with one row per column (PK / FK, name, type), and each
 // relation an entityRelation edge with crow's-foot ends per cardinality.
-import { dagreLayeredEngine } from "@aws-sample-live-diagram/core/layout-engine";
-import type { ErColumn, ErDoc, ErEntity } from "@aws-sample-live-diagram/core/typed";
+import { dagreLayeredEngine } from "#core/layout-engine.ts";
+import type { ErColumn, ErDoc, ErEntity } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { BG, MUTED, textW, toneColor } from "./style.ts";
 import type { TypedCells } from "./style.ts";

@@ -3,7 +3,7 @@
 // kanban → .drawio. Geometry ported from the React view (adapters/react/typed/kanban.tsx):
 // columns side by side (header with count / WIP limit, red when over it) as
 // draw.io swimlane containers, cards stacked inside (tags, owner, blocked mark).
-import type { KanbanCard, KanbanDoc } from "@aws-sample-live-diagram/core/typed";
+import type { KanbanCard, KanbanDoc } from "#core/typed/index.ts";
 import { label, vertex } from "#domain/shared/drawio.ts";
 import { BG, LINE, MUTED, PANEL, TEXT, paletteColor, textW, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

@@ -4,9 +4,8 @@
 // A typed diagram is a diagram document whose body carries `kind: '<type>'` and
 // follows that type's spec (schema + refs). Architecture diagrams (no kind) and
 // sequence diagrams (kind 'sequence', own module) are handled separately.
-// Part of @aws-sample-live-diagram/core (entry `./typed`): the specs are pure
-// and run in the browser, in Node (the MCP, the studio's codegen) and, exported
-// as JSON (exportTypeContracts), in a server-side validator.
+// Reached through #core/typed/index.ts: the specs are pure; exportTypeContracts
+// turns them into the JSON Schemas get_schema serves.
 // Adding a type: create ./<kind>.ts following README.md and list it here.
 import { own } from '#core/domain/own.ts'
 import { validateWithSpec } from './validate.ts'
@@ -15,7 +14,7 @@ import type { JsonSchema, ValidationResult } from '#core/domain/schemas/jsonSche
 
 // The schema / refs / unique checkers, for editors that walk a document.
 export { valuesAt, checkRefs, checkUnique, walkSchema, validateWithSpec } from './validate.ts'
-// Layout helpers the typed renderers share (the React views, the MCP's .drawio generators).
+// Layout helpers the typed .drawio generators share.
 export { textW, wrapText, PALETTE, paletteColor } from '#core/domain/typedText.ts'
 export { diagramToneColor, DIAGRAM_TONES } from '#core/domain/tones.ts'
 export type { TypedDiagramSpec, TypedDocBase, TypedRef, TypedCategory, TypedSpecContract } from './validate.ts'

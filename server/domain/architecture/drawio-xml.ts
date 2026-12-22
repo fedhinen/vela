@@ -1,13 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 // AWS4 official group styles, generated from the shared GROUP_VARIANTS table
-// (single source of truth in @aws-sample-live-diagram/core) so the .drawio path offers
-// the SAME 12 container types as the interactive HTML — no drift.
+// (single source of truth in the core), the 12 AWS container types.
 /** Author text: a string or a per-language map (the drawio path interpolates it as-is). */
 type LangText = string | Partial<Record<string, string>>;
 import { escapeXml, htmlValue } from "#domain/shared/xml.ts";
 import { drawioFile, drawioModel, plainText } from "#domain/shared/drawio.ts";
-import { GROUP_VARIANTS as CORE_GROUP_VARIANTS, resolveVariant as coreResolveVariant, variantKey as coreVariantKey } from "@aws-sample-live-diagram/core";
+import { GROUP_VARIANTS as CORE_GROUP_VARIANTS, resolveVariant as coreResolveVariant, variantKey as coreVariantKey } from "#core/index.ts";
 
 /** One container type of the shared GROUP_VARIANTS table. */
 export interface GroupVariantDef { stroke: string; icon: string; grIcon: string; dashed?: boolean }
@@ -91,8 +90,7 @@ const CATEGORIES: Record<string, CategoryColors> = {
 
 const EDGE_STYLE = `edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;`;
 
-// Typed-connection palette — mirrors the interactive HTML (CustomEdge) so the
-// .drawio path styles network/iam/event/data edges the same way.
+// Typed-connection palette: network/iam/event/data edges styled distinctly.
 const CONN_TYPES: Record<string, ConnTypeStyle> = {
   network: { stroke: "#4a90d9" },
   iam:     { stroke: "#DD344C", dashPattern: "6 4" },
@@ -124,7 +122,7 @@ function serviceCell(id: string, service: string, shape: string | undefined, cat
 }
 
 // Generate edge with explicit exit/entry points. `type` (network/iam/event/data)
-// drives colour + dash, matching the HTML; falls back to the neutral grey line.
+// drives colour + dash; falls back to the neutral grey line.
 function edgeCell(id: string, source: string, target: string, dashed: boolean | undefined, exitX: number | undefined, exitY: number | undefined, entryX: number | undefined, entryY: number | undefined, type: string | undefined, label: string | undefined): string {
   const ex = exitX ?? 1; const ey = exitY ?? 0.5;
   const enx = entryX ?? 0; const eny = entryY ?? 0.5;

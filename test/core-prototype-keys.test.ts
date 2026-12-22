@@ -5,9 +5,9 @@
 // answer with Object.prototype's members; every lookup in the core must treat
 // them as unknown keys (the miss value: null, undefined, the default, "").
 import { describe, it, expect } from 'vitest';
-import * as core from '@aws-sample-live-diagram/core';
-import * as typedEntry from '@aws-sample-live-diagram/core/typed';
-import { own, hasOwn, dict, dictOf, protoFree } from '#core-src/domain/own.ts';
+import * as core from '#core/index.ts';
+import * as typedEntry from '#core/typed/index.ts';
+import { own, hasOwn, dict, dictOf, protoFree } from '#core/domain/own.ts';
 
 const {
   toneColor, toneMeta, resolveToneColor, diagramToneColor, TONE_COLORS, TONE_META, DIAGRAM_TONES,

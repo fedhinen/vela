@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 // What the typed-diagram .drawio generators share: the light palette of the
 // React views (the --dg-* tokens) and the generator signature.
-export { diagramToneColor as toneColor, paletteColor, textW, wrapText } from "@aws-sample-live-diagram/core/typed";
+export { diagramToneColor as toneColor, paletteColor, textW, wrapText } from "#core/typed/index.ts";
 
 export const INK = "#16191F", MUTED = "#5F6B7A", LINE = "#C8D1DB", PANEL = "#F6F8FA", GRID = "#E7ECF1", BG = "#FFFFFF", ACCENT = "#FF9900";
 /** Base style of every text-bearing cell. */

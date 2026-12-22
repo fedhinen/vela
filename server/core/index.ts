@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// @aws-sample-live-diagram/core — the diagram engine of the drawio MCP: pure
+// #core/index.ts — the diagram engine of the drawio MCP: pure
 // vocabulary (tones, group variants, membership, icons), the flow / sequence /
 // compound layouts, and the document schemas.
 export * from "#core/domain/tones.ts";

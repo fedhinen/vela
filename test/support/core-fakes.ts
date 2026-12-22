@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 // In-memory fakes of the core's layout ports, for application tests: they
 // record every call and answer deterministically.
-import type { LayeredGraph, LayeredLayout, LayeredLayoutEngine, LayoutEngine, LayoutGraph, LayoutGraphNode } from '@aws-sample-live-diagram/core';
+import type { LayeredGraph, LayeredLayout, LayeredLayoutEngine, LayoutEngine, LayoutGraph, LayoutGraphNode } from '#core/index.ts';
 
 export function fakeLayoutEngine({ gap = 20, pad = 10, reject = false } = {}) {
   const graphs: LayoutGraph[] = [];

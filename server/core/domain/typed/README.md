@@ -5,10 +5,10 @@ Nine kinds: tree, layers, gantt, timeline, kanban, swimlane, journey, er, class.
 
 | File | What |
 |---|---|
-| `packages/diagram-core/src/domain/typed/<kind>.ts` | **Spec** (domain) — pure TypeScript (`TypedDiagramSpec<KindDoc>` from `./validate`), no runtime imports. Validation and the JSON Schema `get_schema({ name: 'typed/<kind>' })` serves. |
-| `server/domain/typed/drawio-<kind>.ts` | **Generator** (domain) — the document as draw.io cells. A kind that needs a graph layout takes `dagreLayeredEngine` from `@aws-sample-live-diagram/core/layout-engine`. |
+| `server/core/domain/typed/<kind>.ts` | **Spec** (domain) — pure TypeScript (`TypedDiagramSpec<KindDoc>` from `./validate`), no runtime imports. Validation and the JSON Schema `get_schema({ name: 'typed/<kind>' })` serves. |
+| `server/domain/typed/drawio-<kind>.ts` | **Generator** (domain) — the document as draw.io cells. A kind that needs a graph layout takes `dagreLayeredEngine` from `#core/layout-engine.ts`. |
 
-Register the spec (and re-export its doc types) in `src/domain/typed/index.ts`, and the generator in `server/domain/typed/drawio-typed.ts`.
+Register the spec (and re-export its doc types) in `server/core/domain/typed/index.ts`, and the generator in `server/domain/typed/drawio-typed.ts`.
 
 ## Spec (`<kind>.ts`) — `const spec: TypedDiagramSpec<KindDoc> = { … }; export default spec`
 

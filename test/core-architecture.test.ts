@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// The core package's hexagonal dependency rule and import convention
-// (packages/diagram-core/README.md, docs/architecture.md):
+// The core's hexagonal dependency rule and import convention
+// (server/core/README.md, docs/architecture.md):
 //   domain       imports only domain; pure — no DOM, no process.*, no packages
 //   ports        imports only domain TYPES; declares types only
 //   application  imports domain + ports (types); pure — no DOM, no process.*, no packages
@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, resolve } from 'path';
 
-const SRC = resolve(__dirname, '../packages/diagram-core/src');
+const SRC = resolve(__dirname, '../server/core');
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);
   return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) && !f.endsWith('.d.ts') ? [p] : [];

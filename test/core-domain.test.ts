@@ -13,7 +13,7 @@ import {
   layoutFlow, flowActiveSet, flowFrame, layoutSequence, sequenceHeadBoxW,
   SERVICE_ICONS, SHAPE_ICONS, DARK_VARIANT_BASES, iconForService, iconForShape, withServiceIcon, iconFilterKind, normTokens,
   validateDiagram, validateSequence, diagramSchema, sequenceDocSchema,
-} from '@aws-sample-live-diagram/core';
+} from '#core/index.ts';
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 

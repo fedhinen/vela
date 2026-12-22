@@ -1,6 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// The core's document schemas (packages/diagram-core/src/schemas) are what
+// The core's document schemas (server/core/domain/schemas) are what
 // every host validates a stored diagram with; the MCP's zod schemas are what
 // its tools accept. These tests keep the two describing the same documents.
 import { describe, it, expect } from 'vitest';
@@ -8,7 +8,7 @@ import { z } from 'zod';
 import * as seqZ from '#domain/schemas/sequence.ts';
 import * as archZ from '#domain/schemas/architecture.ts';
 // @ts-expect-error — plain JS module, no types
-import { sequenceDocSchema, diagramSchema, validateSequence, validateDiagram } from '#core-src/domain/schemas/index.ts';
+import { sequenceDocSchema, diagramSchema, validateSequence, validateDiagram } from '#core/domain/schemas/index.ts';
 
 const json = (s: unknown) => z.toJSONSchema(s as z.ZodType, { io: 'input', unrepresentable: 'any' }) as any;
 const keys = (o: any) => Object.keys(o?.properties || {}).sort();

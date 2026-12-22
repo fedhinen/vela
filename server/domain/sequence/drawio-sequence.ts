@@ -3,8 +3,8 @@
 // UML sequence → .drawio. Every coordinate comes from the shared layout
 // (layoutSequence); this module only turns its geometry into mxCells. The
 // player-only narration (desc, code, proof, tone, badge) has no draw.io form.
-import { layoutSequence, sequenceHeadBoxW } from "@aws-sample-live-diagram/core";
-import type { SeqLayoutEvent, SeqLayoutFragment, SeqLayoutGroup, SeqLayoutParticipant, SeqLayoutText } from "@aws-sample-live-diagram/core";
+import { layoutSequence, sequenceHeadBoxW } from "#core/index.ts";
+import type { SeqLayoutEvent, SeqLayoutFragment, SeqLayoutGroup, SeqLayoutParticipant, SeqLayoutText } from "#core/index.ts";
 import { htmlValue } from "#domain/shared/xml.ts";
 import { drawioFile, drawioModel, edge, label, plainText, titleCell, TITLE_H, vertex } from "#domain/shared/drawio.ts";
 

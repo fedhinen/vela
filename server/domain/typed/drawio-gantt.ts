@@ -4,7 +4,7 @@
 // tasks without a section first, then each section band and its tasks; a label
 // column on the left and a linear time axis (UTC days) on the right, with
 // week / month / year ticks by span. Dependencies are finish → start edges.
-import type { GanttDoc, GanttSection, GanttTask } from "@aws-sample-live-diagram/core/typed";
+import type { GanttDoc, GanttSection, GanttTask } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { ACCENT, BG, GRID, LINE, MUTED, PANEL, TEXT, paletteColor, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

@@ -4,7 +4,7 @@
 // per AWS official service categories. Every 48px architecture icon is
 // represented by its canonical shape key (aliases like `dms`, `iam`, `firehose`
 // also resolve — see the core SHAPE_ICONS).
-import { SHAPE_ICONS, iconForService } from "@aws-sample-live-diagram/core";
+import { SHAPE_ICONS, iconForService } from "#core/index.ts";
 
 // icon file → the first shape key naming it (the canonical one: aliases come later)
 const SHAPE_BY_ICON = new Map<string, string>();

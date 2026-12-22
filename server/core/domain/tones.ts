@@ -64,10 +64,9 @@ export const resolveToneColor = (tone?: string | null, color?: string | null): s
 export const toneColor = (t?: string | null): string => (t && pick(TONE_COLORS, t)) || TONE_COLORS.accent;
 export const toneMeta = (t?: string | null): ToneMeta => (t && pick(TONE_META, t)) || TONE_META.accent;
 
-// Diagram palette — the flow / sequence players (MCP HTML and React) and the
-// Studio's typed diagrams. Deeper AWS-console hues than the walkthrough accents
-// above, readable as strokes on both light and dark canvases. The players use
-// the first six; purple/teal/pink extend it for typed diagrams.
+// Diagram palette — the typed diagrams' tones. Deeper AWS-console hues than
+// the accents above, readable as strokes on both light and dark canvases;
+// purple/teal/pink extend the first six.
 export const DIAGRAM_TONES: Record<DiagramTone, string> = {
   accent: AWS_ORANGE, info: "#2f6fed", success: "#1a7f37", warn: "#b7791f", danger: "#d13212", neutral: "#5f6b7a",
   purple: "#8c4fff", teal: "#11a5c3", pink: "#dd344c",

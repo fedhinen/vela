@@ -8,8 +8,8 @@ import { describe, it, expect } from 'vitest';
 import {
   DIAGRAM_TYPES, TYPED_KINDS, getDiagramType, validateTypedDiagram, describeTypedDiagram, exportTypeContracts,
   valuesAt, checkRefs, checkUnique, walkSchema, validateWithSpec,
-} from '@aws-sample-live-diagram/core/typed';
-import type { JsonSchema, TypedDocBase } from '@aws-sample-live-diagram/core/typed';
+} from '#core/typed/index.ts';
+import type { JsonSchema, TypedDocBase } from '#core/typed/index.ts';
 
 type Obj = Record<string, unknown>;
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));

@@ -4,7 +4,7 @@
 // samples render to valid XML with one cell per document element, and an
 // invalid document returns the spec's messages.
 import { describe, it, expect } from 'vitest';
-import { getDiagramType } from '@aws-sample-live-diagram/core/typed';
+import { getDiagramType } from '#core/typed/index.ts';
 import { generateTypedDrawio, DRAWIO_TYPED_KINDS } from '#domain/typed/drawio-typed.ts';
 import { mkdtempSync, existsSync, rmSync } from 'fs';
 import { tmpdir } from 'os';

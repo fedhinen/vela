@@ -1,10 +1,9 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
-// @aws-sample-live-diagram/core/layout-engine — the compound layout composed
+// #core/layout-engine.ts — the compound layout composed
 // with its production engines: ELK (adapters/layout/elk.ts) and, when ELK
 // throws, dagre (adapters/layout/dagre.ts). The algorithm is the core's
 // (domain/compoundLayout.ts, application/layout.ts); this entry only wires it.
-// elkjs and dagre are peerDependencies (bundlers of the consumer resolve them).
 import { createCompoundLayout } from "#core/application/layout.ts";
 import { elkLayoutEngine } from "#core/adapters/layout/elk.ts";
 import { dagreLayeredEngine, dagreLayoutEngine } from "#core/adapters/layout/dagre.ts";

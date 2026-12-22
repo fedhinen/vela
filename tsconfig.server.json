@@ -5,7 +5,6 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "customConditions": ["source"],
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "lib": ["ES2023"],
@@ -24,5 +23,5 @@
     "noEmit": true
   },
   "include": ["server/**/*.ts", "server/**/*.d.ts"],
-  "exclude": ["node_modules", "dist", "packages/diagram-core/dist"]
+  "exclude": ["node_modules", "dist"]
 }

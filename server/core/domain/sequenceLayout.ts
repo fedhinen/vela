@@ -1,24 +1,18 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// UML sequence layout — the ONE geometry behind both sequence renderers: the
-// React <SequencePlayer> (./components/SequencePlayer.jsx) and the MCP's
-// self-contained HTML player (server/assets/sequence-template.html, into which
-// the sequence renderer inlines this file). Same document → same columns,
-// rows, activation bars, fragments and arrows.
-//
-// Kept dependency-free and import-free ON PURPOSE: the generator inlines this
-// source into a classic <script> (it strips the `export` keywords), so nothing
-// here may import or touch the DOM.
+// UML sequence layout — the geometry behind the sequence .drawio generator:
+// columns, rows, activation bars, fragments and arrows. Dependency-free: it
+// touches no DOM and imports nothing.
 //
 // The input types below describe only what the layout READS (structurally); the
 // full document contract is SequenceDoc in ./schemas/sequence — which satisfies
-// them. They live here because an inlined module cannot import, not even types.
+// them.
 
 // Maps keyed by author ids are prototype-free, and the caller's tone table is
 // read for own entries only, so an id or tone such as "constructor" or
-// "__proto__" is an ordinary key (copied from own.ts: this module is inlined
-// into the HTML player and cannot import).
+// "__proto__" is an ordinary key (copied from own.ts to keep this module
+// import-free).
 const seqDict = <V>(): Record<string, V> => Object.create(null) as Record<string, V>;
 const seqOwn = <V>(table: Record<string, V>, key: string): V | undefined => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
 

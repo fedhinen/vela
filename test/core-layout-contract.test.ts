@@ -5,8 +5,8 @@
 // and the in-memory fakes the application tests use. An engine that passes is
 // a drop-in for createCompoundLayout.
 import { describe, it, expect } from 'vitest';
-import { elkLayoutEngine, dagreLayoutEngine, dagreLayeredEngine } from '@aws-sample-live-diagram/core/layout-engine';
-import type { LayeredGraph, LayeredLayoutEngine, LayoutEngine, LayoutGraph, LayoutGraphNode } from '@aws-sample-live-diagram/core';
+import { elkLayoutEngine, dagreLayoutEngine, dagreLayeredEngine } from '#core/layout-engine.ts';
+import type { LayeredGraph, LayeredLayoutEngine, LayoutEngine, LayoutGraph, LayoutGraphNode } from '#core/index.ts';
 import { fakeLayeredEngine, fakeLayoutEngine } from './support/core-fakes';
 
 const leaf = (id: string, width = 120, height = 60): LayoutGraphNode => ({ id, width, height });

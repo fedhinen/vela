@@ -4,9 +4,8 @@
 // host-supplied key would otherwise answer "__proto__", "constructor",
 // "toString", "hasOwnProperty", "valueOf" with Object.prototype's members.
 // Tables are read through own(); maps BUILT from author ids are dict()s (no
-// prototype, so such an id is an ordinary key). The modules inlined into the
-// HTML players (flowLayout, sequenceLayout, codeBlocks) carry their own copy:
-// they must stay import-free.
+// prototype, so such an id is an ordinary key). The import-free layouts
+// (flowLayout, sequenceLayout) carry their own copy.
 const has = Object.prototype.hasOwnProperty;
 
 /** Whether `key` is an own property of `o`. */

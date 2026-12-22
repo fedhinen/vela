@@ -4,8 +4,8 @@
 // placed by the layered layout port (dagre TB, a parent class ranked above its
 // children); each class is a stacked swimlane (name + stereotype, attributes,
 // methods) and each relation a UML edge with its head and multiplicities.
-import { dagreLayeredEngine } from "@aws-sample-live-diagram/core/layout-engine";
-import type { ClassClass, ClassDoc } from "@aws-sample-live-diagram/core/typed";
+import { dagreLayeredEngine } from "#core/layout-engine.ts";
+import type { ClassClass, ClassDoc } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { htmlValue } from "#domain/shared/xml.ts";
 import { BG, LINE, MUTED, TEXT, textW, toneColor } from "./style.ts";

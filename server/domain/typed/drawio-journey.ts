@@ -3,7 +3,7 @@
 // journey → .drawio. Geometry ported from the React view (adapters/react/typed/journey.tsx):
 // columns = steps under stage chevrons; rows = step cards, the emotion curve
 // (one curved edge through a face per step), pains and opportunities chips.
-import type { JourneyDoc, JourneyStep } from "@aws-sample-live-diagram/core/typed";
+import type { JourneyDoc, JourneyStep } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { BG, GRID, LINE, MUTED, PANEL, TEXT, paletteColor, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

@@ -2,15 +2,8 @@
 // SPDX-License-Identifier: MIT-0
 //
 // Flow-diagram layout — workflow, data-flow (DFD) and lifecycle/state graphs.
-// The ONE layered auto-layout behind both renderers: the React <FlowPlayer>
-// (./components/FlowPlayer.jsx) and the MCP's self-contained HTML player
-// (server/assets/flow-template.html, into which the flow renderer inlines this file).
-// Same input → same geometry, so a flow embedded in a deck matches the HTML
-// attachment exactly.
-//
-// Kept dependency-free and import-free ON PURPOSE: the generator inlines this
-// source into a classic <script> (it strips the `export` keywords), so nothing
-// here may import or touch the DOM.
+// The layered auto-layout behind the flow .drawio generator. Dependency-free:
+// it touches no DOM and imports nothing.
 //
 // Sugiyama-lite:
 //   1) break cycles (lifecycle diagrams loop) by marking DFS back-edges;
@@ -18,13 +11,11 @@
 //   3) a few barycenter sweeps to reduce crossings within each layer;
 //   4) pixel coordinates along the flow axis (TB = vertical, LR = horizontal).
 //
-// The input types describe what the layout READS; the workflow typed spec's
-// WorkflowDoc (./typed/workflow) satisfies them. Defined here because an inlined
-// module cannot import, not even types.
+// The input types describe what the layout READS.
 
 // Maps keyed by author ids are prototype-free, so an id such as "constructor"
-// or "__proto__" is an ordinary key (own.ts's dict, copied: this module is
-// inlined into the HTML player and cannot import).
+// or "__proto__" is an ordinary key (own.ts's dict, copied to keep this
+// module import-free).
 const flowDict = <V>(): Record<string, V> => Object.create(null) as Record<string, V>;
 const flowDictOf = <V>(entries: Iterable<readonly [PropertyKey, V]>): Record<string, V> => Object.assign(flowDict<V>(), Object.fromEntries(entries));
 
@@ -299,7 +290,7 @@ export function flowActiveSet(flow: FlowLayoutInput | null | undefined, step: Fl
 
 // Frame the active step (its lit nodes) with padding; the overview fits the
 // whole diagram. Returns the transform for a viewport of availW × availH placed
-// at (gx, gy). Same constants as the HTML player.
+// at (gx, gy).
 export function flowFrame(layout: Pick<FlowLayout, 'W' | 'H' | 'bboxOf'>, set: Set<string> | null | undefined, availW: number, availH: number, gx: number, gy: number): FlowFrame {
   const { W, H } = layout;
   if (!set || !set.size) {

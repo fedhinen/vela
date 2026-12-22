@@ -3,7 +3,7 @@
 // timeline → .drawio. Geometry ported from the React view (adapters/react/typed/timeline.tsx):
 // horizontal = evenly spaced on an axis, cards alternating above / below;
 // vertical = axis in the middle, cards alternating left / right.
-import type { TimelineDoc, TimelineEvent } from "@aws-sample-live-diagram/core/typed";
+import type { TimelineDoc, TimelineEvent } from "#core/typed/index.ts";
 import { edge, label, vertex } from "#domain/shared/drawio.ts";
 import { BG, LINE, MUTED, PANEL, TEXT, paletteColor, toneColor, wrapText } from "./style.ts";
 import type { TypedCells } from "./style.ts";

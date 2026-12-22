@@ -7,7 +7,7 @@
 // typed-diagram specs (JSON Schema 2020-12). The tool inputs and the OpenAPI
 // document are added by the MCP adapter, from the same tool registry it serves.
 import { z } from "zod";
-import { exportTypeContracts } from "@aws-sample-live-diagram/core/typed";
+import { exportTypeContracts } from "#core/typed/index.ts";
 import * as S from "#domain/schemas/architecture.ts";
 import * as Q from "#domain/schemas/sequence.ts";
 import * as F from "#domain/schemas/flow.ts";

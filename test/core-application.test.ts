@@ -5,8 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   createCompoundLayout, planCompoundLayout,
-} from '@aws-sample-live-diagram/core';
-import { elkLayout, compoundLayout, layoutWithFallback, elkLayoutEngine, dagreLayeredEngine } from '@aws-sample-live-diagram/core/layout-engine';
+} from '#core/index.ts';
+import { elkLayout, compoundLayout, layoutWithFallback, elkLayoutEngine, dagreLayeredEngine } from '#core/layout-engine.ts';
 import { fakeLayeredEngine, fakeLayoutEngine } from './support/core-fakes';
 
 const svc = (id: string) => ({ id, data: { label: id.toUpperCase() } });

@@ -1,69 +1,35 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 //
-// The core build keeps its pure vocabulary ONCE, in dist/index.js: the react and
-// layout-engine entries import it from there (see tsup.config.js). Guard that
-// every name they import is actually exported, and that the MCP's HTML players
-// receive the shared layout + palette with no placeholder left behind.
+// The published package: the committed bundle is self-contained, and the
+// .drawio generators take their geometry from the core layouts.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
-import * as core from '@aws-sample-live-diagram/core';
-
-const DIST = join(__dirname, '../packages/diagram-core/dist');
+import * as core from '#core/index.ts';
 
 /** Escape every RegExp metacharacter (backslash included). */
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function importsFrom(file: string, spec: string): string[] {
-  const src = readFileSync(join(DIST, file), 'utf-8');
-  const names: string[] = [];
-  const re = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*"${escapeRegExp(spec)}"`, 'g');
-  for (const m of src.matchAll(re)) {
-    for (const part of m[1].split(',')) {
-      const name = part.trim().split(/\s+as\s+/)[0];
-      if (name) names.push(name);
-    }
-  }
-  return names;
-}
-
-describe('core entries share one copy of the pure vocabulary', () => {
-  for (const entry of ['layout-engine.js', 'typed.js']) {
-    it(`${entry} imports only names dist/index.js exports`, () => {
-      const names = importsFrom(entry, './index.js');
-      expect(names.length).toBeGreaterThan(0);
-      const missing = names.filter(n => !(n in core));
-      expect(missing).toEqual([]);
-    });
-  }
-
-  it('emits no hashed shared chunks', () => {
-    const files = readFileSync(join(DIST, 'layout-engine.js'), 'utf-8').match(/from\s*"\.\/chunk-[^"]+"/g);
-    expect(files).toBeNull();
-  });
-});
-
 describe('the drawio generators take layout from the core', () => {
   const flow = { type: 'workflow', title: 'T', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'e', from: 'a', to: 'b', label: '[ok]' }] };
-  it('the sequence layout is the core one (same geometry in both renderers)', () => {
-    const L = core.layoutSequence({ participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] }, { tones: core.PLAYER_TONES });
+  it('the sequence layout places messages and activations', () => {
+    const L = core.layoutSequence({ participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], events: [{ kind: 'message', id: 'm', from: 'a', to: 'b', label: 'hi' }] }, {});
     expect(L.evGeom[0]).toMatchObject({ shape: 'arrow', cls: 'msg', marker: 'ah' });
     expect(L.acts).toHaveLength(1);
   });
-  it('the flow layout is the core one (same geometry in both renderers)', () => {
+  it('the flow layout sizes the canvas and the edge labels', () => {
     const L = core.layoutFlow(flow, {});
     expect(L.W).toBeGreaterThan(0);
     expect(L.edges[0].label).toMatchObject({ w: expect.any(Number) });
   });
 });
 
-// The published MCP (npx, release tarball, git install) has no
-// @aws-sample-live-diagram/core install and no build step: the entry is the
-// committed esbuild bundle (dist/server/), which carries the core inside it.
-// Every runtime file must be in package.json `files`, import only node
-// built-ins, runtime dependencies or other shipped bundle files, and never the
-// core by package name.
+// The published MCP (npx, release tarball, git install) has no build step:
+// the entry is the committed esbuild bundle (dist/server/), which carries the
+// core inside it. Every runtime file must be in package.json `files` and
+// import only node built-ins, runtime dependencies or other shipped bundle
+// files.
 describe('the published MCP is self-contained', () => {
   const root = join(__dirname, '..');
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'));
@@ -85,13 +51,12 @@ describe('the published MCP is self-contained', () => {
   it('every runtime file is shipped (and the old lib/ is gone)', () => {
     const runtime = ['mcp-server.js', ...bundle, 'schema/diagram.schema.json'];
     expect(runtime.filter(f => !shipped(f))).toEqual([]);
-    expect(files.some(f => f.startsWith('lib') || f.startsWith('packages/'))).toBe(false);
+    expect(files.some(f => f.startsWith('lib') || f.startsWith('server/'))).toBe(false);
   });
-  it('the bundle never imports the core (or any source file) by name or path', () => {
+  it('the bundle never imports a source file by alias or path', () => {
     for (const f of bundle) {
       for (const m of readFileSync(join(root, f), 'utf-8').matchAll(SPEC)) {
         const spec = m[1] ?? m[2];
-        expect(spec.startsWith('@aws-sample-live-diagram/core'), `${f}: ${spec}`).toBe(false);
         expect(spec.startsWith('#'), `${f}: ${spec}`).toBe(false);
         if (spec.startsWith('.')) {
           const target = relative(root, resolve(dirname(join(root, f)), spec));
@@ -123,7 +88,7 @@ describe('the published MCP is self-contained', () => {
 // `service` the same way the MCP does.
 describe('core icons', () => {
   it('resolves exact, prefix-insensitive and i18n service names', async () => {
-    const { iconForService, iconForShape, withServiceIcon, iconFilterKind } = await import('#core-src/domain/icons.ts');
+    const { iconForService, iconForShape, withServiceIcon, iconFilterKind } = await import('#core/domain/icons.ts');
     expect(iconForService('AWS Lambda')).toBe('Arch_AWS-Lambda_48.png');
     expect(iconForService('Lambda')).toBe('Arch_AWS-Lambda_48.png');
     expect(iconForService({ en: 'Amazon S3', pt: 'Amazon S3' })).toBe('Arch_Amazon-Simple-Storage-Service_48.png');
@@ -133,10 +98,5 @@ describe('core icons', () => {
     expect(withServiceIcon({ id: 'a', service: 'AWS Lambda' }).icon).toBe('Arch_AWS-Lambda_48.png');
     expect(withServiceIcon({ id: 'a', service: 'AWS Lambda', icon: 'x.png' }).icon).toBe('x.png');
     expect([iconFilterKind('aws-icons/user.svg'), iconFilterKind('Res_User_48.png'), iconFilterKind('Res_Users_48.png')]).toEqual(['mono', 'mono', 'none']);
-  });
-  it('the built "." entry carries the icon vocabulary', async () => {
-    const m = await import('../packages/diagram-core/dist/index.js');
-    expect(Object.keys(m.SERVICE_ICONS).length).toBeGreaterThan(300);
-    expect(typeof m.iconForService).toBe('function');
   });
 });

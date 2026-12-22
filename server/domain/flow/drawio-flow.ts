@@ -4,7 +4,7 @@
 // layered layout (layoutFlow, centres); draw.io routes the edges itself, except
 // back edges (right side) and edges that skip layers (left side), which get
 // waypoints outside the nodes they would otherwise run through.
-import { layoutFlow } from "@aws-sample-live-diagram/core";
+import { layoutFlow } from "#core/index.ts";
 import type { FlowInput, FlowNodeKind, FlowType } from "#domain/schemas/flow.ts";
 import { drawioFile, drawioModel, edge, label, titleCell, TITLE_H, vertex } from "#domain/shared/drawio.ts";
 
