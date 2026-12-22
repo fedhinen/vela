@@ -1,8 +1,10 @@
 {
   "mcpServers": {
-    "aws-architecture-diagram": {
+    "vela-diagram": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp-server.js"]
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server.js"
+      ]
     }
   }
 }

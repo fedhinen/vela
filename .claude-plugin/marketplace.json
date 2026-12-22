@@ -1,20 +1,27 @@
 {
-  "name": "aws-architecture-diagram",
+  "name": "vela-diagram",
   "owner": {
-    "name": "AWS Samples"
+    "name": "vela"
   },
   "metadata": {
-    "description": "Interactive AWS architecture, UML sequence, walkthrough and delta diagrams as self-contained HTML.",
+    "description": "Editable draw.io diagrams over MCP: AWS architectures, UML sequences, flows and nine typed diagrams, plus the skill that drives the server.",
     "version": "2.5.0"
   },
   "plugins": [
     {
-      "name": "aws-architecture-diagram",
-      "description": "MCP server plus the skill that drives it: AWS architecture topologies, animated UML sequence diagrams, guided walkthroughs and before/after deltas, emitted as ONE self-contained HTML file (also .drawio, PNG/GIF/SVG).",
+      "name": "vela-diagram",
+      "description": "Editable draw.io diagrams over MCP: AWS architectures, UML sequences, flows and nine typed diagrams, plus the skill that drives the server.",
       "source": "./",
       "version": "2.5.0",
       "category": "productivity",
-      "keywords": ["aws", "architecture", "diagram", "sequence-diagram", "mcp", "documentation"]
+      "keywords": [
+        "drawio",
+        "diagram",
+        "aws",
+        "architecture",
+        "sequence-diagram",
+        "mcp"
+      ]
     }
   ]
 }
