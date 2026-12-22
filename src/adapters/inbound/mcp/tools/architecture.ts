@@ -4,7 +4,7 @@
 import { z } from "zod";
 import type { Application } from "#application/index.ts";
 import { formatValidationReport } from "#domain/architecture/validate.ts";
-import { serviceSchema, connectionSchema, groupSchema, sequenceSchema } from "#domain/schemas/architecture.ts";
+import { serviceSchema, connectionSchema, groupSchema, sequenceSchema, groupVariantSchema, providerSchema, GROUP_VARIANT_IDS } from "#domain/schemas/architecture.ts";
 import { text, tool, toolError } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
@@ -13,7 +13,7 @@ import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 export function generateTools(app: Application): ToolDef[] {
   return [
     tool("auto_generate_diagram",
-      "Generate a fully positioned AWS architecture .drawio diagram. Computes layout (left→right flow by default, or a grid inventory with layout:'grid'), nested containers, and orthogonal edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
+      "Generate a fully positioned architecture .drawio diagram — AWS by default; Azure, Google Cloud and Kubernetes services via each service's `provider`, in one diagram if needed (multicloud). Computes layout (left→right flow by default, or a grid inventory with layout:'grid'), nested containers, and orthogonal edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
       {
     title: z.string(),
     subtitle: z.string().optional(),
@@ -21,8 +21,9 @@ export function generateTools(app: Application): ToolDef[] {
     region: z.string().optional().default("us-east-1"),
     services: z.array(z.object({
       id: z.string(),
-      service: z.string().describe("Canonical AWS service name (e.g. 'Amazon S3', 'AWS Lambda'); the shape is deduced from it when `shape` is omitted."),
-      shape: z.string().optional().describe("AWS4 shape: lambda, fargate, rds, s3, etc. (see list_shapes). Omitted, it is deduced from `service`."),
+      provider: providerSchema.optional(),
+      service: z.string().describe("Canonical service name of its provider (e.g. 'Amazon S3', 'Azure Functions', 'Cloud Run', 'Deployment'); the shape is deduced from it when `shape` is omitted."),
+      shape: z.string().optional().describe("Shape of its provider — AWS4: lambda, fargate, rds, s3…; azure: function_apps, sql_database…; gcp: cloud_run, cloud_sql…; k8s: pod, deploy, svc… (see list_shapes). Omitted, it is deduced from `service`."),
       category: z.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
       label: z.string().optional().describe("Italic sub-label"),
       parentId: z.string().optional().describe("Id of the container (from `groups`) this service sits in. Enables arbitrary nesting; takes precedence over `subnet`."),
@@ -42,7 +43,7 @@ export function generateTools(app: Application): ToolDef[] {
       id: z.string(),
       label: z.string(),
       parent: z.string().optional().describe("Parent container id, for nesting to any depth."),
-      variant: z.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS4 group icon + colour."),
+      variant: groupVariantSchema.optional(),
     })).optional().describe("Explicit containers for arbitrary topologies. Services join one via `parentId`. Omit to derive the classic AWS Cloud → VPC → subnet tree from each service's `subnet`."),
     includeUsers: z.boolean().optional().default(true).describe("Adds a Users icon (id \"users\") outside the cloud; drawn only when a connection uses source or target \"users\"."),
     direction: z.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom. layout 'flow' only."),
@@ -63,7 +64,7 @@ export function generateTools(app: Application): ToolDef[] {
     subtitle: z.string().optional(),
     outputPath: z.string(),
     services: z.array(z.object({
-      id: z.string(), service: z.string(), shape: z.string(),
+      id: z.string(), provider: providerSchema.optional(), service: z.string(), shape: z.string(),
       category: z.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
       label: z.string().optional(), x: z.number(), y: z.number(), parentId: z.string().optional(),
     })),
@@ -72,7 +73,7 @@ export function generateTools(app: Application): ToolDef[] {
       exitX: z.number().optional(), exitY: z.number().optional(), entryX: z.number().optional(), entryY: z.number().optional(),
     })),
     groups: z.array(z.object({
-      id: z.string(), type: z.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet"]),
+      id: z.string(), type: z.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", ...GROUP_VARIANT_IDS.filter(v => !["aws-cloud", "region", "vpc", "public-subnet", "private-subnet"].includes(v))]),
       label: z.string(), x: z.number(), y: z.number(), w: z.number(), h: z.number(), parentId: z.string().optional(),
     })).optional(),
     options: z.object({

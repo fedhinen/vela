@@ -6,7 +6,7 @@
 type LangText = string | Partial<Record<string, string>>;
 import { escapeXml, htmlValue } from "#domain/shared/xml.ts";
 import { drawioFile, drawioModel, plainText } from "#domain/shared/drawio.ts";
-import { stencilOf } from "#domain/providers/aws/stencils.ts";
+import { providerGroupStyle, providerOf } from "#domain/providers/index.ts";
 import { GROUP_VARIANTS as CORE_GROUP_VARIANTS, resolveVariant as coreResolveVariant, variantKey as coreVariantKey } from "#domain/providers/aws/groups.ts";
 
 /** One container type of the shared GROUP_VARIANTS table. */
@@ -18,12 +18,16 @@ const variantKey: (v: string | undefined) => string = coreVariantKey;
 /** A positioned service: the top-left of its 48×48 icon, absolute coordinates. */
 export interface DrawioService {
   id: string;
+  /** Icon set (aws when omitted): see domain/providers. */
+  provider?: string;
   service: string;
   shape?: string;
   category?: string;
   label?: string;
   /** A group id: the icon is drawn inside that container (moves with it in draw.io). */
   parentId?: string;
+  /** Name to the right of the icon instead of below it (top→bottom layouts). */
+  labelRight?: boolean;
   /** Third-party actor: internet (isApi) or application icon instead of an AWS shape. */
   external?: boolean;
   isApi?: boolean;
@@ -64,7 +68,6 @@ export interface DrawioOptions {
   externals?: DrawioExternal[];
   steps?: DrawioStepBadge[];
 }
-interface CategoryColors { fill: string; tint: string; stroke: string }
 interface ConnTypeStyle { stroke: string; dashPattern?: string }
 
 const GROUP_POINTS = "points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]]";
@@ -79,20 +82,6 @@ function groupStyle(v: GroupVariantDef): string {
 const GROUP_STYLES: Record<string, string> = Object.fromEntries(
   Object.entries(GROUP_VARIANTS).map(([key, v]) => [key, groupStyle(v)])
 );
-
-// Category fill colors and tint backgrounds
-const CATEGORIES: Record<string, CategoryColors> = {
-  compute:     { fill: "#ED7100", tint: "#FFF2E8", stroke: "#ED7100" },
-  storage:     { fill: "#7AA116", tint: "#F2F7E9", stroke: "#7AA116" },
-  database:    { fill: "#C925D1", tint: "#F5E6F7", stroke: "#C925D1" },
-  networking:  { fill: "#8C4FFF", tint: "#EDE7F6", stroke: "#8C4FFF" },
-  security:    { fill: "#DD344C", tint: "#FDEAEC", stroke: "#DD344C" },
-  integration: { fill: "#E7157B", tint: "#FCE4EC", stroke: "#E7157B" },
-  analytics:   { fill: "#8C4FFF", tint: "#EDE7F6", stroke: "#8C4FFF" },
-  ai:          { fill: "#01A88D", tint: "#E0F2F1", stroke: "#01A88D" },
-  management:  { fill: "#E7157B", tint: "#FCE4EC", stroke: "#E7157B" },
-  general:     { fill: "#232F3E", tint: "#F2F3F3", stroke: "#232F3E" },
-};
 
 const EDGE_STYLE = `edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;fontFamily=Helvetica;`;
 
@@ -109,12 +98,12 @@ const ICON = 48;
 // A bare 48×48 icon with its name below on a white band (AWS diagram style: no
 // card, no shadow), so connections passing underneath never hide the name.
 function serviceCell(s: DrawioService, parent: string, x: number, y: number): string {
-  const cat = (s.category !== undefined && CATEGORIES[s.category]) || CATEGORIES.general;
   const val = s.label ? `${htmlValue(s.service)}&lt;div&gt;&lt;i&gt;${htmlValue(s.label)}&lt;/i&gt;&lt;/div&gt;` : htmlValue(s.service);
   const shape = s.external
     ? `fillColor=${s.isApi ? "#8C4FFF" : "#E7157B"};strokeColor=none;shape=${s.isApi ? "mxgraph.aws4.internet" : "mxgraph.aws4.generic_application"};`
-    : `fillColor=${cat.fill};strokeColor=#ffffff;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.${escapeXml(stencilOf(s.shape) ?? s.shape)};`;
-  return `        <mxCell id="${escapeXml(`svc-${s.id}`)}" style="sketch=0;outlineConnect=0;fontColor=#232F3E;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;${shape}" value="${val}" vertex="1" parent="${escapeXml(parent)}">
+    : escapeXml(providerOf(s.provider).iconStyle(s.shape ?? "", s.category));
+  const place = s.labelRight ? "labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=4;" : "verticalLabelPosition=bottom;verticalAlign=top;align=center;";
+  return `        <mxCell id="${escapeXml(`svc-${s.id}`)}" style="sketch=0;outlineConnect=0;fontColor=#232F3E;dashed=0;${place}html=1;fontSize=11;fontStyle=0;aspect=fixed;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;${shape}" value="${val}" vertex="1" parent="${escapeXml(parent)}">
           <mxGeometry x="${x}" y="${y}" width="${ICON}" height="${ICON}" as="geometry" />
         </mxCell>`;
 }
@@ -144,7 +133,7 @@ function edgeCell(c: DrawioConnection, cellId: (id: string) => string = id => `s
 function groupCell(id: string, type: string | undefined, label: LangText | undefined, x: number, y: number, w: number, h: number, parent: string): string {
   // Resolve aliases (az → availability-zone, etc.) and fall back to the generic
   // 'group' style for anything unknown — never silently mislabel as aws-cloud.
-  const style = GROUP_STYLES[variantKey(type)] || groupStyle(resolveVariant(type));
+  const style = providerGroupStyle(type) || GROUP_STYLES[variantKey(type)] || groupStyle(resolveVariant(type));
   return `        <mxCell id="${escapeXml(id)}" value="${htmlValue(plainText(label))}" style="${style}" vertex="1" parent="${escapeXml(parent)}">
           <mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" />
         </mxCell>`;
@@ -239,7 +228,7 @@ export function architectureModel(title: string, subtitle: string, services: rea
 
 
 
-export { GROUP_STYLES, CATEGORIES, EDGE_STYLE };
+export { GROUP_STYLES, EDGE_STYLE };
 export { drawioFile, drawioModel };
 export type { DrawioPage } from "#domain/shared/drawio.ts";
 

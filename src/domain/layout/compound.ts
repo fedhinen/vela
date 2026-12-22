@@ -148,7 +148,7 @@ export function planCompoundLayout<N extends LayoutNode>(serviceNodes: readonly 
   // A name drawn below the node is an outside label: ELK keeps room for it
   // (node margins) while edges still end on the node itself.
   const svcElk = (n: N): LayoutGraphNode => n.label
-    ? { id: n.id, width: n.width ?? nodeW, height: n.height ?? nodeH, labels: [{ text: n.id, ...n.label }], layoutOptions: { "elk.nodeLabels.placement": "OUTSIDE V_BOTTOM H_CENTER" } }
+    ? { id: n.id, width: n.width ?? nodeW, height: n.height ?? nodeH, labels: [{ text: n.id, width: n.label.width, height: n.label.height }], layoutOptions: { "elk.nodeLabels.placement": n.label.placement ?? "OUTSIDE V_BOTTOM H_CENTER" } }
     : { id: n.id, width: n.width ?? nodeW, height: n.height ?? nodeH };
   // A collapsed group is a fixed-size leaf (no children); an expanded group
   // nests its still-visible services + subgroups.

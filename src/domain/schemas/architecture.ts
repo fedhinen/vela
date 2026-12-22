@@ -12,14 +12,25 @@ import {
   groupSchema as seqGroupSchema,
 } from "./sequence.ts";
 
+// Container types: the AWS4 groups, then the other providers' containers.
+export const GROUP_VARIANT_IDS = [
+  "aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises",
+  "azure-cloud", "azure-subscription", "azure-resource-group", "azure-region", "azure-vnet", "azure-subnet",
+  "gcp-cloud", "gcp-project", "gcp-region", "gcp-zone", "gcp-vpc",
+  "k8s-cluster", "k8s-namespace", "k8s-node",
+] as const;
+export const groupVariantSchema = z.enum(GROUP_VARIANT_IDS).describe("Container type. AWS: official AWS4 group icon + colour. azure-* / gcp-* / k8s-*: a container in the vendor's colour. `group` is a generic logical box.");
+export const providerSchema = z.enum(["aws", "azure", "gcp", "k8s"]).describe("Icon set of the service (default aws). azure: the Azure icons; gcp: Google Cloud; k8s: Kubernetes resources (pod, deployment, service, ingress, …).");
+
 // Author-facing text: a plain string or a per-language map { en: '…', pt: '…' }
 // (the .drawio takes the first value).
 export const langText = z.union([z.string(), z.record(z.string(), z.string())]);
 
 export const serviceSchema = z.object({
   id: z.string(),
-  service: langText.describe("Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."),
-  shape: z.string().optional().describe("AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`."),
+  provider: providerSchema.optional(),
+  service: langText.describe("Canonical service name of its provider (AWS by default) (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."),
+  shape: z.string().optional().describe("Shape name of its provider (see list_shapes). Omitted, it is deduced from `service`."),
   category: z.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
   label: langText.optional().describe("Short display name shown under the node icon (e.g. 'Frontend Next.js'). Falls back to `service`."),
   parentId: z.string().optional().describe("ID of the group this service belongs to (from the top-level `groups`). Enables arbitrary nesting: multi-VPC, AZs, accounts, on-prem. Takes precedence over `subnet`."),
@@ -41,7 +52,7 @@ export const groupSchema = z.object({
   id: z.string().describe("Group id referenced by services' parentId and by child groups' parent."),
   label: langText.describe("Display label, e.g. 'VPC A', 'us-east-1a', 'Prod Account'."),
   parent: z.string().optional().describe("Parent group id for nesting (arbitrary depth)."),
-  variant: z.enum(["aws-cloud", "region", "vpc", "public-subnet", "private-subnet", "availability-zone", "account", "organization", "auto-scaling-group", "group", "corporate-data-center", "on-premises"]).optional().describe("Container type → official AWS group icon + color."),
+  variant: groupVariantSchema.optional(),
 });
 
 // A UML sequence attached to an architecture (auto_generate_diagram `sequence`): the

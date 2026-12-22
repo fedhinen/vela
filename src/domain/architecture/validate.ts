@@ -11,8 +11,8 @@
 // match on it. Where a fix is unambiguous and non-destructive to intent, the
 // pass auto-repairs the IR and logs a receipt of exactly what it changed; the
 // repaired IR is what the render tools then hand to the generator.
-import { shapeForService } from "#domain/providers/aws/shapes.ts";
-import { stencilOf } from "#domain/providers/aws/stencils.ts";
+import { iconKey } from "#domain/providers/index.ts";
+import { plainText } from "#domain/shared/drawio.ts";
 import type { LangText } from "#domain/schemas/architecture.ts";
 
 export type Severity = "error" | "warning" | "info";
@@ -178,10 +178,10 @@ export function validateDiagram<S extends Maybe<VService>, C extends Maybe<VConn
     if (!touched.has(s.id)) add("ORPHAN_NODE", `Service "${s.id}" is not referenced by any connection (isolated node).`, [s.id]);
   }
 
-  // ── No AWS4 shape: draw.io would draw an empty icon ──────────────────────
+  // ── No drawable shape: draw.io would draw an empty icon ──────────────────────
   for (const s of repairedServices) {
-    if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || stencilOf(s.shape || shapeForService(s.service))) continue;
-    add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}${s.shape ? `, shape: ${JSON.stringify(s.shape)}` : ""}) resolves to NO drawable AWS4 shape. Give it a canonical AWS service name or an explicit \`shape\` (list_shapes).`, [s.id]);
+    if (!s || s.external || IMPLICIT_NODE_IDS.has(s.id) || iconKey(s.provider as string | undefined, s.shape as string | undefined, plainText(s.service))) continue;
+    add("MISSING_SHAPE", `Service "${s.id}" (service: ${JSON.stringify(s.service)}${s.shape ? `, shape: ${JSON.stringify(s.shape)}` : ""}) resolves to NO drawable ${String(s.provider ?? "aws")} shape. Give it a canonical service name of its provider or an explicit \`shape\` (list_shapes).`, [s.id]);
   }
 
 

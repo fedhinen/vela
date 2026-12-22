@@ -1,0 +1,171 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Shop on Kubernetes",
+  "direction": "TB",
+  "groups": [
+   {
+    "id": "cl",
+    "label": "prod cluster",
+    "variant": "k8s-cluster"
+   },
+   {
+    "id": "ns",
+    "label": "shop",
+    "parent": "cl",
+    "variant": "k8s-namespace"
+   },
+   {
+    "id": "mon",
+    "label": "monitoring",
+    "parent": "cl",
+    "variant": "k8s-namespace"
+   }
+  ],
+  "services": [
+   {
+    "id": "ing",
+    "service": "Ingress",
+    "category": "networking",
+    "parentId": "ns",
+    "provider": "k8s"
+   },
+   {
+    "id": "fsvc",
+    "service": "Service",
+    "category": "networking",
+    "parentId": "ns",
+    "label": "frontend",
+    "provider": "k8s"
+   },
+   {
+    "id": "fdep",
+    "service": "Deployment",
+    "category": "compute",
+    "parentId": "ns",
+    "label": "frontend",
+    "provider": "k8s"
+   },
+   {
+    "id": "asvc",
+    "service": "Service",
+    "category": "networking",
+    "parentId": "ns",
+    "label": "api",
+    "provider": "k8s"
+   },
+   {
+    "id": "adep",
+    "service": "Deployment",
+    "category": "compute",
+    "parentId": "ns",
+    "label": "api",
+    "provider": "k8s"
+   },
+   {
+    "id": "db",
+    "service": "StatefulSet",
+    "category": "database",
+    "parentId": "ns",
+    "label": "postgres",
+    "provider": "k8s"
+   },
+   {
+    "id": "pvc",
+    "service": "Persistent Volume Claim",
+    "category": "storage",
+    "parentId": "ns",
+    "provider": "k8s"
+   },
+   {
+    "id": "cm",
+    "service": "ConfigMap",
+    "category": "general",
+    "parentId": "ns",
+    "provider": "k8s"
+   },
+   {
+    "id": "sec",
+    "service": "Secret",
+    "category": "security",
+    "parentId": "ns",
+    "provider": "k8s"
+   },
+   {
+    "id": "hpa",
+    "service": "HPA",
+    "category": "management",
+    "parentId": "ns",
+    "provider": "k8s"
+   },
+   {
+    "id": "prom",
+    "service": "Deployment",
+    "category": "management",
+    "parentId": "mon",
+    "label": "prometheus",
+    "provider": "k8s"
+   }
+  ],
+  "connections": [
+   {
+    "id": "u",
+    "source": "users",
+    "target": "ing"
+   },
+   {
+    "id": "a",
+    "source": "ing",
+    "target": "fsvc"
+   },
+   {
+    "id": "b",
+    "source": "fsvc",
+    "target": "fdep"
+   },
+   {
+    "id": "c",
+    "source": "fdep",
+    "target": "asvc"
+   },
+   {
+    "id": "d",
+    "source": "asvc",
+    "target": "adep"
+   },
+   {
+    "id": "e",
+    "source": "adep",
+    "target": "db",
+    "type": "data"
+   },
+   {
+    "id": "f",
+    "source": "db",
+    "target": "pvc",
+    "type": "data"
+   },
+   {
+    "id": "g",
+    "source": "cm",
+    "target": "adep"
+   },
+   {
+    "id": "h",
+    "source": "sec",
+    "target": "adep",
+    "type": "iam"
+   },
+   {
+    "id": "i",
+    "source": "hpa",
+    "target": "adep"
+   },
+   {
+    "id": "j",
+    "source": "prom",
+    "target": "adep"
+   }
+  ]
+ }
+}

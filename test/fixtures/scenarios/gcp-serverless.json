@@ -1,0 +1,119 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Orders on Google Cloud",
+  "groups": [
+   {
+    "id": "proj",
+    "label": "orders-prod",
+    "variant": "gcp-project"
+   }
+  ],
+  "services": [
+   {
+    "id": "lb",
+    "service": "Cloud Load Balancing",
+    "category": "networking",
+    "provider": "gcp"
+   },
+   {
+    "id": "armor",
+    "service": "Cloud Armor",
+    "category": "security",
+    "provider": "gcp"
+   },
+   {
+    "id": "run",
+    "service": "Cloud Run",
+    "category": "compute",
+    "parentId": "proj",
+    "label": "api",
+    "provider": "gcp"
+   },
+   {
+    "id": "sql",
+    "service": "Cloud SQL",
+    "category": "database",
+    "parentId": "proj",
+    "provider": "gcp"
+   },
+   {
+    "id": "ps",
+    "service": "Pub/Sub",
+    "category": "integration",
+    "parentId": "proj",
+    "provider": "gcp"
+   },
+   {
+    "id": "fn",
+    "service": "Cloud Functions",
+    "category": "compute",
+    "parentId": "proj",
+    "label": "worker",
+    "provider": "gcp"
+   },
+   {
+    "id": "gcs",
+    "service": "Cloud Storage",
+    "category": "storage",
+    "parentId": "proj",
+    "provider": "gcp"
+   },
+   {
+    "id": "bq",
+    "service": "BigQuery",
+    "category": "analytics",
+    "parentId": "proj",
+    "provider": "gcp"
+   }
+  ],
+  "connections": [
+   {
+    "id": "u",
+    "source": "users",
+    "target": "lb"
+   },
+   {
+    "id": "a",
+    "source": "armor",
+    "target": "lb",
+    "type": "iam"
+   },
+   {
+    "id": "b",
+    "source": "lb",
+    "target": "run"
+   },
+   {
+    "id": "c",
+    "source": "run",
+    "target": "sql",
+    "type": "data"
+   },
+   {
+    "id": "d",
+    "source": "run",
+    "target": "ps",
+    "type": "event"
+   },
+   {
+    "id": "e",
+    "source": "ps",
+    "target": "fn",
+    "type": "event"
+   },
+   {
+    "id": "f",
+    "source": "fn",
+    "target": "gcs",
+    "type": "data"
+   },
+   {
+    "id": "g",
+    "source": "fn",
+    "target": "bq",
+    "type": "data"
+   }
+  ]
+ }
+}

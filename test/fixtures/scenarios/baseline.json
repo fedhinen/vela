@@ -1,7 +1,22 @@
 {
+  "azure-serverless": {
+    "overlaps": 0,
+    "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
+    "outsideParent": 0,
+    "diagonals": 0,
+    "crossings": 0,
+    "bends": 6,
+    "jogs": 0,
+    "length": 1812,
+    "area": 621600,
+    "areaPerNode": 62160,
+    "aspect": 2.32
+  },
   "dataflow": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
@@ -15,6 +30,7 @@
   "event-driven": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
@@ -25,9 +41,24 @@
     "areaPerNode": 67579,
     "aspect": 1.71
   },
+  "gcp-serverless": {
+    "overlaps": 0,
+    "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
+    "outsideParent": 0,
+    "diagonals": 0,
+    "crossings": 0,
+    "bends": 6,
+    "jogs": 0,
+    "length": 1143,
+    "area": 224349,
+    "areaPerNode": 24928,
+    "aspect": 3.53
+  },
   "inventory": {
     "overlaps": 0,
     "edgeThroughNode": 1,
+    "edgeThroughLabel": 18,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 10,
@@ -38,9 +69,24 @@
     "areaPerNode": 127568,
     "aspect": 1.04
   },
+  "k8s-app": {
+    "overlaps": 0,
+    "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
+    "outsideParent": 0,
+    "diagonals": 0,
+    "crossings": 0,
+    "bends": 10,
+    "jogs": 0,
+    "length": 2345,
+    "area": 774257,
+    "areaPerNode": 64521,
+    "aspect": 1.84
+  },
   "lifecycle": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
@@ -54,6 +100,7 @@
   "multi-account": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
@@ -64,9 +111,24 @@
     "areaPerNode": 96753,
     "aspect": 3.61
   },
+  "multicloud": {
+    "overlaps": 0,
+    "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
+    "outsideParent": 0,
+    "diagonals": 0,
+    "crossings": 0,
+    "bends": 6,
+    "jogs": 0,
+    "length": 1979,
+    "area": 660790,
+    "areaPerNode": 50830,
+    "aspect": 3.38
+  },
   "serverless": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
@@ -80,6 +142,7 @@
   "three-tier": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
@@ -93,6 +156,7 @@
   "workflow": {
     "overlaps": 0,
     "edgeThroughNode": 0,
+    "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,

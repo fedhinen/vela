@@ -1,0 +1,138 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Orders on Azure",
+  "groups": [
+   {
+    "id": "sub",
+    "label": "Production subscription",
+    "variant": "azure-subscription"
+   },
+   {
+    "id": "rg",
+    "label": "rg-orders",
+    "parent": "sub",
+    "variant": "azure-resource-group"
+   }
+  ],
+  "services": [
+   {
+    "id": "fd",
+    "service": "Azure Front Door",
+    "category": "networking",
+    "provider": "azure"
+   },
+   {
+    "id": "apim",
+    "service": "Azure API Management",
+    "category": "integration",
+    "parentId": "rg",
+    "provider": "azure"
+   },
+   {
+    "id": "fn",
+    "service": "Azure Functions",
+    "category": "compute",
+    "parentId": "rg",
+    "label": "orders",
+    "provider": "azure"
+   },
+   {
+    "id": "cos",
+    "service": "Azure Cosmos DB",
+    "category": "database",
+    "parentId": "rg",
+    "provider": "azure"
+   },
+   {
+    "id": "sb",
+    "service": "Azure Service Bus",
+    "category": "integration",
+    "parentId": "rg",
+    "provider": "azure"
+   },
+   {
+    "id": "w",
+    "service": "Azure Functions",
+    "category": "compute",
+    "parentId": "rg",
+    "label": "worker",
+    "provider": "azure"
+   },
+   {
+    "id": "blob",
+    "service": "Azure Blob Storage",
+    "category": "storage",
+    "parentId": "rg",
+    "provider": "azure"
+   },
+   {
+    "id": "kv",
+    "service": "Azure Key Vault",
+    "category": "security",
+    "parentId": "rg",
+    "provider": "azure"
+   },
+   {
+    "id": "ai",
+    "service": "Application Insights",
+    "category": "management",
+    "parentId": "rg",
+    "provider": "azure"
+   }
+  ],
+  "connections": [
+   {
+    "id": "u",
+    "source": "users",
+    "target": "fd"
+   },
+   {
+    "id": "a",
+    "source": "fd",
+    "target": "apim"
+   },
+   {
+    "id": "b",
+    "source": "apim",
+    "target": "fn",
+    "label": "invoke"
+   },
+   {
+    "id": "c",
+    "source": "fn",
+    "target": "cos",
+    "type": "data"
+   },
+   {
+    "id": "d",
+    "source": "fn",
+    "target": "sb",
+    "type": "event"
+   },
+   {
+    "id": "e",
+    "source": "sb",
+    "target": "w",
+    "type": "event"
+   },
+   {
+    "id": "f",
+    "source": "w",
+    "target": "blob",
+    "type": "data"
+   },
+   {
+    "id": "g",
+    "source": "fn",
+    "target": "kv",
+    "type": "iam"
+   },
+   {
+    "id": "h",
+    "source": "fn",
+    "target": "ai"
+   }
+  ]
+ }
+}

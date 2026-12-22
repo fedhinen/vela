@@ -1,0 +1,183 @@
+{
+ "tool": "auto_generate_diagram",
+ "args": {
+  "title": "Multicloud orders",
+  "groups": [
+   {
+    "id": "aws",
+    "label": "AWS",
+    "variant": "aws-cloud"
+   },
+   {
+    "id": "az",
+    "label": "Microsoft Azure",
+    "variant": "azure-cloud"
+   },
+   {
+    "id": "gc",
+    "label": "Google Cloud",
+    "variant": "gcp-cloud"
+   },
+   {
+    "id": "dc",
+    "label": "Data center",
+    "variant": "corporate-data-center"
+   }
+  ],
+  "services": [
+   {
+    "id": "r53",
+    "service": "Amazon Route 53",
+    "category": "networking"
+   },
+   {
+    "id": "api",
+    "service": "Amazon API Gateway",
+    "category": "networking",
+    "parentId": "aws"
+   },
+   {
+    "id": "fn",
+    "service": "AWS Lambda",
+    "category": "compute",
+    "parentId": "aws",
+    "label": "orders"
+   },
+   {
+    "id": "ddb",
+    "service": "Amazon DynamoDB",
+    "category": "database",
+    "parentId": "aws"
+   },
+   {
+    "id": "eb",
+    "service": "Amazon EventBridge",
+    "category": "integration",
+    "parentId": "aws"
+   },
+   {
+    "id": "sb",
+    "service": "Azure Service Bus",
+    "category": "integration",
+    "parentId": "az",
+    "provider": "azure"
+   },
+   {
+    "id": "afn",
+    "service": "Azure Functions",
+    "category": "compute",
+    "parentId": "az",
+    "label": "billing",
+    "provider": "azure"
+   },
+   {
+    "id": "sql",
+    "service": "Azure SQL Database",
+    "category": "database",
+    "parentId": "az",
+    "provider": "azure"
+   },
+   {
+    "id": "ps",
+    "service": "Pub/Sub",
+    "category": "integration",
+    "parentId": "gc",
+    "provider": "gcp"
+   },
+   {
+    "id": "df",
+    "service": "Dataflow",
+    "category": "analytics",
+    "parentId": "gc",
+    "provider": "gcp"
+   },
+   {
+    "id": "bq",
+    "service": "BigQuery",
+    "category": "analytics",
+    "parentId": "gc",
+    "provider": "gcp"
+   },
+   {
+    "id": "erp",
+    "service": "ERP",
+    "category": "general",
+    "parentId": "dc",
+    "shape": "traditional_server"
+   }
+  ],
+  "connections": [
+   {
+    "id": "u",
+    "source": "users",
+    "target": "r53"
+   },
+   {
+    "id": "a",
+    "source": "r53",
+    "target": "api"
+   },
+   {
+    "id": "b",
+    "source": "api",
+    "target": "fn"
+   },
+   {
+    "id": "c",
+    "source": "fn",
+    "target": "ddb",
+    "type": "data"
+   },
+   {
+    "id": "d",
+    "source": "fn",
+    "target": "eb",
+    "type": "event"
+   },
+   {
+    "id": "e",
+    "source": "eb",
+    "target": "sb",
+    "type": "event",
+    "label": "order.placed"
+   },
+   {
+    "id": "f",
+    "source": "sb",
+    "target": "afn",
+    "type": "event"
+   },
+   {
+    "id": "g",
+    "source": "afn",
+    "target": "sql",
+    "type": "data"
+   },
+   {
+    "id": "h",
+    "source": "eb",
+    "target": "ps",
+    "type": "event",
+    "label": "order.placed"
+   },
+   {
+    "id": "i",
+    "source": "ps",
+    "target": "df",
+    "type": "event"
+   },
+   {
+    "id": "j",
+    "source": "df",
+    "target": "bq",
+    "type": "data"
+   },
+   {
+    "id": "k",
+    "source": "afn",
+    "target": "erp",
+    "label": "invoice"
+   }
+  ]
+ }
+}

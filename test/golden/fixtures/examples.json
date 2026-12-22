@@ -26,12 +26,22 @@
                 "id": {
                   "type": "string"
                 },
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "aws",
+                    "azure",
+                    "gcp",
+                    "k8s"
+                  ],
+                  "description": "Icon set of the service (default aws). azure: the Azure icons; gcp: Google Cloud; k8s: Kubernetes resources (pod, deployment, service, ingress, …)."
+                },
                 "service": {
                   "type": "string",
-                  "description": "Canonical AWS service name (e.g. 'Amazon S3', 'AWS Lambda'); the shape is deduced from it when `shape` is omitted."
+                  "description": "Canonical service name of its provider (e.g. 'Amazon S3', 'Azure Functions', 'Cloud Run', 'Deployment'); the shape is deduced from it when `shape` is omitted."
                 },
                 "shape": {
-                  "description": "AWS4 shape: lambda, fargate, rds, s3, etc. (see list_shapes). Omitted, it is deduced from `service`.",
+                  "description": "Shape of its provider — AWS4: lambda, fargate, rds, s3…; azure: function_apps, sql_database…; gcp: cloud_run, cloud_sql…; k8s: pod, deploy, svc… (see list_shapes). Omitted, it is deduced from `service`.",
                   "type": "string"
                 },
                 "category": {
@@ -137,7 +147,6 @@
                   "type": "string"
                 },
                 "variant": {
-                  "description": "Container type → official AWS4 group icon + colour.",
                   "type": "string",
                   "enum": [
                     "aws-cloud",
@@ -151,8 +160,23 @@
                     "auto-scaling-group",
                     "group",
                     "corporate-data-center",
-                    "on-premises"
-                  ]
+                    "on-premises",
+                    "azure-cloud",
+                    "azure-subscription",
+                    "azure-resource-group",
+                    "azure-region",
+                    "azure-vnet",
+                    "azure-subnet",
+                    "gcp-cloud",
+                    "gcp-project",
+                    "gcp-region",
+                    "gcp-zone",
+                    "gcp-vpc",
+                    "k8s-cluster",
+                    "k8s-namespace",
+                    "k8s-node"
+                  ],
+                  "description": "Container type. AWS: official AWS4 group icon + colour. azure-* / gcp-* / k8s-*: a container in the vendor's colour. `group` is a generic logical box."
                 }
               },
               "required": [
@@ -464,6 +488,16 @@
                 "id": {
                   "type": "string"
                 },
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "aws",
+                    "azure",
+                    "gcp",
+                    "k8s"
+                  ],
+                  "description": "Icon set of the service (default aws). azure: the Azure icons; gcp: Google Cloud; k8s: Kubernetes resources (pod, deployment, service, ingress, …)."
+                },
                 "service": {
                   "type": "string"
                 },
@@ -560,7 +594,28 @@
                     "region",
                     "vpc",
                     "public-subnet",
-                    "private-subnet"
+                    "private-subnet",
+                    "availability-zone",
+                    "account",
+                    "organization",
+                    "auto-scaling-group",
+                    "group",
+                    "corporate-data-center",
+                    "on-premises",
+                    "azure-cloud",
+                    "azure-subscription",
+                    "azure-resource-group",
+                    "azure-region",
+                    "azure-vnet",
+                    "azure-subnet",
+                    "gcp-cloud",
+                    "gcp-project",
+                    "gcp-region",
+                    "gcp-zone",
+                    "gcp-vpc",
+                    "k8s-cluster",
+                    "k8s-namespace",
+                    "k8s-node"
                   ]
                 },
                 "label": {
@@ -724,6 +779,16 @@
                 "id": {
                   "type": "string"
                 },
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "aws",
+                    "azure",
+                    "gcp",
+                    "k8s"
+                  ],
+                  "description": "Icon set of the service (default aws). azure: the Azure icons; gcp: Google Cloud; k8s: Kubernetes resources (pod, deployment, service, ingress, …)."
+                },
                 "service": {
                   "anyOf": [
                     {
@@ -739,10 +804,10 @@
                       }
                     }
                   ],
-                  "description": "Canonical AWS service name (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
+                  "description": "Canonical service name of its provider (AWS by default) (e.g. 'Amazon Simple Storage Service', 'Amazon S3', 'NAT Gateway'): when `shape` is omitted it is deduced from this name, so keep it a clean service name, not prose. Put the friendly name in `label`."
                 },
                 "shape": {
-                  "description": "AWS4 shape name (see list_shapes). Omitted, it is deduced from `service`.",
+                  "description": "Shape name of its provider (see list_shapes). Omitted, it is deduced from `service`.",
                   "type": "string"
                 },
                 "category": {
@@ -886,7 +951,6 @@
                   "type": "string"
                 },
                 "variant": {
-                  "description": "Container type → official AWS group icon + color.",
                   "type": "string",
                   "enum": [
                     "aws-cloud",
@@ -900,8 +964,23 @@
                     "auto-scaling-group",
                     "group",
                     "corporate-data-center",
-                    "on-premises"
-                  ]
+                    "on-premises",
+                    "azure-cloud",
+                    "azure-subscription",
+                    "azure-resource-group",
+                    "azure-region",
+                    "azure-vnet",
+                    "azure-subnet",
+                    "gcp-cloud",
+                    "gcp-project",
+                    "gcp-region",
+                    "gcp-zone",
+                    "gcp-vpc",
+                    "k8s-cluster",
+                    "k8s-namespace",
+                    "k8s-node"
+                  ],
+                  "description": "Container type. AWS: official AWS4 group icon + colour. azure-* / gcp-* / k8s-*: a container in the vendor's colour. `group` is a generic logical box."
                 }
               },
               "required": [
@@ -955,6 +1034,16 @@
         "properties": {
           "category": {
             "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "aws",
+              "azure",
+              "gcp",
+              "k8s"
+            ],
+            "description": "Icon set of the service (default aws). azure: the Azure icons; gcp: Google Cloud; k8s: Kubernetes resources (pod, deployment, service, ingress, …)."
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#"

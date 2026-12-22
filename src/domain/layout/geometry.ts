@@ -34,7 +34,7 @@ export interface LayoutGroup { id: string; parent?: string }
 /** A positioned node. */
 export interface XY { x: number; y: number }
 /** The node fields the layouts read; `label` is the box of a name drawn below the node. */
-export interface LayoutNode { id: string; label?: { width: number; height: number }; width?: number; height?: number }
+export interface LayoutNode { id: string; label?: { width: number; height: number; placement?: string }; width?: number; height?: number }
 /** The edge fields the layouts read; `label` is the box of its text, which ELK keeps room for. */
 export interface LayoutEdge { id: string; source: string; target: string; label?: { width: number; height: number } }
 

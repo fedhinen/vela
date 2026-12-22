@@ -17,6 +17,7 @@ interface Box { x: number; y: number; w: number; h: number }
 /** A service of the .drawio auto-layout input (auto_generate_diagram). */
 export type LayoutServiceInput = {
   id: string;
+  provider?: string;
   service: string;
   shape?: string;
   category?: string;
@@ -58,7 +59,7 @@ export interface DrawioLayout {
 }
 
 // Shapes exchanged with the shared core (typed here at the boundary).
-interface ElkNodeIn { id: string; type: string; position: { x: number; y: number }; data: Record<string, never>; label?: { width: number; height: number } }
+interface ElkNodeIn { id: string; type: string; position: { x: number; y: number }; data: Record<string, never>; label?: { width: number; height: number; placement?: string } }
 interface ElkEdgeIn { id: string; source: string; target: string }
 interface ElkNodeOut { id: string; type?: string; position?: { x?: number; y?: number }; style?: { width?: number; height?: number } }
 const resolveGroupsAndMembership: (services: readonly LayoutServiceInput[], declared: readonly LayoutGroupInput[] | undefined) => { groups: ResolvedGroup[]; membership: Membership } = coreResolveGroupsAndMembership;
@@ -121,7 +122,7 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
       if (pts) paths[c.id] = pts.map(p => ({ x: p.x + OFFSET_X, y: p.y + OFFSET_Y }));
     }
   } else {
-    const serviceNodes: ElkNodeIn[] = services.map(s => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {}, label: nameBox(s) }));
+    const serviceNodes: ElkNodeIn[] = services.map(s => ({ id: s.id, type: "aws", position: { x: 0, y: 0 }, data: {}, label: { ...nameBox(s), ...(direction === "TB" ? { placement: "OUTSIDE V_CENTER H_RIGHT" } : {}) } }));
     const edges = connections
       .filter(c => ids.has(c.source) && ids.has(c.target))
       .map(c => ({ id: c.id, source: c.source, target: c.target }));
@@ -143,7 +144,8 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
   });
   const positioned = services.map(s => {
     const p = svcPos.get(s.id) || { x: 0, y: 0 };
-    return { ...s, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, parentId: membership[s.id] && groupBox.has(membership[s.id]!) ? membership[s.id] : undefined };
+    // Top→bottom: edges leave through the bottom, so the name goes to the right.
+    return { ...s, x: p.x + OFFSET_X, y: p.y + OFFSET_Y, labelRight: layout === "flow" && direction === "TB", parentId: membership[s.id] && groupBox.has(membership[s.id]!) ? membership[s.id] : undefined };
   });
   const at = new Map(positioned.map(s => [s.id, s]));
   const ratio = (v: number, from: number) => Math.min(1, Math.max(0, Math.round(((v - from) / ICON) * 1000) / 1000));

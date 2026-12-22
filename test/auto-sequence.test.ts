@@ -45,6 +45,6 @@ describe('auto_generate_diagram', () => {
         { id: 'api', service: 'Amazon API Gateway', category: 'networking' },
         { id: 'fn', service: 'Something Unknown', category: 'compute' },
       ],
-    })).rejects.toThrow(/No AWS4 shape for fn/);
+    })).rejects.toThrow(/No drawable shape for fn/);
   });
 });

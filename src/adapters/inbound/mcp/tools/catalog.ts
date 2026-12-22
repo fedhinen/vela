@@ -3,14 +3,15 @@
 // Reference data: the draw.io shape names.
 import { z } from "zod";
 import type { Application } from "#application/index.ts";
+import { providerSchema } from "#domain/schemas/architecture.ts";
 import { text, tool } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
 export function catalogTools(app: Application): ToolDef[] {
   return [
     tool("list_shapes",
-      "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). Omitted, the shape is deduced from the service name.",
-      { category: z.string().optional() },
-      ({ category }) => text(JSON.stringify(app.catalog.shapes(category), null, 2))),
+      "List the draw.io shape names of a provider for the field `shape` (auto_generate_diagram / generate_diagram). aws (default): AWS4 shapes by category; azure: the Azure icons by category; gcp: Google Cloud product icons; k8s: Kubernetes resources. Omitted, a shape is deduced from the service name.",
+      { category: z.string().optional(), provider: providerSchema.optional() },
+      ({ category, provider }) => text(JSON.stringify(app.catalog.shapes(category, provider), null, 2))),
   ];
 }

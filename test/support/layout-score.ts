@@ -15,6 +15,7 @@ export interface Score {
   // hard rules
   overlaps: number;       // node/label boxes that intersect
   edgeThroughNode: number; // edge segments crossing a node that is not their end
+  edgeThroughLabel: number; // edges crossing a node's name (its own included)
   outsideParent: number;  // nodes or groups sticking out of their container
   diagonals: number;      // waypoint-to-waypoint segments that are not axis-aligned
   // soft metrics
@@ -66,12 +67,11 @@ export function scoreDrawio(xml: string, page?: string): Score {
     const b = absOf(c.attrs.id)!;
     const st = styleOf(c.attrs.style ?? '');
     const out: Box[] = [b];
-    if (st.verticalLabelPosition === 'bottom' && c.attrs.value) {
-      const lines = plain(c.attrs.value).split('\n').filter(Boolean);
-      const fs = Number(st.fontSize ?? 11);
-      const w = Math.max(...lines.map(l => l.length * fs * 0.55));
-      out.push({ x: b.x + b.w / 2 - w / 2, y: b.y + b.h + 2, w, h: lines.length * fs * 1.3 });
-    }
+    const lines = c.attrs.value ? plain(c.attrs.value).split('\n').filter(Boolean) : [];
+    const fs = Number(st.fontSize ?? 11);
+    const w = lines.length ? Math.max(...lines.map(l => l.length * fs * 0.55)) : 0, h = lines.length * fs * 1.3;
+    if (lines.length && st.labelPosition === 'right') out.push({ x: b.x + b.w + 4, y: b.y + b.h / 2 - h / 2, w, h });
+    else if (lines.length && st.verticalLabelPosition === 'bottom') out.push({ x: b.x + b.w / 2 - w / 2, y: b.y + b.h + 2, w, h });
     return { id: c.attrs.id, parent: c.attrs.parent, icon: b, all: out };
   });
 
@@ -118,7 +118,7 @@ export function scoreDrawio(xml: string, page?: string): Score {
   });
 
   const segs = (line: Pt[]) => line.slice(1).map((p, i) => [line[i], p] as const);
-  let bends = jogs, length = 0, edgeThroughNode = 0;
+  let bends = jogs, length = 0, edgeThroughNode = 0, edgeThroughLabel = 0;
   for (const p of paths) {
     for (const [a, b] of segs(p.line)) length += Math.hypot(b.x - a.x, b.y - a.y);
     for (let i = 1; i < p.line.length - 1; i++) {
@@ -129,6 +129,10 @@ export function scoreDrawio(xml: string, page?: string): Score {
       if (n.id === p.s || n.id === p.t) continue;
       const inner = { x: n.icon.x + 2, y: n.icon.y + 2, w: n.icon.w - 4, h: n.icon.h - 4 };
       if (segs(p.line).some(([a, b]) => segHitsBox(a, b, inner))) edgeThroughNode++;
+    }
+    for (const n of boxes) for (const l of n.all.slice(1)) {
+      const inner = { x: l.x + 2, y: l.y + 2, w: l.w - 4, h: l.h - 4 };
+      if (segs(p.line).some(([a, b]) => segHitsBox(a, b, inner))) edgeThroughLabel++;
     }
   }
 
@@ -141,7 +145,7 @@ export function scoreDrawio(xml: string, page?: string): Score {
   const W = Math.max(...all.map(b => b.x + b.w)) - minX, H = Math.max(...all.map(b => b.y + b.h)) - minY;
   const area = Math.round(W * H);
   return {
-    overlaps, edgeThroughNode, outsideParent, diagonals,
+    overlaps, edgeThroughNode, edgeThroughLabel, outsideParent, diagonals,
     crossings, bends, jogs, length: Math.round(length), area,
     areaPerNode: Math.round(area / Math.max(1, nodes.length)),
     aspect: Math.round((Math.max(W, H) / Math.max(1, Math.min(W, H))) * 100) / 100,
