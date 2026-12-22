@@ -30,7 +30,6 @@
   "files": [
     "mcp-server.js",
     "dist/server/",
-    "dist/index.html",
     "schema/",
     "skills/",
     "AGENTS.md",
@@ -43,17 +42,14 @@
     "packages/*"
   ],
   "scripts": {
-    "build:standalone": "vite build --config vite.config.ts",
     "build:core": "npm run build --workspace @aws-sample-live-diagram/core",
     "build:server": "node scripts/build-server.mjs",
-    "build:inline": "node scripts/build-inline-scripts.mjs",
     "build:schema": "node scripts/build-schema.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node mcp-server.js",
     "pretest": "npm run build:core",
-    "prebuild:standalone": "npm run build:core",
-    "typecheck": "npm run build:core && tsc --noEmit -p packages/diagram-core/tsconfig.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.json"
+    "typecheck": "npm run build:core && tsc --noEmit -p packages/diagram-core/tsconfig.json && tsc --noEmit -p tsconfig.server.json"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
