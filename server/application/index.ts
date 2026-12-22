@@ -7,7 +7,6 @@ import { createSpecRendering } from "#application/use-cases/render-spec.ts";
 import { createArchitecture } from "#application/use-cases/architecture.ts";
 import { createPlayers } from "#application/use-cases/players.ts";
 import { createBuilders } from "#application/use-cases/builders.ts";
-import { createLayoutUseCases } from "#application/use-cases/layouts.ts";
 import { createExport } from "#application/use-cases/export.ts";
 import { createIcons } from "#application/use-cases/icons.ts";
 import { createHandoff } from "#application/use-cases/handoff.ts";
@@ -24,7 +23,6 @@ export function createApplication(deps: AppDeps) {
     architecture: createArchitecture(deps, rendering),
     players,
     builders: createBuilders(deps, rendering, players),
-    layouts: createLayoutUseCases(deps, rendering),
     export: createExport(deps),
     icons: createIcons(deps),
     handoff: createHandoff(deps),

@@ -141,7 +141,7 @@ function buildContracts(): Record<string, JsonSchema> {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: schemaUri("spec"),
     title: "<name>.spec.json",
-    description: "The file written next to every generated architecture HTML: the validated diagram spec, re-renderable with render_from_spec / the `render` CLI.",
+    description: "The file written next to every generated architecture HTML: the validated diagram spec, re-renderable with the `render` CLI.",
     $ref: schemaUri("diagram"),
   };
   return relativize(files);

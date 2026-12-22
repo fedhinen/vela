@@ -33,9 +33,6 @@ import {
   variantKey
 } from "./chunks/chunk-DBKWAT45.js";
 
-// server/adapters/inbound/cli/cli.ts
-import { basename } from "node:path";
-
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
   const p = path.toLowerCase();
@@ -997,30 +994,15 @@ function createSpecRenderer(deps) {
 __name(createSpecRenderer, "createSpecRenderer");
 
 // server/adapters/inbound/cli/cli.ts
-var CLI_COMMANDS = ["render", "validate", "layout", "components", "component", "help", "--help", "-h"];
+var CLI_COMMANDS = ["render", "validate", "help", "--help", "-h"];
 var USAGE = `Usage:
   render <spec.json> [--out file.html] [--layout <name|layout.json>] [--no-spec] [--no-build]
       Validate a diagram spec (the generate_html_diagram input) and write the HTML,
       <name>.elements.json and <name>.spec.json next to it (never over the input).
-  validate <spec.json>                 Check a spec (schema errors; notes for unknown fields).
-  layout list                          Presets and saved layouts.
-  layout show <name|layout.json>       The resolved layout (components per slot).
-  layout validate <name|layout.json>   Check ids, slots, props, extends and files.
-  layout new <name> [--from <base>]    Save a layout that extends <base> (default "default").
-  layout update <name> --set <json> | --patch <json>
-                                       Change a saved layout (top-level fields, or append patch ops).
-  layout delete <name>                 Delete a saved layout (presets are read-only).
-  layout build <name|layout.json>      Build the page bundle for custom components.
-  layout preview <name|layout.json> [--out file.html]
-                                       Render a generic example with the layout.
-  components [--slot <slot>]           The component catalog (built-in + custom).
-  component <id>                       One component, with its props JSON Schema.`;
+  validate <spec.json>                 Check a spec (schema errors; notes for unknown fields).`;
 var FLAGS = {
   render: { value: ["out", "layout"], switch: ["no-spec", "no-build"] },
-  validate: { value: [], switch: [] },
-  components: { value: ["slot"], switch: [] },
-  component: { value: [], switch: [] },
-  layout: { value: ["from", "out", "set", "patch"], switch: ["force"] }
+  validate: { value: [], switch: [] }
 };
 var UsageError = class extends Error {
   static {
@@ -1085,65 +1067,6 @@ ${formatSpecErrors(parsed.error)}`);
       const notes = unknownFieldWarnings(raw, parsed.data);
       print(stdout, `Spec is valid: ${pos[0]}${formatLayoutWarnings(notes)}`);
       return 0;
-    }
-    if (cmd === "components") {
-      print(stdout, app.layouts.listComponents(str(opt.slot)).map((c) => ({ id: c.id, slot: c.slot, builtin: c.builtin, description: c.description })));
-      return 0;
-    }
-    if (cmd === "component") {
-      print(stdout, app.layouts.describeComponent(pos[0]));
-      return 0;
-    }
-    if (cmd === "layout") {
-      const [sub, name] = pos;
-      if (sub === "list") {
-        print(stdout, app.layouts.listLayouts());
-        return 0;
-      }
-      if (sub === "show") {
-        const { ref: ref2, baseDir } = app.rendering.layoutArg(name);
-        print(stdout, app.layouts.showLayout(ref2, baseDir));
-        return 0;
-      }
-      if (sub === "validate") {
-        const { ref: ref2, baseDir } = app.rendering.layoutArg(name);
-        const v = app.layouts.validateLayout(ref2, baseDir);
-        print(stdout, v);
-        return v.ok ? 0 : 1;
-      }
-      if (sub === "update") {
-        if (!name) throw new UsageError("layout update: name required");
-        const set = typeof opt.set === "string" ? JSON.parse(opt.set) : {};
-        const patch = typeof opt.patch === "string" ? [].concat(JSON.parse(opt.patch)) : [];
-        if (!opt.set && !opt.patch) throw new UsageError("layout update: --set <json> or --patch <json> required");
-        const u = app.layouts.updateLayout(name, { set, patch });
-        print(stdout, `Updated layout ${u.name}: ${u.path}`);
-        return 0;
-      }
-      if (sub === "delete") {
-        if (!name) throw new UsageError("layout delete: name required");
-        const d = app.layouts.deleteLayout(name);
-        print(stdout, `Deleted layout ${d.name}: ${d.path}`);
-        return 0;
-      }
-      if (sub === "new") {
-        const s = app.layouts.newLayout(name, typeof opt.from === "string" ? opt.from : "default");
-        print(stdout, `Saved layout ${s.name}: ${s.path}`);
-        return 0;
-      }
-      if (sub === "build") {
-        const { ref: ref2, baseDir } = app.rendering.layoutArg(name);
-        print(stdout, (await app.layouts.buildBundle(ref2, { force: !!opt.force, baseDir })).bundle);
-        return 0;
-      }
-      if (sub === "preview") {
-        const { ref: ref2, baseDir } = app.rendering.layoutArg(name);
-        const out = typeof opt.out === "string" ? opt.out : `layout-preview-${basename(String(name), ".json")}.html`;
-        const r = await app.layouts.preview(ref2, out, baseDir);
-        print(stdout, `Preview saved: ${r.out}${formatLayoutWarnings(r.warnings)}`);
-        return 0;
-      }
-      throw new UsageError(`layout: unknown subcommand "${sub || ""}"`);
     }
     throw new UsageError(`unknown command "${cmd}"`);
   } catch (e) {
@@ -1516,32 +1439,6 @@ var PRESETS = {
     ]
   },
   "odb-app": ODB_APP_PRESET
-};
-var PREVIEW_SPEC = {
-  title: "Layout preview",
-  subtitle: "Static site and API",
-  caption: { eyebrow: "Preview", title: "Layout preview", text: "A generic diagram rendered with this layout.", meta: ["Version: v1"] },
-  languages: ["en", "pt"],
-  costUrl: "https://calculator.aws/#/estimate",
-  services: [
-    { id: "users", service: "Users", category: "general", external: true },
-    { id: "cdn", service: "Amazon CloudFront", category: "networking", role: "Serves the site and routes /api", config: { iac: { priceClass: "PriceClass_All" } } },
-    { id: "site", service: "Amazon S3", category: "storage", role: "Static site files" },
-    { id: "api", service: "Amazon API Gateway", category: "networking", role: "API front door" },
-    { id: "fn", service: "AWS Lambda", category: "compute", role: "Business logic", config: { pricing: { memory: "512 MB" } } },
-    { id: "db", service: "Amazon DynamoDB", category: "database", role: "Data store" }
-  ],
-  connections: [
-    { id: "e1", source: "users", target: "cdn", type: "network", label: "HTTPS" },
-    { id: "e2", source: "cdn", target: "site", type: "data" },
-    { id: "e3", source: "cdn", target: "api", type: "network", label: "/api" },
-    { id: "e4", source: "api", target: "fn", type: "event" },
-    { id: "e5", source: "fn", target: "db", type: "data" }
-  ],
-  steps: [
-    { eyebrow: "1 · Edge", title: "Edge", body: "Requests arrive at the CDN.", nodes: ["users", "cdn"], edges: ["e1"], chips: [{ label: "TLS", ok: true }] },
-    { eyebrow: "2 · API", title: "API", body: "Dynamic calls go to the API.", code: "GET /api/items", codeLabel: "HTTP", nodes: ["api", "fn", "db"], edges: ["e3", "e4", "e5"], costUrl: "https://calculator.aws/#/estimate", costLabel: "Cost estimate" }
-  ]
 };
 
 // server/domain/layouts/layouts.ts
@@ -2702,46 +2599,6 @@ function createBuilders(deps, rendering, players) {
   };
 }
 __name(createBuilders, "createBuilders");
-
-// server/application/use-cases/layouts.ts
-function createLayoutUseCases(deps, rendering) {
-  const { domain, workspace: ws } = deps;
-  const layouts = domain.layouts;
-  const baseDirOf = /* @__PURE__ */ __name((baseDir) => baseDir === void 0 ? void 0 : ws.resolve(baseDir), "baseDirOf");
-  async function buildBundle(ref2, { force = false, baseDir } = {}) {
-    const r = layouts.resolveLayout(ref2, { baseDir: baseDirOf(baseDir) });
-    const custom = r.custom;
-    const bundle = !custom.length ? { built: false, path: deps.bundles.defaultPagePath(), note: "No custom components: the default page already has every built-in component." } : await deps.bundles.build({ outPath: layouts.bundlePath(custom), registrationModule: registrationModule(custom), force });
-    return { name: r.name, custom: custom.map((c) => c.id), bundle };
-  }
-  __name(buildBundle, "buildBundle");
-  return {
-    listComponents: /* @__PURE__ */ __name((slot) => layouts.listComponents().filter((c) => !slot || c.slot === slot), "listComponents"),
-    describeComponent: /* @__PURE__ */ __name((id) => layouts.describeComponent(id), "describeComponent"),
-    listLayouts: /* @__PURE__ */ __name(() => layouts.listLayouts(), "listLayouts"),
-    saveLayout: /* @__PURE__ */ __name((layout, overwrite) => layouts.saveLayout(layout, { overwrite }), "saveLayout"),
-    /** `layout new <name> --from <base>`. */
-    newLayout: /* @__PURE__ */ __name((name, from) => layouts.saveLayout({ name, extends: from }), "newLayout"),
-    updateLayout: /* @__PURE__ */ __name((name, update) => layouts.updateLayout(name, update), "updateLayout"),
-    deleteLayout: /* @__PURE__ */ __name((name) => layouts.deleteLayout(name), "deleteLayout"),
-    validateLayout: /* @__PURE__ */ __name((ref2, baseDir) => layouts.validateLayout(ref2, { baseDir: baseDirOf(baseDir) }), "validateLayout"),
-    /** The resolved layout as `layout show` prints it. */
-    showLayout(ref2, baseDir) {
-      const r = layouts.resolveLayout(ref2, { baseDir: baseDirOf(baseDir) });
-      return { name: r.name, chain: r.chain, ...layoutPayload(r), custom: r.custom.map((c) => c.id) };
-    },
-    buildBundle,
-    /** Render the generic preview diagram with a layout. */
-    async preview(ref2, outputPath, baseDir) {
-      const files = new WrittenFiles(ws);
-      const out = ws.resolve(outputPath);
-      const r = await rendering.renderSpec(PREVIEW_SPEC, { layoutOverride: ref2, baseDir: baseDirOf(baseDir) ?? ws.dirname(out) });
-      files.text(out, r.html);
-      return { ...r, out, written: files.list };
-    }
-  };
-}
-__name(createLayoutUseCases, "createLayoutUseCases");
 
 // server/application/use-cases/export.ts
 function createExport(deps) {
@@ -11280,7 +11137,6 @@ function createApplication(deps) {
     architecture: createArchitecture(deps, rendering),
     players,
     builders: createBuilders(deps, rendering, players),
-    layouts: createLayoutUseCases(deps, rendering),
     export: createExport(deps),
     icons: createIcons(deps),
     handoff: createHandoff(deps),
@@ -11298,7 +11154,6 @@ function tool(name, description, shape, run) {
 }
 __name(tool, "tool");
 var text = /* @__PURE__ */ __name((t, written) => written ? { text: t, written } : { text: t }, "text");
-var jsonText = /* @__PURE__ */ __name((v) => ({ text: JSON.stringify(v, null, 2) }), "jsonText");
 var errorOf = /* @__PURE__ */ __name((e) => e instanceof Error ? e.message : String(e), "errorOf");
 var toolError = /* @__PURE__ */ __name((e) => ({ text: `Error: ${errorOf(e)}`, isError: true }), "toolError");
 var failure = /* @__PURE__ */ __name((t) => ({ text: t, isError: true }), "failure");
@@ -11432,7 +11287,7 @@ Use export_diagram to convert to PNG.`, written);
         costLabel: htmlDiagramInputSchema.shape.costLabel,
         showTitle: htmlDiagramInputSchema.shape.showTitle,
         layout: htmlDiagramInputSchema.shape.layout,
-        writeSpec: z7.boolean().optional().describe("Also write <name>.spec.json — the validated input, re-renderable with render_from_spec / the `render` CLI. Default true; false skips it.")
+        writeSpec: z7.boolean().optional().describe("Also write <name>.spec.json — the validated input, re-renderable with the `render` CLI. Default true; false skips it.")
       },
       async ({ outputPath, writeSpec, ...spec }) => {
         let r;
@@ -11510,122 +11365,14 @@ Open in a browser and use the Before / Delta / After toggle.${formatValidationRe
 }
 __name(checkTools, "checkTools");
 
-// server/adapters/inbound/mcp/tools/layouts.ts
-import { z as z8 } from "zod";
-function layoutTools(app) {
-  return [
-    tool(
-      "list_components",
-      "List the components a layout can mount: id, slot (dock, stepCard, nodeModal, header), built-in or custom, and what each does. Use describe_component for one component's props schema.",
-      { slot: slotEnum.optional().describe("Only this slot.") },
-      ({ slot }) => jsonText(app.layouts.listComponents(slot).map((c) => ({ id: c.id, slot: c.slot, builtin: c.builtin, version: c.version, description: c.description })))
-    ),
-    tool(
-      "describe_component",
-      "One component of the catalog, with the JSON Schema of its props.",
-      { id: z8.string() },
-      ({ id }) => {
-        try {
-          return jsonText(app.layouts.describeComponent(id));
-        } catch (e) {
-          return toolError(e);
-        }
-      }
-    ),
-    tool(
-      "list_layouts",
-      "List the layouts a spec can name in `layout`: the presets (default = the standard page, cost = cost estimate up front) and the saved layouts (DIAGRAM_LAYOUTS_DIR or ~/.aws-architecture-diagram/layouts).",
-      {},
-      () => jsonText(app.layouts.listLayouts())
-    ),
-    tool(
-      "create_layout",
-      'Save a layout under a name so specs can use it as `layout: "<name>"`. Start from a preset with `extends` and change it with `patch` (add / remove / move / replace a component, or set its props), or give whole `slots`; add `theme` tokens, a CSS file and `branding` (local logo/favicon files, inlined). Validated before saving; presets are read-only.',
-      { layout: layoutSchema.describe("The layout; `name` is required."), overwrite: z8.boolean().optional() },
-      ({ layout, overwrite }) => {
-        try {
-          return jsonText(app.layouts.saveLayout(layout, !!overwrite));
-        } catch (e) {
-          return toolError(e);
-        }
-      }
-    ),
-    tool(
-      "update_layout",
-      "Change a saved layout: append `patch` ops and/or replace top-level keys with `set` (null deletes a key). Validated before saving.",
-      { name: z8.string(), patch: z8.array(patchOpSchema).optional(), set: layoutSchema.partial().optional().describe("Top-level keys to replace (description, extends, slots, theme, branding).") },
-      ({ name, patch, set }) => {
-        try {
-          return jsonText(app.layouts.updateLayout(name, { patch: patch || [], set: set || {} }));
-        } catch (e) {
-          return toolError(e);
-        }
-      }
-    ),
-    tool(
-      "validate_layout",
-      "Resolve a layout without rendering: checks component ids, slots, props, extends chain and files, and reports the components per slot and whether it needs a bundle (custom components).",
-      { layout: layoutRefSchema, baseDir: z8.string().optional().describe("Folder relative asset paths of an inline layout resolve from (default: current directory).") },
-      ({ layout, baseDir }) => jsonText(app.layouts.validateLayout(layout, baseDir))
-    ),
-    tool(
-      "preview_layout",
-      "Render a small generic diagram (edge, API, data; caption, walkthrough, cost link, two languages) with a layout, to see it without writing a spec.",
-      { layout: layoutRefSchema, outputPath: z8.string().describe("Output .html path"), baseDir: z8.string().optional() },
-      async ({ layout, outputPath, baseDir }) => {
-        try {
-          const r = await app.layouts.preview(layout, outputPath, baseDir);
-          return text(`Preview saved: ${outputPath} (layout: ${r.layout})${formatLayoutWarnings(r.warnings)}`, r.written);
-        } catch (e) {
-          return toolError(e);
-        }
-      }
-    ),
-    tool(
-      "build_bundle",
-      "Build the page that includes a layout's custom components (Vite build of the standalone page, cached by a hash of the components, the base page and the package version). Layouts with only built-in components need no build. Requires a clone of the repository with dev dependencies installed; the npm package cannot build.",
-      { layout: layoutRefSchema, force: z8.boolean().optional(), baseDir: z8.string().optional() },
-      async ({ layout, force, baseDir }) => {
-        try {
-          const r = await app.layouts.buildBundle(layout, { force: !!force, baseDir });
-          return jsonText({ layout: r.name, custom: r.custom, ...r.bundle });
-        } catch (e) {
-          return toolError(e);
-        }
-      }
-    ),
-    tool(
-      "render_from_spec",
-      "Re-render a diagram from a spec file — the <name>.spec.json written next to every generated HTML, or any file with the generate_html_diagram input. Validates it, applies its layout (or `layout` here), and writes the HTML, the elements JSON and (unless writeSpec:false or it is the input itself) the spec next to it.",
-      {
-        specPath: z8.string().describe("Path to the spec JSON."),
-        outPath: z8.string().optional().describe("Output .html (default: the spec path with .html)."),
-        layout: z8.string().optional().describe("Layout name, or a path to a layout .json, overriding the spec's."),
-        writeSpec: z8.boolean().optional()
-      },
-      async ({ specPath, outPath, layout, writeSpec }) => {
-        try {
-          const r = await app.rendering.renderSpecFile(specPath, { outPath, layout, writeSpec: writeSpec !== false });
-          return text(`Interactive diagram saved: ${r.out}${r.layout ? ` (layout: ${r.layout})` : ""}${r.jsonPath ? `
-Elements JSON: ${r.jsonPath}` : ""}${r.specOut ? `
-Spec JSON: ${r.specOut}` : ""}${formatValidationReport(r.report)}${formatLayoutWarnings(r.warnings)}${iconSetNotice(app)}`, r.written);
-        } catch (e) {
-          return toolError(e);
-        }
-      }
-    )
-  ];
-}
-__name(layoutTools, "layoutTools");
-
 // server/adapters/inbound/mcp/tools/export.ts
-import { z as z9 } from "zod";
+import { z as z8 } from "zod";
 function exportTools(app) {
   return [
     tool(
       "export_diagram",
       "Export a .drawio file (from auto_generate_diagram / generate_diagram) to PNG/SVG/PDF. Requires the draw.io desktop CLI (optional dependency).",
-      { inputPath: z9.string(), outputPath: z9.string(), format: z9.enum(["png", "svg", "pdf"]).optional().default("png"), scale: z9.number().optional().default(2) },
+      { inputPath: z8.string(), outputPath: z8.string(), format: z8.enum(["png", "svg", "pdf"]).optional().default("png"), scale: z8.number().optional().default(2) },
       ({ inputPath, outputPath, format, scale }) => {
         const r = app.export.exportDrawio({ inputPath, outputPath, format, scale });
         switch (r.status) {
@@ -11650,14 +11397,14 @@ If on a headless Linux host, install xvfb (apt-get install xvfb).`);
 __name(exportTools, "exportTools");
 
 // server/adapters/inbound/mcp/tools/catalog.ts
-import { z as z10 } from "zod";
+import { z as z9 } from "zod";
 var IAC_INSTRUCTION = `Generate production-ready IaC for this architecture using the AWS IaC MCP (awslabs.aws-iac-mcp-server). That server provides GUIDANCE + VALIDATION only — none of its tools take an architecture graph, so YOU (the agent) translate this payload into a template. Do NOT hand-write resources from scratch. Recommended flow: 1) call cdk_best_practices() ONCE (it takes no arguments) and follow the guidelines it returns; 2) for each resource (or integration), formulate a TEXT query for search_cdk_samples_and_constructs(query, language) — e.g. "aws-lambda.Function", "API Gateway AND Lambda", "aws-s3.Bucket" — to get the right constructs/patterns; pass your target \`language\` (typescript|python|java|csharp|go); 3) wire resources using the 'dependencies' list — connection 'type' tells you the relationship (network/iam/event/data); 4) fill required properties not present in each resource's 'config' (credentials, networking, IAM) following best practices; 5) before deploy: call get_cloudformation_pre_deploy_validation_instructions(), then validate the synthesized/CloudFormation template with validate_cloudformation_template(template_content) and check_cloudformation_template_compliance(template_content). Use troubleshoot_cloudformation_deployment if a deploy fails.`;
 function catalogTools(app) {
   return [
     tool(
       "list_service_configs",
       "List a service's IaC config fields (CDK/TF properties) — useful when authoring a node's config.iac. For pricing, hand the diagram off (export_diagram_json) to a pricing app such as aws-cost-app-mcp.",
-      { service: z10.string().optional().describe("Filter by service name (partial match). Omit to list all.") },
+      { service: z9.string().optional().describe("Filter by service name (partial match). Omit to list all.") },
       ({ service }) => {
         if (!service) {
           const names = app.catalog.serviceNames();
@@ -11672,8 +11419,8 @@ function catalogTools(app) {
       "export_diagram_json",
       "Extract the diagram's elements as neutral JSON from a generated .html: { title, subtitle, region, direction, services[], connections[], groups[] }. This is the machine-readable handoff any downstream app consumes (e.g. aws-cost-app-mcp to price it, an inventory or docs generator). Each service carries its display name, role, category, and any authored config (iac/pricing metadata). No pricing or IaC is performed here — this server only draws the diagram and hands off its structure.",
       {
-        diagramPath: z10.string().describe("Path to the .html diagram file to extract elements from"),
-        region: z10.string().optional().default("us-east-1").describe("AWS region annotation carried into the payload (e.g. us-east-1, sa-east-1)")
+        diagramPath: z9.string().describe("Path to the .html diagram file to extract elements from"),
+        region: z9.string().optional().default("us-east-1").describe("AWS region annotation carried into the payload (e.g. us-east-1, sa-east-1)")
       },
       ({ diagramPath, region }) => {
         const r = app.handoff.readArchData(diagramPath);
@@ -11685,8 +11432,8 @@ function catalogTools(app) {
       "export_iac_json",
       "Extract an Infrastructure-as-Code handoff payload from a generated diagram's services and connections, for the official AWS IaC MCP (awslabs.aws-iac-mcp-server). This server does NOT generate IaC itself; it returns the architecture (resources + dependencies + any per-node config.iac) plus an instruction telling the agent to use the AWS IaC MCP's cdk_best_practices / search_cdk_samples_and_constructs and validate before deploy.",
       {
-        diagramPath: z10.string().describe("Path to the .html diagram file to extract the architecture from"),
-        region: z10.string().optional().default("us-east-1").describe("AWS region for the target IaC (e.g. us-east-1, sa-east-1)")
+        diagramPath: z9.string().describe("Path to the .html diagram file to extract the architecture from"),
+        region: z9.string().optional().default("us-east-1").describe("AWS region for the target IaC (e.g. us-east-1, sa-east-1)")
       },
       ({ diagramPath, region }) => {
         const r = app.handoff.readArchData(diagramPath);
@@ -11703,13 +11450,13 @@ function catalogTools(app) {
     tool(
       "list_shapes",
       "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). For the interactive HTML path use service display names + resolve_icon instead.",
-      { category: z10.string().optional() },
+      { category: z9.string().optional() },
       ({ category }) => text(JSON.stringify(app.catalog.shapes(category), null, 2))
     ),
     tool(
       "resolve_icon",
       "Resolve an AWS service display name to its icon filename. Omit `service` to list all mapped services. The generator auto-resolves icons from service names, so passing `icon` in services is optional.",
-      { service: z10.string().optional().describe("Service display name, e.g. 'Amazon RDS', 'AWS Lambda'") },
+      { service: z9.string().optional().describe("Service display name, e.g. 'Amazon RDS', 'AWS Lambda'") },
       ({ service }) => {
         if (!service) {
           const names = app.icons.mappedServices();
@@ -11724,9 +11471,9 @@ ${names.join("\n")}`);
       "setup_icons",
       "Install the AWS Architecture Icons (once per machine) so diagrams render real service icons instead of category-colored initials. Call this when a generate/validate result reports unresolved icons. With no argument it picks up the newest Icon-package*.zip (or older Asset-Package*.zip) from ~/Downloads/~/Desktop; if none is there, it returns the download instructions to relay to the user. Icons install to ~/.aws-architecture-icons and are shared by every copy of this server.",
       {
-        source: z10.string().optional().describe("Path to the icon package .zip (Icon-package_<date>.zip) (or an already-extracted directory). Omit to auto-detect the newest download."),
-        dest: z10.string().optional().describe("Install somewhere other than the shared ~/.aws-architecture-icons cache."),
-        force: z10.boolean().optional().describe("Re-install even when icons are already available.")
+        source: z9.string().optional().describe("Path to the icon package .zip (Icon-package_<date>.zip) (or an already-extracted directory). Omit to auto-detect the newest download."),
+        dest: z9.string().optional().describe("Install somewhere other than the shared ~/.aws-architecture-icons cache."),
+        force: z9.boolean().optional().describe("Re-install even when icons are already available.")
       },
       ({ source, dest, force }) => {
         const r = app.icons.setup({ source, dest, force });
@@ -11743,14 +11490,14 @@ No icons installed yet — relay the download steps above to the user, then call
 __name(catalogTools, "catalogTools");
 
 // server/adapters/inbound/mcp/tools/builders.ts
-import { z as z11 } from "zod";
+import { z as z10 } from "zod";
 var draftSummary = /* @__PURE__ */ __name((id, d) => `draft ${id}: ${d.services.length} service(s), ${d.connections.length} connection(s), ${d.groups.length} group(s), ${d.steps.length} step(s)${d.tabs?.length ? `, ${d.tabs.length} tab(s)` : ""}`, "draftSummary");
 function builderTools(app) {
   return [
     tool(
       "diagram_create",
       "Start an incremental diagram draft. Returns a draftId; feed it to diagram_add_services / diagram_add_connections / diagram_add_groups / diagram_add_steps in any order, then diagram_render to write the HTML. Use this when building a diagram in stages; use generate_html_diagram for a single-shot build.",
-      { title: z11.string(), subtitle: z11.string().optional(), caption: captionSchema.optional().describe("OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas."), direction: z11.enum(["LR", "TB"]).optional(), stepZoom: z11.boolean().optional(), stepFocus: z11.boolean().optional(), startStep: z11.number().int().optional().describe("Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat."), startCardScale: z11.number().int().min(0).max(3).optional().describe("Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card."), flowDots: z11.boolean().optional().describe("Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look."), lang: z11.string().optional(), languages: z11.array(z11.string()).optional().describe("Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }."), uiStrings: z11.record(z11.string(), z11.record(z11.string(), z11.string())).optional().describe("Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language."), langLabels: z11.record(z11.string(), z11.string()).optional().describe("Toolbar switch label per language, e.g. { ja: '日本語' }."), costUrl: htmlDiagramInputSchema.shape.costUrl, costLabel: htmlDiagramInputSchema.shape.costLabel, showTitle: htmlDiagramInputSchema.shape.showTitle, layout: htmlDiagramInputSchema.shape.layout },
+      { title: z10.string(), subtitle: z10.string().optional(), caption: captionSchema.optional().describe("OPTIONAL header band above the canvas (string, or { title, text, meta[] }) so the file explains itself when opened cold. Omit for the bare canvas."), direction: z10.enum(["LR", "TB"]).optional(), stepZoom: z10.boolean().optional(), stepFocus: z10.boolean().optional(), startStep: z10.number().int().optional().describe("Beat to open on: -1 (default) overview first; 0+ opens zoomed on that beat."), startCardScale: z10.number().int().min(0).max(3).optional().describe("Initial walkthrough-card text size (0–3, default 0); 1–3 opens a larger card."), flowDots: z10.boolean().optional().describe("Animate a dot travelling along each connection. Default true. Set false for a static, print-friendly look."), lang: z10.string().optional(), languages: z10.array(z10.string()).optional().describe("Offer a toolbar language switch; ANY language works (en, es, ja, …). When >1, author text fields may be per-language maps { en, ja, … }."), uiStrings: z10.record(z10.string(), z10.record(z10.string(), z10.string())).optional().describe("Localize the UI chrome (tooltips/modal headings) for languages beyond built-in en/pt/es: { <uiKey>: { <lang>: text } }. Keys: iac, pricing, architecture, restart, play, pause, theme, collapse, expand, language."), langLabels: z10.record(z10.string(), z10.string()).optional().describe("Toolbar switch label per language, e.g. { ja: '日本語' }."), costUrl: htmlDiagramInputSchema.shape.costUrl, costLabel: htmlDiagramInputSchema.shape.costLabel, showTitle: htmlDiagramInputSchema.shape.showTitle, layout: htmlDiagramInputSchema.shape.layout },
       ({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout }) => {
         const { id } = app.builders.createDiagram({ title, subtitle, caption, direction, stepZoom, stepFocus, startStep, startCardScale, flowDots, lang, languages, uiStrings, langLabels, costUrl, costLabel, showTitle, layout });
         return text(`Created ${id}. Add pieces with diagram_add_* (draftId="${id}"), then diagram_render.`);
@@ -11759,7 +11506,7 @@ function builderTools(app) {
     tool(
       "diagram_add_services",
       "Append services (nodes) to a draft. Same service shape as generate_html_diagram: { id, service, shape, category, icon?, role?, parentId?, subnet?, config? }.",
-      { draftId: z11.string(), services: z11.array(serviceSchema) },
+      { draftId: z10.string(), services: z10.array(serviceSchema) },
       ({ draftId, services }) => {
         const d = app.builders.addServices(draftId, services);
         return text(`Added ${services.length} service(s). ${draftSummary(draftId, d)}`);
@@ -11768,7 +11515,7 @@ function builderTools(app) {
     tool(
       "diagram_add_connections",
       "Append connections (edges) to a draft. Same shape as generate_html_diagram: { id, source, target, label?, type?, dashed? }.",
-      { draftId: z11.string(), connections: z11.array(connectionSchema) },
+      { draftId: z10.string(), connections: z10.array(connectionSchema) },
       ({ draftId, connections }) => {
         const d = app.builders.addConnections(draftId, connections);
         return text(`Added ${connections.length} connection(s). ${draftSummary(draftId, d)}`);
@@ -11777,7 +11524,7 @@ function builderTools(app) {
     tool(
       "diagram_add_groups",
       "Append container groups to a draft. Same shape as generate_html_diagram: { id, label, parent?, variant?, icon? }.",
-      { draftId: z11.string(), groups: z11.array(groupSchema2) },
+      { draftId: z10.string(), groups: z10.array(groupSchema2) },
       ({ draftId, groups }) => {
         const d = app.builders.addGroups(draftId, groups);
         return text(`Added ${groups.length} group(s). ${draftSummary(draftId, d)}`);
@@ -11786,7 +11533,7 @@ function builderTools(app) {
     tool(
       "diagram_add_steps",
       "Append guided-walkthrough beats to a draft. Same step shape as generate_html_diagram (tone/color/cardSide/nodes/edges/groups/eyebrow/icon/title/body/bullets/chips/sections…).",
-      { draftId: z11.string(), steps: z11.array(stepSchema) },
+      { draftId: z10.string(), steps: z10.array(stepSchema) },
       ({ draftId, steps }) => {
         const d = app.builders.addSteps(draftId, steps);
         return text(`Added ${steps.length} step(s). ${draftSummary(draftId, d)}`);
@@ -11795,7 +11542,7 @@ function builderTools(app) {
     tool(
       "diagram_add_sequence",
       "Attach an animated UML SEQUENCE view to a draft (participants + ordered messages, alt/opt/loop fragments, notes). The rendered HTML becomes a two-tab document: Architecture + Sequence. Call once per sequence tab; pass `tabLabel` to name the tab.",
-      { draftId: z11.string(), sequence: sequenceSchema, tabLabel: z11.union([z11.string(), z11.record(z11.string(), z11.string())]).optional(), tabId: z11.string().optional() },
+      { draftId: z10.string(), sequence: sequenceSchema, tabLabel: z10.union([z10.string(), z10.record(z10.string(), z10.string())]).optional(), tabId: z10.string().optional() },
       ({ draftId, sequence, tabLabel, tabId }) => {
         const { draft: d, tabId: id } = app.builders.addSequenceTab(draftId, sequence, tabLabel, tabId);
         return text(`Added sequence tab "${id}": ${sequence.participants?.length || 0} participant(s), ${sequence.events?.length || 0} event(s). ${draftSummary(draftId, d)}`);
@@ -11804,7 +11551,7 @@ function builderTools(app) {
     tool(
       "diagram_add_doc_tab",
       "Attach a prose tab (readable sections: title + body + bullets + code) to a draft — the written companion to the architecture and sequence tabs in the same self-contained file.",
-      { draftId: z11.string(), tab: tabSchema.omit({ kind: true, sequence: true }).extend({ id: z11.string().optional() }) },
+      { draftId: z10.string(), tab: tabSchema.omit({ kind: true, sequence: true }).extend({ id: z10.string().optional() }) },
       ({ draftId, tab }) => {
         const { draft: d, tabId: id } = app.builders.addDocTab(draftId, tab);
         return text(`Added doc tab "${id}" (${tab.sections?.length || 0} section(s)). ${draftSummary(draftId, d)}`);
@@ -11813,7 +11560,7 @@ function builderTools(app) {
     tool(
       "diagram_render",
       "Render an incremental draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep the draft for further edits.",
-      { draftId: z11.string(), outputPath: z11.string(), keep: z11.boolean().optional(), layout: htmlDiagramInputSchema.shape.layout.describe("Render with this layout instead of the one set on diagram_create."), writeSpec: z11.boolean().optional().describe("Also write <name>.spec.json (default true; false skips it).") },
+      { draftId: z10.string(), outputPath: z10.string(), keep: z10.boolean().optional(), layout: htmlDiagramInputSchema.shape.layout.describe("Render with this layout instead of the one set on diagram_create."), writeSpec: z10.boolean().optional().describe("Also write <name>.spec.json (default true; false skips it).") },
       async ({ draftId, outputPath, keep, layout, writeSpec }) => {
         const d = app.builders.getDraft(draftId);
         let r;
@@ -11832,7 +11579,7 @@ Elements JSON: ${r.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"
 __name(builderTools, "builderTools");
 
 // server/adapters/inbound/mcp/tools/sequence.ts
-import { z as z12 } from "zod";
+import { z as z11 } from "zod";
 function seqIconWarning(app, participants) {
   const unresolved = app.players.unresolvedParticipants(participants);
   if (!unresolved.length) return "";
@@ -11851,16 +11598,16 @@ function sequenceTools(app) {
       "generate_sequence_diagram",
       "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg) — call resolve_icon to confirm.",
       {
-        title: z12.string(),
-        subtitle: z12.string().optional(),
-        outputPath: z12.string().describe("Output .html file path"),
-        participants: z12.array(participantSchema).describe("Lifeline columns (actors + systems), left→right in the order given."),
-        events: z12.array(eventSchema).describe("Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, badge?, title?, flow?, desc?, proof?, code? } or note: { kind:'note', id, over:[ids], label, ... }. Reveal order = array order."),
-        fragments: z12.array(fragmentSchema).optional().describe("Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt)."),
-        groups: z12.array(groupSchema).optional().describe("Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids], tone? }."),
-        autoActivate: z12.boolean().optional().describe("Auto-derive activation bars (default true). Ignored if any message sets activate/deactivate; set false to hide bars."),
-        autoplay: z12.boolean().optional().describe("Start playing on load (default false — opens on step 1)."),
-        stepMs: z12.number().int().optional().describe("Default ms per step when playing (default 1300).")
+        title: z11.string(),
+        subtitle: z11.string().optional(),
+        outputPath: z11.string().describe("Output .html file path"),
+        participants: z11.array(participantSchema).describe("Lifeline columns (actors + systems), left→right in the order given."),
+        events: z11.array(eventSchema).describe("Ordered interactions. Message: { kind:'message', id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, badge?, title?, flow?, desc?, proof?, code? } or note: { kind:'note', id, over:[ids], label, ... }. Reveal order = array order."),
+        fragments: z11.array(fragmentSchema).optional().describe("Combined-fragment boxes (alt/opt/loop/par/break/critical/ref/neg/assert) around a contiguous event range (anchored by startId/endId; dividers for the 'else' of an alt)."),
+        groups: z11.array(groupSchema).optional().describe("Aggregation containers (PlantUML `box`) grouping contiguous participant columns, e.g. { label:'AWS Control Plane', participants:[ids], tone? }."),
+        autoActivate: z11.boolean().optional().describe("Auto-derive activation bars (default true). Ignored if any message sets activate/deactivate; set false to hide bars."),
+        autoplay: z11.boolean().optional().describe("Start playing on load (default false — opens on step 1)."),
+        stepMs: z11.number().int().optional().describe("Default ms per step when playing (default 1300).")
       },
       ({ title, subtitle, outputPath, participants, events, fragments, groups, autoActivate, autoplay, stepMs }) => {
         const { written } = app.players.writeSequence(outputPath, { title, subtitle, participants, events, fragments, groups, autoActivate, autoplay, stepMs });
@@ -11874,7 +11621,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_create",
       "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the animated HTML.",
-      { title: z12.string(), subtitle: z12.string().optional(), autoActivate: z12.boolean().optional().describe("Auto-derive activation bars (default true)."), autoplay: z12.boolean().optional(), stepMs: z12.number().int().optional() },
+      { title: z11.string(), subtitle: z11.string().optional(), autoActivate: z11.boolean().optional().describe("Auto-derive activation bars (default true)."), autoplay: z11.boolean().optional(), stepMs: z11.number().int().optional() },
       ({ title, subtitle, autoActivate, autoplay, stepMs }) => {
         const { id } = app.builders.createSequence({ title, subtitle, autoActivate, autoplay, stepMs });
         return text(`Created ${id}. Add pieces with sequence_add_* (sequenceId="${id}"), then sequence_render.`);
@@ -11883,7 +11630,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_add_participants",
       "Append lifeline participants to a sequence draft. Shape: { id, label, sub?, service?, icon?, actor? }. Order = left→right column order.",
-      { sequenceId: z12.string(), participants: z12.array(participantSchema) },
+      { sequenceId: z11.string(), participants: z11.array(participantSchema) },
       ({ sequenceId, participants }) => {
         const d = app.builders.addParticipants(sequenceId, participants);
         return text(`Added ${participants.length} participant(s). ${seqSummary(sequenceId, d)}`);
@@ -11892,7 +11639,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_add_messages",
       "Append message steps to a sequence draft (reveal order = call order across all add calls). Shape: { id, from, to, label?, arrow?('sync'|'async'|'reply'), create?, destroy?, found?, lost?, activate?, deactivate?, tone?, badge?, title?, flow?, desc?, proof?, code?, codeLabel? }. arrow: sync=filled head, async=open head, reply=dashed open head.",
-      { sequenceId: z12.string(), messages: z12.array(messageSchema) },
+      { sequenceId: z11.string(), messages: z11.array(messageSchema) },
       ({ sequenceId, messages }) => {
         const d = app.builders.addMessages(sequenceId, messages);
         return text(`Added ${messages.length} message(s). ${seqSummary(sequenceId, d)}`);
@@ -11901,7 +11648,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_add_notes",
       "Append note bands (phase markers / asides) to a sequence draft, interleaved in reveal order. Shape: { id, over:[participantIds], label, tone?, badge?, title?, flow?, desc?, proof? }.",
-      { sequenceId: z12.string(), notes: z12.array(noteSchema) },
+      { sequenceId: z11.string(), notes: z11.array(noteSchema) },
       ({ sequenceId, notes }) => {
         const d = app.builders.addNotes(sequenceId, notes);
         return text(`Added ${notes.length} note(s). ${seqSummary(sequenceId, d)}`);
@@ -11910,7 +11657,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_add_fragments",
       "Append alt/opt/loop/par fragment boxes to a sequence draft. Shape: { kind, label, startId, endId, dividers?:[{beforeId,label}] } — anchored by event ids already added.",
-      { sequenceId: z12.string(), fragments: z12.array(fragmentSchema) },
+      { sequenceId: z11.string(), fragments: z11.array(fragmentSchema) },
       ({ sequenceId, fragments }) => {
         const d = app.builders.addFragments(sequenceId, fragments);
         return text(`Added ${fragments.length} fragment(s). ${seqSummary(sequenceId, d)}`);
@@ -11919,7 +11666,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_add_groups",
       "Append aggregation container boxes (PlantUML `box`) to a sequence draft — group contiguous participant columns under a labeled boundary. Shape: { label, participants:[ids], tone? }.",
-      { sequenceId: z12.string(), groups: z12.array(groupSchema) },
+      { sequenceId: z11.string(), groups: z11.array(groupSchema) },
       ({ sequenceId, groups }) => {
         const d = app.builders.addSeqGroups(sequenceId, groups);
         return text(`Added ${groups.length} group(s). ${seqSummary(sequenceId, d)}`);
@@ -11928,7 +11675,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
     tool(
       "sequence_render",
       "Render an incremental sequence draft to a self-contained animated HTML file, then discard the draft. Pass keep:true to keep it for further edits.",
-      { sequenceId: z12.string(), outputPath: z12.string(), keep: z12.boolean().optional() },
+      { sequenceId: z11.string(), outputPath: z11.string(), keep: z11.boolean().optional() },
       ({ sequenceId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderSequence(sequenceId, outputPath, keep);
         return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${seqIconWarning(app, d.participants)}${iconSetNotice(app)}`, written);
@@ -11939,13 +11686,13 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
 __name(sequenceTools, "sequenceTools");
 
 // server/adapters/inbound/mcp/tools/flow.ts
-import { z as z14 } from "zod";
+import { z as z13 } from "zod";
 
 // server/domain/schemas/flow.ts
-import { z as z13 } from "zod";
-var flowTypeEnum = z13.enum(["workflow", "dataflow", "lifecycle"]);
-var flowToneEnum = z13.enum(["accent", "info", "success", "warn", "danger", "neutral"]);
-var flowNodeKindEnum = z13.enum([
+import { z as z12 } from "zod";
+var flowTypeEnum = z12.enum(["workflow", "dataflow", "lifecycle"]);
+var flowToneEnum = z12.enum(["accent", "info", "success", "warn", "danger", "neutral"]);
+var flowNodeKindEnum = z12.enum([
   "box",
   "start",
   "task",
@@ -11961,47 +11708,47 @@ var flowNodeKindEnum = z13.enum([
   "choice",
   "final"
 ]);
-var flowNodeSchema = z13.object({
-  id: z13.string().describe("Stable id referenced by edges (from/to) and steps."),
-  label: z13.string().describe("Node label. Empty is allowed for initial/final markers."),
-  sub: z13.string().optional().describe("Second, smaller line under the label (e.g. a qualifier or actor)."),
+var flowNodeSchema = z12.object({
+  id: z12.string().describe("Stable id referenced by edges (from/to) and steps."),
+  label: z12.string().describe("Node label. Empty is allowed for initial/final markers."),
+  sub: z12.string().optional().describe("Second, smaller line under the label (e.g. a qualifier or actor)."),
   kind: flowNodeKindEnum.optional().describe("Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle)."),
-  service: z13.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm."),
-  icon: z13.string().optional().describe("Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg')."),
+  service: z12.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm."),
+  icon: z12.string().optional().describe("Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg')."),
   tone: flowToneEnum.optional().describe("Static accent for the node border/fill (independent of the walkthrough).")
 });
-var flowEdgeSchema = z13.object({
-  id: z13.string().describe("Stable id referenced by steps."),
-  from: z13.string().describe("Source node id."),
-  to: z13.string().describe("Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."),
-  label: z13.string().optional().describe("Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart')."),
-  kind: z13.enum(["flow", "branch", "back", "async"]).optional().describe("flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event)."),
-  dashed: z13.boolean().optional().describe("Force a dashed line regardless of kind."),
+var flowEdgeSchema = z12.object({
+  id: z12.string().describe("Stable id referenced by steps."),
+  from: z12.string().describe("Source node id."),
+  to: z12.string().describe("Target node id (== from draws a self-loop, e.g. a retry or a self-transition)."),
+  label: z12.string().optional().describe("Edge label — a guard/branch ('[approved]', '[else]'), a data name ('order.json'), or an event ('onStart')."),
+  kind: z12.enum(["flow", "branch", "back", "async"]).optional().describe("flow = solid arrow (default); branch = solid (a labeled decision branch); back = a return/loop-back edge drawn dashed; async = open arrowhead (signal/event)."),
+  dashed: z12.boolean().optional().describe("Force a dashed line regardless of kind."),
   tone: flowToneEnum.optional().describe("Static accent for the edge (independent of the walkthrough).")
 });
-var flowStepSchema = z13.object({
-  id: z13.string().optional().describe("Optional stable id for the step."),
-  nodes: z13.array(z13.string()).optional().describe("Node ids highlighted on this beat."),
-  edges: z13.array(z13.string()).optional().describe("Edge ids highlighted (drawn/animated) on this beat."),
-  title: z13.string().optional().describe("Narration-panel heading."),
-  flow: z13.string().optional().describe("Small sub-line under the title (e.g. 'Queue → Worker')."),
-  desc: z13.string().optional().describe("Panel description. Inline markdown: **bold**, `code`, *italic*."),
+var flowStepSchema = z12.object({
+  id: z12.string().optional().describe("Optional stable id for the step."),
+  nodes: z12.array(z12.string()).optional().describe("Node ids highlighted on this beat."),
+  edges: z12.array(z12.string()).optional().describe("Edge ids highlighted (drawn/animated) on this beat."),
+  title: z12.string().optional().describe("Narration-panel heading."),
+  flow: z12.string().optional().describe("Small sub-line under the title (e.g. 'Queue → Worker')."),
+  desc: z12.string().optional().describe("Panel description. Inline markdown: **bold**, `code`, *italic*."),
   proof: proofSchema.optional().describe("Panel 'proof' line: free text OR a structured source ref {repo,path,ref,lines,url,text} rendered as a clickable link."),
-  code: z13.string().optional().describe("Optional fenced snippet under the description (whitespace preserved)."),
-  codeLabel: z13.string().optional().describe("Uppercase label on the code block header (e.g. 'handler.py')."),
+  code: z12.string().optional().describe("Optional fenced snippet under the description (whitespace preserved)."),
+  codeLabel: z12.string().optional().describe("Uppercase label on the code block header (e.g. 'handler.py')."),
   tone: flowToneEnum.optional().describe("Accent for the highlighted nodes/edges on this beat (default accent/orange)."),
-  badge: z13.enum(["gate", "async", "sync", "phase", "fail", "start", "end"]).optional().describe("Semantic badge shown on the step.")
+  badge: z12.enum(["gate", "async", "sync", "phase", "fail", "start", "end"]).optional().describe("Semantic badge shown on the step.")
 });
-var flowInputSchema = z13.object({
+var flowInputSchema = z12.object({
   type: flowTypeEnum.describe("workflow | dataflow | lifecycle — selects node-kind defaults + legend."),
-  title: z13.string(),
-  subtitle: z13.string().optional(),
-  direction: z13.enum(["TB", "LR"]).optional().describe("Layout flow direction: TB = top→bottom (default), LR = left→right."),
-  nodes: z13.array(flowNodeSchema),
-  edges: z13.array(flowEdgeSchema),
-  steps: z13.array(flowStepSchema).optional().describe("Optional guided walkthrough. Omit for a static diagram."),
-  autoplay: z13.boolean().optional().describe("Start playing on load (only when steps exist). Default false."),
-  stepMs: z13.number().int().optional().describe("Default ms per step when playing (default 1500).")
+  title: z12.string(),
+  subtitle: z12.string().optional(),
+  direction: z12.enum(["TB", "LR"]).optional().describe("Layout flow direction: TB = top→bottom (default), LR = left→right."),
+  nodes: z12.array(flowNodeSchema),
+  edges: z12.array(flowEdgeSchema),
+  steps: z12.array(flowStepSchema).optional().describe("Optional guided walkthrough. Omit for a static diagram."),
+  autoplay: z12.boolean().optional().describe("Start playing on load (only when steps exist). Default false."),
+  stepMs: z12.number().int().optional().describe("Default ms per step when playing (default 1500).")
 });
 
 // server/adapters/inbound/mcp/tools/flow.ts
@@ -12041,15 +11788,15 @@ function flowTypeTools(app, type) {
       `generate_${type}_diagram`,
       `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`) — call resolve_icon to confirm.`,
       {
-        title: z14.string(),
-        subtitle: z14.string().optional(),
-        outputPath: z14.string().describe("Output .html file path"),
-        direction: z14.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
-        nodes: z14.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
-        edges: z14.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
-        steps: z14.array(flowStepSchema).optional().describe("Optional guided walkthrough — each beat lights up its nodes/edges and drives the narration panel. Omit for a static diagram."),
-        autoplay: z14.boolean().optional().describe("Start playing on load when steps exist (default false)."),
-        stepMs: z14.number().int().optional().describe("Default ms per step when playing (default 1500).")
+        title: z13.string(),
+        subtitle: z13.string().optional(),
+        outputPath: z13.string().describe("Output .html file path"),
+        direction: z13.enum(["TB", "LR"]).optional().describe("Flow direction: TB = top→bottom (default), LR = left→right."),
+        nodes: z13.array(flowNodeSchema).describe(`Graph nodes. Kinds for ${type}: ${t.kinds}.`),
+        edges: z13.array(flowEdgeSchema).describe(`Directed edges (from→to). ${t.edgeHint}`),
+        steps: z13.array(flowStepSchema).optional().describe("Optional guided walkthrough — each beat lights up its nodes/edges and drives the narration panel. Omit for a static diagram."),
+        autoplay: z13.boolean().optional().describe("Start playing on load when steps exist (default false)."),
+        stepMs: z13.number().int().optional().describe("Default ms per step when playing (default 1500).")
       },
       ({ title, subtitle, outputPath, direction, nodes, edges, steps, autoplay, stepMs }) => {
         const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges, steps, autoplay, stepMs });
@@ -12062,7 +11809,7 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
     tool(
       `${type}_create`,
       `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the self-contained HTML.`,
-      { title: z14.string(), subtitle: z14.string().optional(), direction: z14.enum(["TB", "LR"]).optional(), autoplay: z14.boolean().optional(), stepMs: z14.number().int().optional() },
+      { title: z13.string(), subtitle: z13.string().optional(), direction: z13.enum(["TB", "LR"]).optional(), autoplay: z13.boolean().optional(), stepMs: z13.number().int().optional() },
       ({ title, subtitle, direction, autoplay, stepMs }) => {
         const { id } = app.builders.createFlow(type, { title, subtitle, direction, autoplay, stepMs });
         return text(`Created ${id} (${type}). Add pieces with ${type}_add_* (flowId="${id}"), then ${type}_render.`);
@@ -12071,7 +11818,7 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
     tool(
       `${type}_add_nodes`,
       `Append nodes to a ${type} draft. Shape: { id, label, sub?, kind?, service?, icon?, tone? }. Kinds for ${type}: ${t.kinds}.`,
-      { flowId: z14.string(), nodes: z14.array(flowNodeSchema) },
+      { flowId: z13.string(), nodes: z13.array(flowNodeSchema) },
       ({ flowId, nodes }) => {
         const d = app.builders.addNodes(flowId, nodes);
         return text(`Added ${nodes.length} node(s). ${flowSummary(flowId, d)}`);
@@ -12080,7 +11827,7 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
     tool(
       `${type}_add_edges`,
       `Append directed edges to a ${type} draft. Shape: { id, from, to, label?, kind?('flow'|'branch'|'back'|'async'), dashed?, tone? }. ${t.edgeHint}`,
-      { flowId: z14.string(), edges: z14.array(flowEdgeSchema) },
+      { flowId: z13.string(), edges: z13.array(flowEdgeSchema) },
       ({ flowId, edges }) => {
         const d = app.builders.addEdges(flowId, edges);
         return text(`Added ${edges.length} edge(s). ${flowSummary(flowId, d)}`);
@@ -12089,7 +11836,7 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
     tool(
       `${type}_add_steps`,
       `Append walkthrough beats to a ${type} draft (reveal order = call order). Shape: { nodes?:[ids], edges?:[ids], title?, flow?, desc?, proof?, code?, codeLabel?, tone?, badge? }.`,
-      { flowId: z14.string(), steps: z14.array(flowStepSchema) },
+      { flowId: z13.string(), steps: z13.array(flowStepSchema) },
       ({ flowId, steps }) => {
         const d = app.builders.addFlowSteps(flowId, steps);
         return text(`Added ${steps.length} step(s). ${flowSummary(flowId, d)}`);
@@ -12098,7 +11845,7 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
     tool(
       `${type}_render`,
       `Render an incremental ${type} draft to a self-contained HTML file, then discard the draft. Pass keep:true to keep it for further edits.`,
-      { flowId: z14.string(), outputPath: z14.string(), keep: z14.boolean().optional() },
+      { flowId: z13.string(), outputPath: z13.string(), keep: z13.boolean().optional() },
       ({ flowId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
         return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}${iconSetNotice(app)}`, written);
@@ -12113,10 +11860,10 @@ function flowTools(app) {
 __name(flowTools, "flowTools");
 
 // server/adapters/inbound/mcp/contracts.ts
-import { z as z16 } from "zod";
+import { z as z15 } from "zod";
 
 // server/application/use-cases/contracts.ts
-import { z as z15 } from "zod";
+import { z as z14 } from "zod";
 
 // server/domain/schemas/schema-ids.ts
 var SCHEMA_BASE = "https://raw.githubusercontent.com/aws-samples/sample-architecture-diagram-mcp-server/main/schema/";
@@ -12135,7 +11882,7 @@ var posix = {
 };
 var schemaUri = /* @__PURE__ */ __name((id) => `${SCHEMA_BASE}${id}.schema.json`, "schemaUri");
 function buildContracts() {
-  const reg = z15.registry();
+  const reg = z14.registry();
   const add = /* @__PURE__ */ __name((schema, id, meta = {}) => {
     reg.add(schema, { id, ...meta });
     return schema;
@@ -12177,9 +11924,9 @@ function buildContracts() {
   add(htmlDiagramInputSchema, "diagram", { title: "Architecture diagram spec", description: "Input of generate_html_diagram (minus outputPath/writeSpec) and the content of <name>.spec.json." });
   add(sequenceInputSchema, "sequence", { title: "Sequence diagram", description: "Input of generate_sequence_diagram (minus outputPath)." });
   for (const t of ["workflow", "dataflow", "lifecycle"]) {
-    add(flowInputSchema.extend({ type: z15.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
+    add(flowInputSchema.extend({ type: z14.literal(t) }), `flow-${t}`, { title: `${t} diagram`, description: `Input of generate_${t}_diagram (minus outputPath), with type '${t}'.` });
   }
-  const { schemas } = z15.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
+  const { schemas } = z14.toJSONSchema(reg, { uri: schemaUri, target: "draft-2020-12", io: "input", unrepresentable: "any" });
   const files = {};
   for (const [id, s] of Object.entries(schemas)) files[id] = s;
   const contracts = exportTypeContracts();
@@ -12210,7 +11957,7 @@ function buildContracts() {
   };
   const defs = {};
   for (const c of BUILTIN_COMPONENT_DEFS) {
-    const props = z15.toJSONSchema(c.props, { target: "draft-2020-12", io: "input" });
+    const props = z14.toJSONSchema(c.props, { target: "draft-2020-12", io: "input" });
     delete props.$schema;
     defs[c.id] = {
       title: c.id,
@@ -12238,7 +11985,7 @@ function buildContracts() {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: schemaUri("spec"),
     title: "<name>.spec.json",
-    description: "The file written next to every generated architecture HTML: the validated diagram spec, re-renderable with render_from_spec / the `render` CLI.",
+    description: "The file written next to every generated architecture HTML: the validated diagram spec, re-renderable with the `render` CLI.",
     $ref: schemaUri("diagram")
   };
   return relativize(files);
@@ -12267,7 +12014,7 @@ __name(documentContracts, "documentContracts");
 
 // server/adapters/inbound/mcp/contracts.ts
 function toolInputSchema(t) {
-  return z16.toJSONSchema(z16.object(t.shape), { target: "draft-7", io: "input" });
+  return z15.toJSONSchema(z15.object(t.shape), { target: "draft-7", io: "input" });
 }
 __name(toolInputSchema, "toolInputSchema");
 function yaml(v, ind = "") {
@@ -12288,16 +12035,6 @@ ${ind}${key}:${val.startsWith("\n") ? "" : " "}${val}`;
   }).join("");
 }
 __name(yaml, "yaml");
-var CLI_OF = {
-  render_from_spec: "render <spec.json> [--out] [--layout] [--no-spec] [--no-build]",
-  list_layouts: "layout list",
-  validate_layout: "layout validate <name|file>",
-  create_layout: "layout new <name> [--from base]",
-  build_bundle: "layout build <name|file>",
-  preview_layout: "layout preview <name|file> [--out]",
-  list_components: "components [--slot]",
-  describe_component: "component <id>"
-};
 function buildOpenApi(contractIds, tools, version) {
   const name = /* @__PURE__ */ __name((id) => id.split(/[/-]/).map((p) => p[0].toUpperCase() + p.slice(1)).join(""), "name");
   const schemas = {};
@@ -12311,8 +12048,7 @@ function buildOpenApi(contractIds, tools, version) {
         operationId: t.name,
         summary: (t.description || "").split(/(?<=\.)\s/)[0].slice(0, 200),
         description: t.description || "",
-        "x-transport": CLI_OF[t.name] ? ["mcp", "cli"] : ["mcp"],
-        ...CLI_OF[t.name] ? { "x-cli": CLI_OF[t.name] } : {},
+        "x-transport": ["mcp"],
         requestBody: { required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${input}` } } } },
         responses: { 200: { description: "MCP tool result: text content (and isError on failure).", content: { "application/json": { schema: { $ref: "#/components/schemas/ToolResult" } } } } }
       }
@@ -12372,7 +12108,7 @@ function getSchemaTool(contracts) {
   return tool(
     "get_schema",
     "Return one published contract of THIS running server, generated from its own definitions: a document schema (diagram, sequence, flow-workflow|dataflow|lifecycle, typed/<kind>, typed-diagram, layout, layout-ref, components, spec, and the parts under diagram/, sequence/, flow/, layout/, common/), a tool's input (tools/<tool name>), or the OpenAPI 3.1 document (openapi). The same content is served as MCP resources schema://<name>.",
-    { name: z16.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/generate_html_diagram', 'openapi'. Call with 'list' to get every name.") },
+    { name: z15.string().describe("Contract name, e.g. 'diagram', 'typed/er', 'layout', 'components', 'tools/generate_html_diagram', 'openapi'. Call with 'list' to get every name.") },
     ({ name }) => {
       if (name === "list") return text(JSON.stringify(contracts.names(), null, 2));
       try {
@@ -12389,7 +12125,6 @@ __name(getSchemaTool, "getSchemaTool");
 function createToolRegistry(app) {
   const tools = [
     ...generateTools(app),
-    ...layoutTools(app),
     ...checkTools(app),
     ...exportTools(app),
     ...catalogTools(app),

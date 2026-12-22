@@ -113,7 +113,7 @@ export function generateTools(app: Application): ToolDef[] {
     costLabel: htmlDiagramInputSchema.shape.costLabel,
     showTitle: htmlDiagramInputSchema.shape.showTitle,
     layout: htmlDiagramInputSchema.shape.layout,
-    writeSpec: z.boolean().optional().describe("Also write <name>.spec.json — the validated input, re-renderable with render_from_spec / the `render` CLI. Default true; false skips it."),
+    writeSpec: z.boolean().optional().describe("Also write <name>.spec.json — the validated input, re-renderable with the `render` CLI. Default true; false skips it."),
   },
       async ({ outputPath, writeSpec, ...spec }) => {
     // Validate + auto-repair the IR before rendering; the repaired model is

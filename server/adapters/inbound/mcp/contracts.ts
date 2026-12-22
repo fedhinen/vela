@@ -36,14 +36,6 @@ function yaml(v: unknown, ind = ""): string {
   }).join("");
 }
 
-// Tools that also have a CLI command (adapters/inbound/cli).
-const CLI_OF: Record<string, string> = {
-  render_from_spec: "render <spec.json> [--out] [--layout] [--no-spec] [--no-build]",
-  list_layouts: "layout list", validate_layout: "layout validate <name|file>", create_layout: "layout new <name> [--from base]",
-  build_bundle: "layout build <name|file>", preview_layout: "layout preview <name|file> [--out]",
-  list_components: "components [--slot]", describe_component: "component <id>",
-};
-
 function buildOpenApi(contractIds: string[], tools: readonly ToolDef[], version: string): Record<string, unknown> {
   const name = (id: string) => id.split(/[/-]/).map(p => p[0].toUpperCase() + p.slice(1)).join("");
   const schemas: Record<string, unknown> = {};
@@ -57,8 +49,7 @@ function buildOpenApi(contractIds: string[], tools: readonly ToolDef[], version:
         operationId: t.name,
         summary: (t.description || "").split(/(?<=\.)\s/)[0].slice(0, 200),
         description: t.description || "",
-        "x-transport": CLI_OF[t.name] ? ["mcp", "cli"] : ["mcp"],
-        ...(CLI_OF[t.name] ? { "x-cli": CLI_OF[t.name] } : {}),
+        "x-transport": ["mcp"],
         requestBody: { required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${input}` } } } },
         responses: { 200: { description: "MCP tool result: text content (and isError on failure).", content: { "application/json": { schema: { $ref: "#/components/schemas/ToolResult" } } } } },
       },

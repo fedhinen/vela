@@ -8,7 +8,6 @@
 // running server accepts.
 import type { Application } from "#application/index.ts";
 import { generateTools, checkTools } from "#adapters/inbound/mcp/tools/architecture.ts";
-import { layoutTools } from "#adapters/inbound/mcp/tools/layouts.ts";
 import { exportTools } from "#adapters/inbound/mcp/tools/export.ts";
 import { catalogTools } from "#adapters/inbound/mcp/tools/catalog.ts";
 import { builderTools } from "#adapters/inbound/mcp/tools/builders.ts";
@@ -26,7 +25,6 @@ export interface ToolRegistry {
 export function createToolRegistry(app: Application): ToolRegistry {
   const tools: ToolDef[] = [
     ...generateTools(app),
-    ...layoutTools(app),
     ...checkTools(app),
     ...exportTools(app),
     ...catalogTools(app),

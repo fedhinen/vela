@@ -3360,7 +3360,7 @@
       ]
     },
     "writeSpec": {
-      "description": "Also write <name>.spec.json — the validated input, re-renderable with render_from_spec / the `render` CLI. Default true; false skips it.",
+      "description": "Also write <name>.spec.json — the validated input, re-renderable with the `render` CLI. Default true; false skips it.",
       "type": "boolean"
     }
   },
