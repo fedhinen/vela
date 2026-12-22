@@ -5,14 +5,11 @@ import {
   DEFAULT_GEOMETRY,
   DIAGRAM_THEME,
   DrawioCliExporter,
-  FetchIconsInstaller,
   GROUP_VARIANTS,
   LocalWorkspace,
   MemorySessionStore,
   NodePackageInfo,
   OPS,
-  SERVICE_ICONS,
-  StderrLogger,
   ViteBundleBuilder,
   __name,
   assertLocalCss,
@@ -31,7 +28,7 @@ import {
   resolveGroupsAndMembership,
   resolveVariant,
   variantKey
-} from "./chunks/chunk-DBKWAT45.js";
+} from "./chunks/chunk-XQXHIF2T.js";
 
 // server/application/use-cases/files.ts
 function mimeTypeOf(path) {
@@ -483,7 +480,7 @@ var participantSchema = z3.object({
   id: z3.string().describe("Stable id referenced by messages (from/to) and notes/fragments."),
   label: z3.string().describe("Header label shown on the lifeline (e.g. 'Lambda seed', 'RHBK')."),
   sub: z3.string().optional().describe("Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk')."),
-  service: z3.string().optional().describe("Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path — call resolve_icon to confirm."),
+  service: z3.string().optional().describe("Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path"),
   icon: z3.string().optional().describe("Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix)."),
   actor: z3.boolean().optional().describe("Render as a UML stick-figure actor instead of a boxed service (for a human role like SA/Dev)."),
   stereotype: z3.string().optional().describe("UML stereotype shown above a boxed header in guillemets (e.g. 'boundary', 'control', 'entity', 'service'). Ignored for actors.")
@@ -584,7 +581,7 @@ var serviceSchema = z4.object({
   // explicit `icon`), and AGENTS.md tells agents not to guess shape names — but a
   // valid AWS4 shape is still honoured as an icon fallback for free-text names.
   shape: z4.string().optional().describe("Optional AWS4 shape name (see list_shapes). Only used as an icon fallback when `service` is free text; the .drawio tools are the ones that really key off shapes."),
-  icon: z4.string().optional().describe("Explicit icon reference — overrides name-based resolution. Bare name resolves under icons/ (e.g. 'Arch_Amazon-RDS_48.png'), prefixed path used as-is (e.g. 'aws-icons/custom.svg', 'tech-icons/postgresql.svg'). Set this whenever `service` is free-text or non-AWS so the node still gets a real icon instead of an initial. Call resolve_icon to discover valid names/filenames."),
+  icon: z4.string().optional().describe("Explicit icon reference — overrides name-based resolution. Bare name resolves under icons/ (e.g. 'Arch_Amazon-RDS_48.png'), prefixed path used as-is (e.g. 'aws-icons/custom.svg', 'tech-icons/postgresql.svg'). Set this whenever `service` is free-text or non-AWS so the node still gets a real icon instead of an initial."),
   category: z4.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
   label: langText2.optional().describe("Short human-readable display name shown under the node icon (e.g. 'Frontend Next.js', 'Runtime LexML'). Use this for the friendly/custom name so `service` can stay a clean, icon-resolvable AWS service name. Falls back to `service` when omitted."),
   role: langText2.optional().describe("What this component DOES (the WHY). Shown as the description when the user CLICKS the node to open its detail modal. E.g. 'Authenticates API consumers via JWT', 'Stores order data with single-digit-ms reads'."),
@@ -2622,31 +2619,6 @@ function createExport(deps) {
   };
 }
 __name(createExport, "createExport");
-
-// server/application/use-cases/icons.ts
-function createIcons(deps) {
-  const { domain, icons, workspace: ws } = deps;
-  return {
-    /** True when the AWS Architecture Icons are installed (else every node renders as a colored initial). */
-    installed() {
-      return icons.installed();
-    },
-    /** Every service name with a catalog icon, sorted. */
-    mappedServices() {
-      return Object.keys(SERVICE_ICONS).sort();
-    },
-    resolve(service) {
-      return domain.icons.iconForService(service);
-    },
-    setup({ source, dest, force }) {
-      if (!force && !source && !dest && icons.installed()) return { status: "already", count: icons.count(), root: icons.root() };
-      const output = icons.install({ source: source ? ws.resolve(source) : void 0, dest: dest ? ws.resolve(dest) : void 0 });
-      icons.refresh();
-      return { status: "ran", output, root: icons.root(), installed: icons.installed() };
-    }
-  };
-}
-__name(createIcons, "createIcons");
 
 // server/assets/service-configs.json
 var service_configs_default = [
@@ -11100,7 +11072,6 @@ function createApplication(deps) {
     players,
     builders: createBuilders(deps, rendering, players),
     export: createExport(deps),
-    icons: createIcons(deps),
     catalog: createCatalog()
   };
 }
@@ -11118,11 +11089,6 @@ var text = /* @__PURE__ */ __name((t, written) => written ? { text: t, written }
 var errorOf = /* @__PURE__ */ __name((e) => e instanceof Error ? e.message : String(e), "errorOf");
 var toolError = /* @__PURE__ */ __name((e) => ({ text: `Error: ${errorOf(e)}`, isError: true }), "toolError");
 var failure = /* @__PURE__ */ __name((t) => ({ text: t, isError: true }), "failure");
-function iconSetNotice(app) {
-  if (app.icons.installed()) return "";
-  return "\n\n⚠️ The AWS Architecture Icons are not installed, so every node will render as a category-colored initial.\nFix (once per machine): call setup_icons — it picks up an Icon-package*.zip (or older Asset-Package*.zip) from ~/Downloads, or returns the download link to relay to the user.";
-}
-__name(iconSetNotice, "iconSetNotice");
 
 // server/adapters/inbound/mcp/tools/architecture.ts
 function generateTools(app) {
@@ -11268,7 +11234,7 @@ Use export_diagram to convert to PNG.`, written);
         ].filter(Boolean);
         return text(`Interactive diagram saved: ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${extras.length ? "\nIncluded: " + extras.join(", ") : ""}${r.jsonPath ? `
 Elements JSON: ${r.jsonPath}` : ""}
-Open in browser for animated data flow visualization.${formatValidationReport(report)}${formatLayoutWarnings(warnings)}${iconSetNotice(app)}`, r.written);
+Open in browser for animated data flow visualization.${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r.written);
       }
     )
   ];
@@ -11319,7 +11285,7 @@ ${JSON.stringify(payload, null, 2)}`);
         const { summary, report, written } = app.architecture.diagramDelta({ title, subtitle, outputPath, before, after, direction, defaultView, lang });
         return text(`Architecture delta saved: ${outputPath}
 ${formatDeltaSummary(summary)}
-Open in a browser and use the Before / Delta / After toggle.${formatValidationReport(report)}${iconSetNotice(app)}`, written);
+Open in a browser and use the Before / Delta / After toggle.${formatValidationReport(report)}`, written);
       }
     )
   ];
@@ -11377,41 +11343,9 @@ function catalogTools(app) {
     ),
     tool(
       "list_shapes",
-      "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). For the interactive HTML path use service display names + resolve_icon instead.",
+      "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). For the interactive HTML path use service display names instead.",
       { category: z9.string().optional() },
       ({ category }) => text(JSON.stringify(app.catalog.shapes(category), null, 2))
-    ),
-    tool(
-      "resolve_icon",
-      "Resolve an AWS service display name to its icon filename. Omit `service` to list all mapped services. The generator auto-resolves icons from service names, so passing `icon` in services is optional.",
-      { service: z9.string().optional().describe("Service display name, e.g. 'Amazon RDS', 'AWS Lambda'") },
-      ({ service }) => {
-        if (!service) {
-          const names = app.icons.mappedServices();
-          return text(`Mapped services (${names.length}):
-${names.join("\n")}`);
-        }
-        const file = app.icons.resolve(service);
-        return text(file ? `${service} -> ${file}` : `No icon mapping for "${service}". It will fall back to a category-colored initial. Pass an explicit icon (e.g. 'aws-icons/<name>.svg') if needed.`);
-      }
-    ),
-    tool(
-      "setup_icons",
-      "Install the AWS Architecture Icons (once per machine) so diagrams render real service icons instead of category-colored initials. Call this when a generate/validate result reports unresolved icons. With no argument it picks up the newest Icon-package*.zip (or older Asset-Package*.zip) from ~/Downloads/~/Desktop; if none is there, it returns the download instructions to relay to the user. Icons install to ~/.aws-architecture-icons and are shared by every copy of this server.",
-      {
-        source: z9.string().optional().describe("Path to the icon package .zip (Icon-package_<date>.zip) (or an already-extracted directory). Omit to auto-detect the newest download."),
-        dest: z9.string().optional().describe("Install somewhere other than the shared ~/.aws-architecture-icons cache."),
-        force: z9.boolean().optional().describe("Re-install even when icons are already available.")
-      },
-      ({ source, dest, force }) => {
-        const r = app.icons.setup({ source, dest, force });
-        if (r.status === "already") return text(`Icons already installed: ${r.count} file(s) in ${r.root}. Nothing to do (pass force:true to re-install).`);
-        return text(r.installed ? `${r.output.trim()}
-
-Icon root now: ${r.root}. Re-generate the diagram to pick the icons up.` : `${r.output.trim()}
-
-No icons installed yet — relay the download steps above to the user, then call setup_icons again.`);
-      }
     )
   ];
 }
@@ -11499,7 +11433,7 @@ function builderTools(app) {
         }
         const { report, warnings } = r;
         return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${r.jsonPath ? `
-Elements JSON: ${r.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}${iconSetNotice(app)}`, r.written);
+Elements JSON: ${r.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r.written);
       }
     )
   ];
@@ -11516,7 +11450,7 @@ function seqIconWarning(app, participants) {
 
 ⚠️ ${unresolved.length} participant(s) asked for an icon but none resolved (header shows a plain label):
 ${lines}
-Fix: give a canonical AWS service name (call resolve_icon) or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
+Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
 }
 __name(seqIconWarning, "seqIconWarning");
 var seqSummary = /* @__PURE__ */ __name((id, d) => `sequence ${id}: ${d.participants.length} participant(s), ${d.events.length} step(s), ${d.fragments.length} fragment(s), ${d.groups.length} group(s)`, "seqSummary");
@@ -11524,7 +11458,7 @@ function sequenceTools(app) {
   return [
     tool(
       "generate_sequence_diagram",
-      "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg) — call resolve_icon to confirm.",
+      "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg).",
       {
         title: z11.string(),
         subtitle: z11.string().optional(),
@@ -11543,7 +11477,7 @@ function sequenceTools(app) {
         const grp = groups?.length ? `, ${groups.length} group(s)` : "";
         return text(`Animated sequence diagram saved: ${outputPath}
 ${participants.length} participant(s), ${events.length} step(s)${frag}${grp}
-Open in a browser and press Play (or ← → / space).${seqIconWarning(app, participants)}${iconSetNotice(app)}`, written);
+Open in a browser and press Play (or ← → / space).${seqIconWarning(app, participants)}`, written);
       }
     ),
     tool(
@@ -11606,7 +11540,7 @@ Open in a browser and press Play (or ← → / space).${seqIconWarning(app, part
       { sequenceId: z11.string(), outputPath: z11.string(), keep: z11.boolean().optional() },
       ({ sequenceId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderSequence(sequenceId, outputPath, keep);
-        return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${seqIconWarning(app, d.participants)}${iconSetNotice(app)}`, written);
+        return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${seqIconWarning(app, d.participants)}`, written);
       }
     )
   ];
@@ -11641,7 +11575,7 @@ var flowNodeSchema = z12.object({
   label: z12.string().describe("Node label. Empty is allowed for initial/final markers."),
   sub: z12.string().optional().describe("Second, smaller line under the label (e.g. a qualifier or actor)."),
   kind: flowNodeKindEnum.optional().describe("Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle)."),
-  service: z12.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm."),
+  service: z12.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams"),
   icon: z12.string().optional().describe("Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg')."),
   tone: flowToneEnum.optional().describe("Static accent for the node border/fill (independent of the walkthrough).")
 });
@@ -11688,7 +11622,7 @@ function flowIconWarning(app, nodes) {
 
 ⚠️ ${unresolved.length} node(s) asked for an icon but none resolved (node renders as a plain shape):
 ${lines}
-Fix: give a canonical AWS service name (call resolve_icon) or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
+Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
 }
 __name(flowIconWarning, "flowIconWarning");
 var FLOW_TYPES = {
@@ -11714,7 +11648,7 @@ function flowTypeTools(app, type) {
   return [
     tool(
       `generate_${type}_diagram`,
-      `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`) — call resolve_icon to confirm.`,
+      `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`).`,
       {
         title: z13.string(),
         subtitle: z13.string().optional(),
@@ -11731,7 +11665,7 @@ function flowTypeTools(app, type) {
         const st = steps?.length ? `, ${steps.length} step(s)` : " (static)";
         return text(`${t.noun} saved: ${outputPath}
 ${nodes.length} node(s), ${edges.length} edge(s)${st}
-Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."}${flowIconWarning(app, nodes)}${iconSetNotice(app)}`, written);
+Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."}${flowIconWarning(app, nodes)}`, written);
       }
     ),
     tool(
@@ -11776,7 +11710,7 @@ Open in a browser${steps?.length ? " and press Play (or ← → / space)." : "."
       { flowId: z13.string(), outputPath: z13.string(), keep: z13.boolean().optional() },
       ({ flowId, outputPath, keep }) => {
         const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
-        return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}${iconSetNotice(app)}`, written);
+        return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}`, written);
       }
     )
   ];
@@ -12076,41 +12010,26 @@ function compose({ env: env2 }) {
   const pkg = new NodePackageInfo();
   const ports = nodeDomainPorts({ env: env2, packageRoot: pkg.root });
   const workspace = new LocalWorkspace();
-  const icons = new FetchIconsInstaller(ports.icons, pkg.root);
   const app = createApplication({
     domain: createDomain(ports),
     workspace,
     pkg,
     bundles: new ViteBundleBuilder(pkg.root),
     drawio: new DrawioCliExporter({ env: env2, platform: process.platform }),
-    icons,
     sessions: { diagrams: new MemorySessionStore("d"), sequences: new MemorySessionStore("s"), flows: new MemorySessionStore("f") },
     schemaUrl: env2.DIAGRAM_SCHEMA_URL
   });
-  return { app, registry: createToolRegistry(app), workspace, ports, pkg, icons };
+  return { app, registry: createToolRegistry(app), workspace, ports, pkg };
 }
 __name(compose, "compose");
 
 // server/main/mcp-server.ts
 var argv = process.argv.slice(2);
 var env = process.env;
-var logger = new StderrLogger();
 if (CLI_COMMANDS.includes(argv[0])) {
   const { app, workspace } = compose({ env });
   process.exit(await runCli(argv, { app, workspace, stdout: process.stdout, stderr: process.stderr }));
 } else {
-  const { registry, pkg, icons } = compose({ env });
-  try {
-    if (!icons.installed()) {
-      logger.warn(
-        `AWS Architecture Icons not found — diagrams will render category-colored initials until you add them (they are not bundled — AWS Terms of Use).
-  Easiest fix: ask me to run the setup_icons tool — with the Asset Package zip
-  (https://aws.amazon.com/architecture/icons/) sitting in ~/Downloads it needs no arguments.
-  Equivalent shell: bash ${icons.script}
-  Installs once per machine into ${icons.sharedRoot}, shared by every copy of this server.`
-      );
-    }
-  } catch {
-  }
+  const { registry, pkg } = compose({ env });
   await serveStdio(createMcpServer({ registry, pkg }));
 }

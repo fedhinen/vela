@@ -99,7 +99,7 @@ describe('the published MCP is self-contained', () => {
     expect(readFileSync(join(root, 'dist/server/mcp-server.js'), 'utf-8').startsWith('#!/usr/bin/env node\n')).toBe(true);
   });
   it('every runtime file is shipped (and the old lib/ is gone)', () => {
-    const runtime = ['mcp-server.js', ...bundle, 'dist/index.html', 'server/assets/service-registry.json', 'scripts/fetch-icons.sh', 'schema/diagram.schema.json'];
+    const runtime = ['mcp-server.js', ...bundle, 'dist/index.html', 'server/assets/service-registry.json', 'schema/diagram.schema.json'];
     expect(runtime.filter(f => !shipped(f))).toEqual([]);
     expect(files.some(f => f.startsWith('lib') || f.startsWith('packages/'))).toBe(false);
   });

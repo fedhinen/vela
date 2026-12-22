@@ -154,7 +154,7 @@ paths:
     post:
       operationId: "list_shapes"
       summary: "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`)."
-      description: "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). For the interactive HTML path use service display names + resolve_icon instead."
+      description: "List common AWS4 drawio shape names for the .drawio path (auto_generate_diagram/generate_diagram, field `shape`). For the interactive HTML path use service display names instead."
       x-transport:
         - "mcp"
       requestBody:
@@ -163,46 +163,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ListShapesInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
-  /tools/resolve_icon:
-    post:
-      operationId: "resolve_icon"
-      summary: "Resolve an AWS service display name to its icon filename."
-      description: "Resolve an AWS service display name to its icon filename. Omit `service` to list all mapped services. The generator auto-resolves icons from service names, so passing `icon` in services is optional."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ResolveIconInput"
-      responses:
-        "200":
-          description: "MCP tool result: text content (and isError on failure)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ToolResult"
-  /tools/setup_icons:
-    post:
-      operationId: "setup_icons"
-      summary: "Install the AWS Architecture Icons (once per machine) so diagrams render real service icons instead of category-colored initials."
-      description: "Install the AWS Architecture Icons (once per machine) so diagrams render real service icons instead of category-colored initials. Call this when a generate/validate result reports unresolved icons. With no argument it picks up the newest Icon-package*.zip (or older Asset-Package*.zip) from ~/Downloads/~/Desktop; if none is there, it returns the download instructions to relay to the user. Icons install to ~/.aws-architecture-icons and are shared by every copy of this server."
-      x-transport:
-        - "mcp"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SetupIconsInput"
       responses:
         "200":
           description: "MCP tool result: text content (and isError on failure)."
@@ -374,7 +334,7 @@ paths:
     post:
       operationId: "generate_sequence_diagram"
       summary: "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://)."
-      description: "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg) — call resolve_icon to confirm."
+      description: "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg)."
       x-transport:
         - "mcp"
       requestBody:
@@ -534,7 +494,7 @@ paths:
     post:
       operationId: "generate_workflow_diagram"
       summary: "Generate a self-contained, interactive HTML workflow / flowchart in ONE call (no CDN, opens under file://)."
-      description: "Generate a self-contained, interactive HTML workflow / flowchart in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (start · task · decision (diamond branch) · subprocess · wait · end), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Label edges with the branch guard (e.g. '[approved]', '[else]'). For staged assembly use workflow_create + workflow_add_nodes/_add_edges/_add_steps + workflow_render. Node icons auto-resolve from each node's `service` (or explicit `icon`) — call resolve_icon to confirm."
+      description: "Generate a self-contained, interactive HTML workflow / flowchart in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (start · task · decision (diamond branch) · subprocess · wait · end), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Label edges with the branch guard (e.g. '[approved]', '[else]'). For staged assembly use workflow_create + workflow_add_nodes/_add_edges/_add_steps + workflow_render. Node icons auto-resolve from each node's `service` (or explicit `icon`)."
       x-transport:
         - "mcp"
       requestBody:
@@ -654,7 +614,7 @@ paths:
     post:
       operationId: "generate_dataflow_diagram"
       summary: "Generate a self-contained, interactive HTML data-flow diagram (DFD) in ONE call (no CDN, opens under file://)."
-      description: "Generate a self-contained, interactive HTML data-flow diagram (DFD) in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (external (source/sink) · process · datastore (cylinder)), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Each edge IS a data flow — label it with the data that moves (e.g. 'order.json'). For staged assembly use dataflow_create + dataflow_add_nodes/_add_edges/_add_steps + dataflow_render. Node icons auto-resolve from each node's `service` (or explicit `icon`) — call resolve_icon to confirm."
+      description: "Generate a self-contained, interactive HTML data-flow diagram (DFD) in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (external (source/sink) · process · datastore (cylinder)), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Each edge IS a data flow — label it with the data that moves (e.g. 'order.json'). For staged assembly use dataflow_create + dataflow_add_nodes/_add_edges/_add_steps + dataflow_render. Node icons auto-resolve from each node's `service` (or explicit `icon`)."
       x-transport:
         - "mcp"
       requestBody:
@@ -774,7 +734,7 @@ paths:
     post:
       operationId: "generate_lifecycle_diagram"
       summary: "Generate a self-contained, interactive HTML lifecycle / state-machine diagram in ONE call (no CDN, opens under file://)."
-      description: "Generate a self-contained, interactive HTML lifecycle / state-machine diagram in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (initial (●) · state · choice (diamond) · final (◎)), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns. For staged assembly use lifecycle_create + lifecycle_add_nodes/_add_edges/_add_steps + lifecycle_render. Node icons auto-resolve from each node's `service` (or explicit `icon`) — call resolve_icon to confirm."
+      description: "Generate a self-contained, interactive HTML lifecycle / state-machine diagram in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (initial (●) · state · choice (diamond) · final (◎)), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). Label edges with the triggering event/transition (e.g. 'onApprove'); self-transitions and loop-backs are drawn as returns. For staged assembly use lifecycle_create + lifecycle_add_nodes/_add_edges/_add_steps + lifecycle_render. Node icons auto-resolve from each node's `service` (or explicit `icon`)."
       x-transport:
         - "mcp"
       requestBody:
@@ -1040,10 +1000,6 @@ components:
       $ref: "./tools/list_service_configs.input.schema.json"
     ListShapesInput:
       $ref: "./tools/list_shapes.input.schema.json"
-    ResolveIconInput:
-      $ref: "./tools/resolve_icon.input.schema.json"
-    SetupIconsInput:
-      $ref: "./tools/setup_icons.input.schema.json"
     DiagramCreateInput:
       $ref: "./tools/diagram_create.input.schema.json"
     DiagramAddServicesInput:

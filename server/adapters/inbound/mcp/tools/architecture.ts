@@ -8,7 +8,7 @@ import { formatValidationReport } from "#domain/architecture/validate.ts";
 import { formatDeltaSummary } from "#domain/architecture/delta.ts";
 import { formatLayoutWarnings } from "#domain/render/spec.ts";
 import { serviceSchema, connectionSchema, groupSchema, stepSchema, tabSchema, sequenceSchema, captionSchema, htmlDiagramInputSchema } from "#domain/schemas/architecture.ts";
-import { iconSetNotice, text, tool, toolError } from "#adapters/inbound/mcp/tool.ts";
+import { text, tool, toolError } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
 
@@ -131,7 +131,7 @@ export function generateTools(app: Application): ToolDef[] {
       resolvedTabs?.length ? `${resolvedTabs.length} tabs (${resolvedTabs.map(t => t.kind).join(", ")})` : null,
       seqTabs.length ? `sequence: ${seqTabs.reduce((n, t) => n + (t.sequence?.participants?.length || 0), 0)} participants / ${seqTabs.reduce((n, t) => n + (t.sequence?.events?.length || 0), 0)} events` : null,
     ].filter(Boolean);
-    return text(`Interactive diagram saved: ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${extras.length ? "\nIncluded: " + extras.join(", ") : ""}${r.jsonPath ? `\nElements JSON: ${r.jsonPath}` : ""}\nOpen in browser for animated data flow visualization.${formatValidationReport(report)}${formatLayoutWarnings(warnings)}${iconSetNotice(app)}`, r.written);
+    return text(`Interactive diagram saved: ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${extras.length ? "\nIncluded: " + extras.join(", ") : ""}${r.jsonPath ? `\nElements JSON: ${r.jsonPath}` : ""}\nOpen in browser for animated data flow visualization.${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r.written);
   }),
   ];
 }
@@ -175,7 +175,7 @@ export function checkTools(app: Application): ToolDef[] {
   },
       ({ title, subtitle, outputPath, before, after, direction, defaultView, lang }) => {
     const { summary, report, written } = app.architecture.diagramDelta({ title, subtitle, outputPath, before, after, direction, defaultView, lang });
-    return text(`Architecture delta saved: ${outputPath}\n${formatDeltaSummary(summary)}\nOpen in a browser and use the Before / Delta / After toggle.${formatValidationReport(report)}${iconSetNotice(app)}`, written);
+    return text(`Architecture delta saved: ${outputPath}\n${formatDeltaSummary(summary)}\nOpen in a browser and use the Before / Delta / After toggle.${formatValidationReport(report)}`, written);
   }),
   ];
 }

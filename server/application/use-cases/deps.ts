@@ -4,7 +4,7 @@
 // The composition roots (server/main) build one of these per transport.
 import type { Domain } from "#domain/index.ts";
 import type { FlowType } from "#domain/schemas/flow.ts";
-import type { BundleBuilder, DrawioExporter, IconInstaller, PackageInfo, SessionStore, Workspace } from "#application/ports/index.ts";
+import type { BundleBuilder, DrawioExporter, PackageInfo, SessionStore, Workspace } from "#application/ports/index.ts";
 import type { DiagramDraft, FlowDraft, SequenceDraft } from "./drafts.ts";
 
 export interface AppDeps {
@@ -13,7 +13,6 @@ export interface AppDeps {
   pkg: PackageInfo;
   bundles: BundleBuilder;
   drawio: DrawioExporter;
-  icons: IconInstaller;
   sessions: {
     diagrams: SessionStore<DiagramDraft>;
     sequences: SessionStore<SequenceDraft>;

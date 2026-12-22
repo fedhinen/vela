@@ -10,7 +10,7 @@ import type { Application } from "#application/index.ts";
 import type { FlowDraft } from "#application/use-cases/drafts.ts";
 import type { FlowNode, FlowType } from "#domain/schemas/flow.ts";
 import { flowNodeSchema, flowEdgeSchema, flowStepSchema } from "#domain/schemas/flow.ts";
-import { iconSetNotice, text, tool } from "#adapters/inbound/mcp/tool.ts";
+import { text, tool } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
 function flowIconWarning(app: Application, nodes: readonly FlowNode[]): string {
@@ -18,7 +18,7 @@ function flowIconWarning(app: Application, nodes: readonly FlowNode[]): string {
   if (!unresolved.length) return "";
   const lines = unresolved.map(u => `  • "${u.id}" (service: ${JSON.stringify(u.service)})`).join("\n");
   return `\n\n⚠️ ${unresolved.length} node(s) asked for an icon but none resolved (node renders as a plain shape):\n${lines}\n`
-    + `Fix: give a canonical AWS service name (call resolve_icon) or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
+    + `Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
 }
 
 // Per-type wording so each tool's description reads naturally (the engine and
@@ -47,7 +47,7 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
   const t = FLOW_TYPES[type];
   return [
     tool(`generate_${type}_diagram`,
-      `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`) — call resolve_icon to confirm.`,
+      `Generate a self-contained, interactive HTML ${t.noun} in ONE call (no CDN, opens under file://). Directed graph with a layered auto-layout, typed node shapes (${t.kinds}), labeled edges, and an optional stepped walkthrough with a synced narration panel (title/desc/proof/code) — same look and feel as the architecture & sequence players (dark/light, zoom/pan, search '/', SVG/PNG export). ${t.edgeHint} For staged assembly use ${type}_create + ${type}_add_nodes/_add_edges/_add_steps + ${type}_render. Node icons auto-resolve from each node's \`service\` (or explicit \`icon\`).`,
       {
       title: z.string(),
       subtitle: z.string().optional(),
@@ -62,7 +62,7 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       ({ title, subtitle, outputPath, direction, nodes, edges, steps, autoplay, stepMs }) => {
       const { written } = app.players.writeFlow(outputPath, { type, title, subtitle, direction, nodes, edges, steps, autoplay, stepMs });
       const st = steps?.length ? `, ${steps.length} step(s)` : " (static)";
-      return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)${st}\nOpen in a browser${steps?.length ? " and press Play (or ← → / space)." : "."}${flowIconWarning(app, nodes)}${iconSetNotice(app)}`, written);
+      return text(`${t.noun} saved: ${outputPath}\n${nodes.length} node(s), ${edges.length} edge(s)${st}\nOpen in a browser${steps?.length ? " and press Play (or ← → / space)." : "."}${flowIconWarning(app, nodes)}`, written);
     }),
     tool(`${type}_create`,
       `Start an incremental ${t.noun} draft. Returns a flowId; feed it to ${type}_add_nodes / ${type}_add_edges / ${type}_add_steps in any order, then ${type}_render to write the self-contained HTML.`,
@@ -97,7 +97,7 @@ export function flowTypeTools(app: Application, type: FlowType): ToolDef[] {
       { flowId: z.string(), outputPath: z.string(), keep: z.boolean().optional() },
       ({ flowId, outputPath, keep }) => {
       const { draft: d, written } = app.builders.renderFlow(flowId, outputPath, keep);
-      return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}${iconSetNotice(app)}`, written);
+      return text(`Rendered ${flowSummary(flowId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${flowIconWarning(app, d.nodes)}`, written);
     }),
   ];
 }

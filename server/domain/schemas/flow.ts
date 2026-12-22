@@ -36,7 +36,7 @@ export const flowNodeSchema = z.object({
   label: z.string().describe("Node label. Empty is allowed for initial/final markers."),
   sub: z.string().optional().describe("Second, smaller line under the label (e.g. a qualifier or actor)."),
   kind: flowNodeKindEnum.optional().describe("Shape/role. workflow: start|task|decision|subprocess|wait|end; dataflow: external|process|datastore; lifecycle: initial|state|choice|final. Defaults to 'task' (workflow), 'process' (dataflow), 'state' (lifecycle)."),
-  service: z.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm."),
+  service: z.string().optional().describe("Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams"),
   icon: z.string().optional().describe("Explicit icon reference — overrides `service`. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'aws-icons/user.svg')."),
   tone: flowToneEnum.optional().describe("Static accent for the node border/fill (independent of the walkthrough)."),
 });

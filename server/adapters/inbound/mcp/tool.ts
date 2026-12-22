@@ -7,7 +7,6 @@
 // generates the published tool contracts from the same list.
 import type { z } from "zod";
 import type { WrittenFile } from "#application/ports/index.ts";
-import type { Application } from "#application/index.ts";
 
 /** What a handler returns: the result text, and the files it wrote. */
 export interface ToolOutput {
@@ -33,13 +32,3 @@ export const jsonText = (v: unknown): ToolOutput => ({ text: JSON.stringify(v, n
 export const errorOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 export const toolError = (e: unknown): ToolOutput => ({ text: `Error: ${errorOf(e)}`, isError: true });
 export const failure = (t: string): ToolOutput => ({ text: t, isError: true });
-
-// When the icon SET is missing (not just one unresolved ref), every node renders
-// as a colored initial — and the generate call still "succeeds", so the user only
-// finds out when the file opens. Say it in the result the agent is already
-// reading, and name the one-call fix.
-export function iconSetNotice(app: Application): string {
-  if (app.icons.installed()) return "";
-  return "\n\n⚠️ The AWS Architecture Icons are not installed, so every node will render as a category-colored initial."
-    + "\nFix (once per machine): call setup_icons — it picks up an Icon-package*.zip (or older Asset-Package*.zip) from ~/Downloads, or returns the download link to relay to the user.";
-}

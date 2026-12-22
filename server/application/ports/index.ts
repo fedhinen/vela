@@ -66,19 +66,6 @@ export interface DrawioExporter {
   export(request: { inputPath: string; outputPath: string; format: "png" | "svg" | "pdf"; scale: number }): void;
 }
 
-/** The AWS Architecture Icons install (shared ~/.aws-architecture-icons or AWS_DIAGRAM_ICON_ROOT). */
-export interface IconInstaller {
-  /** The icon root this process resolves now. */
-  root(): string;
-  installed(): boolean;
-  /** Icon files (.png/.svg) under <root>/icons. */
-  count(): number;
-  /** Run the installer and return its output (throws `fetch-icons failed: …`). Absolute paths. */
-  install(options: { source?: string; dest?: string }): string;
-  /** Forget the resolved root and cached file list after an install. */
-  refresh(): void;
-}
-
 /** Builds the standalone page with custom layout components into the bundle cache. */
 export interface BundleBuilder {
   /** The default page (no custom components). */

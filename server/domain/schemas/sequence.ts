@@ -32,7 +32,7 @@ export const participantSchema = z.object({
   id: z.string().describe("Stable id referenced by messages (from/to) and notes/fragments."),
   label: z.string().describe("Header label shown on the lifeline (e.g. 'Lambda seed', 'RHBK')."),
   sub: z.string().optional().describe("Second header line, smaller (e.g. a package/qualifier like 'aft-seed-vault-rhbk')."),
-  service: z.string().optional().describe("Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path — call resolve_icon to confirm."),
+  service: z.string().optional().describe("Canonical AWS/service name used to AUTO-RESOLVE the header icon (e.g. 'AWS Lambda', 'Amazon DynamoDB', 'AWS Step Functions'). Same resolver as the architecture path"),
   icon: z.string().optional().describe("Explicit icon reference — overrides `service` resolution. Bare name resolves under icons/ (e.g. 'Arch_AWS-Lambda_48.png'); a prefixed path is used as-is ('tech-icons/vault.svg', 'tech-icons/keycloak.svg', 'aws-icons/user.svg'). Use for non-AWS/self-hosted lifelines (Vault, Keycloak/RHBK, GitLab, Zabbix)."),
   actor: z.boolean().optional().describe("Render as a UML stick-figure actor instead of a boxed service (for a human role like SA/Dev)."),
   stereotype: z.string().optional().describe("UML stereotype shown above a boxed header in guillemets (e.g. 'boundary', 'control', 'entity', 'service'). Ignored for actors."),

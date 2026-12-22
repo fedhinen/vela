@@ -60,7 +60,7 @@
             ]
           },
           "service": {
-            "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams — call resolve_icon to confirm.",
+            "description": "Canonical AWS/service name to AUTO-RESOLVE a small node icon (e.g. 'AWS Lambda', 'Amazon SQS'). Same resolver as the other diagrams",
             "type": "string"
           },
           "icon": {

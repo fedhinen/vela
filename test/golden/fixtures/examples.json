@@ -5023,34 +5023,6 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "resolve_icon": {
-        "type": "object",
-        "properties": {
-          "service": {
-            "description": "Service display name, e.g. 'Amazon RDS', 'AWS Lambda'",
-            "type": "string"
-          }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "setup_icons": {
-        "type": "object",
-        "properties": {
-          "source": {
-            "description": "Path to the icon package .zip (Icon-package_<date>.zip) (or an already-extracted directory). Omit to auto-detect the newest download.",
-            "type": "string"
-          },
-          "dest": {
-            "description": "Install somewhere other than the shared ~/.aws-architecture-icons cache.",
-            "type": "string"
-          },
-          "force": {
-            "description": "Re-install even when icons are already available.",
-            "type": "boolean"
-          }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
       "diagram_create": {
         "type": "object",
         "properties": {

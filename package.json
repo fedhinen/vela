@@ -15,8 +15,7 @@
   ],
   "author": "Amazon.com, Inc. or its affiliates",
   "bin": {
-    "sample-architecture-diagram-mcp-server": "mcp-server.js",
-    "fetch-icons": "scripts/fetch-icons.sh"
+    "sample-architecture-diagram-mcp-server": "mcp-server.js"
   },
   "main": "./dist/server/render.js",
   "exports": {
@@ -39,7 +38,6 @@
     "dist/index.html",
     "server/assets/*.json",
     "schema/",
-    "scripts/fetch-icons.sh",
     "skills/",
     "AGENTS.md",
     "THIRD-PARTY-LICENSES"
@@ -56,7 +54,6 @@
     "build:server": "node scripts/build-server.mjs",
     "build:inline": "node scripts/build-inline-scripts.mjs",
     "build:schema": "node scripts/build-schema.mjs",
-    "fetch-icons": "./scripts/fetch-icons.sh",
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node mcp-server.js",

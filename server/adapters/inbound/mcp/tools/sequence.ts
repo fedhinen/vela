@@ -9,7 +9,7 @@ import type { Application } from "#application/index.ts";
 import type { SequenceDraft } from "#application/use-cases/drafts.ts";
 import type { Participant } from "#domain/schemas/sequence.ts";
 import { participantSchema, messageSchema, noteSchema, eventSchema, fragmentSchema, groupSchema as seqGroupSchema } from "#domain/schemas/sequence.ts";
-import { iconSetNotice, text, tool } from "#adapters/inbound/mcp/tool.ts";
+import { text, tool } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
 function seqIconWarning(app: Application, participants: readonly Participant[]): string {
@@ -17,7 +17,7 @@ function seqIconWarning(app: Application, participants: readonly Participant[]):
   if (!unresolved.length) return "";
   const lines = unresolved.map(u => `  • "${u.id}" (service: ${JSON.stringify(u.service)})`).join("\n");
   return `\n\n⚠️ ${unresolved.length} participant(s) asked for an icon but none resolved (header shows a plain label):\n${lines}\n`
-    + `Fix: give a canonical AWS service name (call resolve_icon) or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
+    + `Fix: give a canonical AWS service name or an explicit \`icon\` (e.g. "tech-icons/vault.svg").`;
 }
 const seqSummary = (id: string, d: SequenceDraft) => `sequence ${id}: ${d.participants.length} participant(s), ${d.events.length} step(s), ${d.fragments.length} fragment(s), ${d.groups.length} group(s)`;
 
@@ -25,7 +25,7 @@ const seqSummary = (id: string, d: SequenceDraft) => `sequence ${id}: ${d.partic
 export function sequenceTools(app: Application): ToolDef[] {
   return [
     tool("generate_sequence_diagram",
-      "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg) — call resolve_icon to confirm.",
+      "Generate an ANIMATED, self-contained HTML sequence diagram in ONE call (no CDN, opens under file://). Full UML vocabulary: lifelines with execution/activation bars, sync (filled) / async (open) / reply (dashed) arrowheads, «create» & destroy(✕) messages, found/lost boundary dots, stick-figure actors, participant stereotypes, aggregation boxes (groups), and combined fragments (alt/opt/loop/par/break/critical/ref/neg/assert). Plays step by step: each message draws its arrow, active participants light up, and a synced side panel shows title/description/proof/code. For staged assembly use sequence_create + sequence_add_* + sequence_render. Lifeline icons auto-resolve from each participant's `service` (or explicit `icon`, e.g. tech-icons/vault.svg).",
       {
     title: z.string(),
     subtitle: z.string().optional(),
@@ -42,7 +42,7 @@ export function sequenceTools(app: Application): ToolDef[] {
     const { written } = app.players.writeSequence(outputPath, { title, subtitle, participants, events, fragments, groups, autoActivate, autoplay, stepMs });
     const frag = fragments?.length ? `, ${fragments.length} fragment(s)` : "";
     const grp = groups?.length ? `, ${groups.length} group(s)` : "";
-    return text(`Animated sequence diagram saved: ${outputPath}\n${participants.length} participant(s), ${events.length} step(s)${frag}${grp}\nOpen in a browser and press Play (or ← → / space).${seqIconWarning(app, participants)}${iconSetNotice(app)}`, written);
+    return text(`Animated sequence diagram saved: ${outputPath}\n${participants.length} participant(s), ${events.length} step(s)${frag}${grp}\nOpen in a browser and press Play (or ← → / space).${seqIconWarning(app, participants)}`, written);
   }),
     tool("sequence_create",
       "Start an incremental sequence-diagram draft. Returns a sequenceId; feed it to sequence_add_participants / sequence_add_messages / sequence_add_notes / sequence_add_fragments / sequence_add_groups in any order, then sequence_render to write the animated HTML.",
@@ -91,7 +91,7 @@ export function sequenceTools(app: Application): ToolDef[] {
       { sequenceId: z.string(), outputPath: z.string(), keep: z.boolean().optional() },
       ({ sequenceId, outputPath, keep }) => {
     const { draft: d, written } = app.builders.renderSequence(sequenceId, outputPath, keep);
-    return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${seqIconWarning(app, d.participants)}${iconSetNotice(app)}`, written);
+    return text(`Rendered ${seqSummary(sequenceId, d)} → ${outputPath}${keep ? " (draft kept)" : " (draft cleared)"}${seqIconWarning(app, d.participants)}`, written);
   }),
   ];
 }

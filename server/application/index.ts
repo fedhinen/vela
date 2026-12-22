@@ -8,7 +8,6 @@ import { createArchitecture } from "#application/use-cases/architecture.ts";
 import { createPlayers } from "#application/use-cases/players.ts";
 import { createBuilders } from "#application/use-cases/builders.ts";
 import { createExport } from "#application/use-cases/export.ts";
-import { createIcons } from "#application/use-cases/icons.ts";
 import { createCatalog } from "#application/use-cases/catalog.ts";
 
 export type { AppDeps } from "#application/use-cases/deps.ts";
@@ -23,7 +22,6 @@ export function createApplication(deps: AppDeps) {
     players,
     builders: createBuilders(deps, rendering, players),
     export: createExport(deps),
-    icons: createIcons(deps),
     catalog: createCatalog(),
   };
 }

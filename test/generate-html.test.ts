@@ -16,7 +16,7 @@ function iconDataOf(html: string): Record<string, string> {
 // fresh clone / CI has no icons at all. Tests that assert base64 INLINING only
 // make sense when the icons are actually present; gate them on the SAME resolver
 // the generator uses (repo assets/ or the shared per-machine cache) so the suite
-// is green with or without `fetch-icons.sh` having run.
+// is green with or without the icon set installed.
 const ICONS_PRESENT = hasIcons(iconRoot());
 
 describe('generateHtml — arch data wiring', () => {

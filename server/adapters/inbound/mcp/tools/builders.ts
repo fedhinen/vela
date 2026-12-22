@@ -11,7 +11,7 @@ import type { DiagramDraft } from "#application/use-cases/drafts.ts";
 import { formatValidationReport } from "#domain/architecture/validate.ts";
 import { formatLayoutWarnings } from "#domain/render/spec.ts";
 import { serviceSchema, connectionSchema, groupSchema, stepSchema, tabSchema, sequenceSchema, captionSchema, htmlDiagramInputSchema } from "#domain/schemas/architecture.ts";
-import { iconSetNotice, text, tool, toolError } from "#adapters/inbound/mcp/tool.ts";
+import { text, tool, toolError } from "#adapters/inbound/mcp/tool.ts";
 import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 
 const draftSummary = (id: string, d: DiagramDraft) => `draft ${id}: ${d.services.length} service(s), ${d.connections.length} connection(s), ${d.groups.length} group(s), ${d.steps.length} step(s)${d.tabs?.length ? `, ${d.tabs.length} tab(s)` : ""}`;
@@ -76,7 +76,7 @@ export function builderTools(app: Application): ToolDef[] {
     let r;
     try { r = await app.builders.renderDiagram(draftId, outputPath, { keep, layout, writeSpec }); } catch (e) { return toolError(e); }
     const { report, warnings } = r;
-    return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${r.jsonPath ? `\nElements JSON: ${r.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}${iconSetNotice(app)}`, r.written);
+    return text(`Rendered ${draftSummary(draftId, d)} → ${outputPath}${r.layout ? ` (layout: ${r.layout})` : ""}${r.jsonPath ? `\nElements JSON: ${r.jsonPath}` : ""}${keep ? " (draft kept)" : " (draft cleared)"}${formatValidationReport(report)}${formatLayoutWarnings(warnings)}`, r.written);
   }),
   ];
 }
