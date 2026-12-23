@@ -4,6 +4,12 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-22
+
+- **Docs — logo:** `assets/logo.svg` (a sail drawn as a diagram: three nodes,
+  three edges) and light / dark lockups, shown at the top of the README. The
+  README documents code mode and the Kubernetes, AWS, Google Cloud and Azure
+  providers.
 - **Added — code mode:** `VELA_CODE_MODE=1` serves `code`, `save_snippet`
   and `delete_snippet` (Cloudflare's `@cloudflare/codemode` durable runtime):
   the agent writes a JS async arrow function calling `vela.<tool>(args)`,
