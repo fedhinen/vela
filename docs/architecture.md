@@ -64,7 +64,7 @@ exports one record (`providers/index.ts` → `Provider`):
   and is what `auto_generate_diagram` and `validate_diagram` use: an
   undrawable service is refused / reported, never drawn as an empty box.
 * `iconStyle(key, category)` — the draw.io style: AWS4 `resourceIcon` on the
-  category colour, Azure `img/lib/azure2/…svg` images, `mxgraph.gcp2.<key>`,
+  category colour, Azure `img/lib/azure2/…svg` images, GCP Icons inline SVG images, `mxgraph.ibm_cloud.<key>`,
   `mxgraph.kubernetes.icon2;prIcon=<key>`.
 * `shapes()` — what `list_shapes({ provider })` returns.
 

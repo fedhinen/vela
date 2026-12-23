@@ -22,7 +22,8 @@ const isObj = (v: Json | undefined): v is JsonObj => !!v && typeof v === 'object
 
 // A JSON Schema `now` accepts every input `base` accepted and requires nothing
 // new: same keywords and values, except that objects may gain properties that
-// are not required. Returns the incompatibilities found (empty = compatible).
+// are not required and enums may gain values. Returns the incompatibilities
+// found (empty = compatible).
 function compatible(base: Json, now: Json | undefined, path: string): string[] {
   if (!isObj(base)) return JSON.stringify(base) === JSON.stringify(now) ? [] : [`${path}: changed`];
   if (!isObj(now)) return [`${path}: removed`];
@@ -38,6 +39,11 @@ function compatible(base: Json, now: Json | undefined, path: string): string[] {
       const a = JSON.stringify([...(Array.isArray(v) ? v : [])].sort());
       const b = JSON.stringify([...(Array.isArray(now.required) ? now.required : [])].sort());
       if (a !== b) out.push(`${path}: required ${a} → ${b}`);
+    } else if (k === 'enum' && Array.isArray(v)) {
+      // An enum may gain values (a new provider): every old value must still be accepted.
+      const n = Array.isArray(now.enum) ? now.enum : [];
+      const lost = v.filter(x => !n.some(y => JSON.stringify(y) === JSON.stringify(x)));
+      if (lost.length) out.push(`${path}.enum: lost ${JSON.stringify(lost)}`);
     } else if (Array.isArray(v)) {
       const n = now[k];
       if (!Array.isArray(n) || n.length !== v.length) out.push(`${path}.${k}: changed`);

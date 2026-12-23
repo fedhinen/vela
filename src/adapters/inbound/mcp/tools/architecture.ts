@@ -23,7 +23,7 @@ export function generateTools(app: Application): ToolDef[] {
       id: z.string(),
       provider: providerSchema.optional(),
       service: z.string().describe("Canonical service name of its provider (e.g. 'Amazon S3', 'Azure Functions', 'Cloud Run', 'Deployment'); the shape is deduced from it when `shape` is omitted."),
-      shape: z.string().optional().describe("Shape of its provider — AWS4: lambda, fargate, rds, s3…; azure: function_apps, sql_database…; gcp: cloud_run, cloud_sql…; k8s: pod, deploy, svc… (see list_shapes). Omitted, it is deduced from `service`."),
+      shape: z.string().optional().describe("Shape of its provider — AWS4: lambda, fargate, rds, s3…; azure: function_apps, sql_database…; gcp: cloud_run, cloud_sql…; k8s: pod, deploy, svc…; ibm: ibm-cloud--virtual-server-vpc, object-storage… (see list_shapes). Omitted, it is deduced from `service`."),
       category: z.enum(["compute", "storage", "database", "networking", "security", "integration", "analytics", "ai", "management", "general"]),
       label: z.string().optional().describe("Italic sub-label"),
       parentId: z.string().optional().describe("Id of the container (from `groups`) this service sits in. Enables arbitrary nesting; takes precedence over `subnet`."),

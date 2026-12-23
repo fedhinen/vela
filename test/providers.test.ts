@@ -19,7 +19,11 @@ describe('providers', () => {
     ['azure', 'Azure Functions', 'function_apps'],
     ['azure', 'Azure Cosmos DB', 'azure_cosmos_db'],
     ['gcp', 'Cloud Run', 'cloud_run'],
-    ['gcp', 'Pub/Sub', 'cloud_pubsub'],
+    ['gcp', 'Pub/Sub', 'pub_sub'],
+    ['gcp', 'Google Kubernetes Engine', 'kubernetes_engine'],
+    ['ibm', 'Virtual Server', 'ibm-cloud--virtual-server-vpc'],
+    ['ibm', 'IBM Cloud Kubernetes Service', 'ibm-cloud--kubernetes-service'],
+    ['ibm', 'Key Protect', 'ibm-cloud--key-protect'],
     ['k8s', 'Deployment', 'deploy'],
     ['k8s', 'StatefulSet', 'sts'],
   ])('%s resolves %s', (provider, name, key) => {
@@ -33,7 +37,9 @@ describe('providers', () => {
 
   it('styles each set the way draw.io draws it', () => {
     expect(providerOf('azure').iconStyle('function_apps')).toContain('image=img/lib/azure2/compute/Function_Apps.svg;');
-    expect(providerOf('gcp').iconStyle('cloud_run')).toContain('shape=mxgraph.gcp2.cloud_run;');
+    expect(providerOf('gcp').iconStyle('cloud_run')).toContain('shape=image;');
+    expect(providerOf('gcp').iconStyle('cloud_run')).toContain('image=data:image/svg+xml,');
+    expect(providerOf('ibm').iconStyle('object-storage')).toContain('shape=mxgraph.ibm_cloud.object-storage;');
     expect(providerOf('k8s').iconStyle('pod')).toContain('shape=mxgraph.kubernetes.icon2;prIcon=pod;');
     expect(providerGroupStyle('k8s-namespace')).toContain('dashed=1;');
     expect(providerGroupStyle('vpc')).toBeUndefined();
@@ -48,13 +54,15 @@ describe('providers', () => {
         { id: 'fn', service: 'AWS Lambda', category: 'compute' },
         { id: 'afn', provider: 'azure', service: 'Azure Functions', category: 'compute', parentId: 'az' },
         { id: 'run', provider: 'gcp', service: 'Cloud Run', category: 'compute' },
+        { id: 'vsi', provider: 'ibm', service: 'Virtual Server', category: 'compute' },
       ],
-      connections: [{ id: 'a', source: 'fn', target: 'afn' }, { id: 'b', source: 'afn', target: 'run' }],
+      connections: [{ id: 'a', source: 'fn', target: 'afn' }, { id: 'b', source: 'afn', target: 'run' }, { id: 'c', source: 'run', target: 'vsi' }],
     });
     const style = (id: string) => drawioCells(readFileSync(out, 'utf-8')).find(c => c.attrs.id === id)!.attrs.style;
     expect(style('svc-fn')).toContain('resIcon=mxgraph.aws4.lambda;');
     expect(style('svc-afn')).toContain('Function_Apps.svg');
-    expect(style('svc-run')).toContain('mxgraph.gcp2.cloud_run');
+    expect(style('svc-run')).toContain('image=data:image/svg+xml,');
+    expect(style('svc-vsi')).toContain('shape=mxgraph.ibm_cloud.ibm-cloud--virtual-server-vpc;');
     expect(style('az')).toContain('strokeColor=#0078D4;');
   });
 });

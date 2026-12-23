@@ -18,9 +18,10 @@ export const GROUP_VARIANT_IDS = [
   "azure-cloud", "azure-subscription", "azure-resource-group", "azure-region", "azure-vnet", "azure-subnet",
   "gcp-cloud", "gcp-project", "gcp-region", "gcp-zone", "gcp-vpc",
   "k8s-cluster", "k8s-namespace", "k8s-node",
+  "ibm-cloud", "ibm-region", "ibm-zone", "ibm-vpc", "ibm-subnet", "ibm-resource-group",
 ] as const;
-export const groupVariantSchema = z.enum(GROUP_VARIANT_IDS).describe("Container type. AWS: official AWS4 group icon + colour. azure-* / gcp-* / k8s-*: a container in the vendor's colour. `group` is a generic logical box.");
-export const providerSchema = z.enum(["aws", "azure", "gcp", "k8s"]).describe("Icon set of the service (default aws). azure: the Azure icons; gcp: Google Cloud; k8s: Kubernetes resources (pod, deployment, service, ingress, …).");
+export const groupVariantSchema = z.enum(GROUP_VARIANT_IDS).describe("Container type. AWS: official AWS4 group icon + colour. azure-* / gcp-* / k8s-* / ibm-*: a container in the vendor's colour. `group` is a generic logical box.");
+export const providerSchema = z.enum(["aws", "azure", "gcp", "k8s", "ibm"]).describe("Icon set of the service (default aws). azure: the Azure icons; gcp: the GCP Icons library; k8s: Kubernetes resources (pod, deployment, service, ingress, …); ibm: the IBM Cloud library.");
 
 // Author-facing text: a plain string or a per-language map { en: '…', pt: '…' }
 // (the .drawio takes the first value).

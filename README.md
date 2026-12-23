@@ -15,7 +15,7 @@ architectures with native icons, UML sequences, flows and nine typed diagrams.
 Every tool writes `.drawio` (one page per view); `export_diagram` turns one
 into PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
-- **Kubernetes · AWS · Google Cloud · Azure** — each service picks its vendor
+- **Kubernetes · AWS · Google Cloud · Azure · IBM Cloud** — each service picks its vendor
   with `provider`, and one diagram can mix them for multicloud.
 - **[Code mode](#code-mode)** — one `code` tool runs a JavaScript script over
   every tool, sandboxed in workerd.
@@ -27,7 +27,7 @@ into PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
 | Type | Tool | Example |
 |---|---|---|
-| Architecture (AWS, Azure, Google Cloud, Kubernetes, multicloud) | `auto_generate_diagram` (`generate_diagram` for manual x/y) | [↓](#architecture) |
+| Architecture (AWS, Azure, Google Cloud, Kubernetes, IBM Cloud, multicloud) | `auto_generate_diagram` (`generate_diagram` for manual x/y) | [↓](#architecture) |
 | UML sequence | `generate_sequence_diagram` (or `sequence` in `auto_generate_diagram`, as a second page) | [↓](#sequence) |
 | Workflow | `generate_workflow_diagram` | [↓](#workflow) |
 | Data flow (DFD) | `generate_dataflow_diagram` | [↓](#data-flow) |
@@ -86,7 +86,7 @@ dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 | `generate_workflow_diagram` · `generate_dataflow_diagram` · `generate_lifecycle_diagram` | Flows in one call |
 | `generate_typed_diagram` | One typed diagram; `diagram` follows `get_schema({ name: "typed/<kind>" })` and an invalid one is refused with the spec's messages |
 | `export_diagram` | `.drawio` → PNG / SVG / PDF (draw.io CLI) |
-| `list_shapes` | The shape names of a provider (`aws`, `azure`, `gcp`, `k8s`) |
+| `list_shapes` | The shape names of a provider (`aws`, `azure`, `gcp`, `k8s`, `ibm`); every icon is listed in [docs/ICONS.md](docs/ICONS.md) |
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
 11 tools in all ([code mode](#code-mode) serves 3 instead). Every input is
@@ -153,8 +153,9 @@ multi-account, AZs, on-prem): declare `groups` (`id`, `label`, `parent?`,
 `corporate-data-center`, `on-premises`; `azure-cloud`, `azure-subscription`,
 `azure-resource-group`, `azure-region`, `azure-vnet`, `azure-subnet`;
 `gcp-cloud`, `gcp-project`, `gcp-region`, `gcp-zone`, `gcp-vpc`; `k8s-cluster`,
-`k8s-namespace`, `k8s-node`. A service takes `provider` (`aws` by default,
-`azure`, `gcp`, `k8s`) and that vendor's service name (`"Azure Functions"`,
+`k8s-namespace`, `k8s-node`; `ibm-cloud`, `ibm-region`, `ibm-zone`, `ibm-vpc`,
+`ibm-subnet`, `ibm-resource-group`. A service takes `provider` (`aws` by default,
+`azure`, `gcp`, `k8s`, `ibm`) and that vendor's service name (`"Azure Functions"`,
 `"Cloud Run"`, `"Deployment"`). Azure icons are the `img/lib/azure2/*.svg`
 images draw.io ships: they show in draw.io (desktop, web, VS Code) and in
 `export_diagram` output, but a viewer that is not draw.io may leave them

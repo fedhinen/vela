@@ -7,9 +7,10 @@
 import { aws } from "#domain/providers/aws/index.ts";
 import { azure } from "#domain/providers/azure/index.ts";
 import { gcp } from "#domain/providers/gcp/index.ts";
+import { ibm } from "#domain/providers/ibm/index.ts";
 import { k8s } from "#domain/providers/k8s/index.ts";
 
-export const PROVIDER_IDS = ["aws", "azure", "gcp", "k8s"] as const;
+export const PROVIDER_IDS = ["aws", "azure", "gcp", "k8s", "ibm"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export interface Provider {
@@ -19,7 +20,7 @@ export interface Provider {
   iconStyle(key: string, category?: string): string;
   shapes(): Record<string, readonly string[]>;
 }
-const PROVIDERS: Record<ProviderId, Provider> = { aws, azure, gcp, k8s };
+const PROVIDERS: Record<ProviderId, Provider> = { aws, azure, gcp, k8s, ibm };
 
 export const providerOf = (id: string | undefined): Provider => PROVIDERS[(id ?? "aws") as ProviderId] ?? aws;
 
@@ -46,6 +47,12 @@ const GROUPS: Record<string, { stroke: string; dashed?: boolean }> = {
   "k8s-cluster": { stroke: "#326CE5" },
   "k8s-namespace": { stroke: "#326CE5", dashed: true },
   "k8s-node": { stroke: "#5F6B7A" },
+  "ibm-cloud": { stroke: "#1192E8" },
+  "ibm-region": { stroke: "#1192E8", dashed: true },
+  "ibm-zone": { stroke: "#1192E8", dashed: true },
+  "ibm-vpc": { stroke: "#1192E8" },
+  "ibm-subnet": { stroke: "#1192E8", dashed: true },
+  "ibm-resource-group": { stroke: "#878D96", dashed: true },
 };
 export const PROVIDER_GROUP_VARIANTS = Object.keys(GROUPS) as readonly string[];
 
