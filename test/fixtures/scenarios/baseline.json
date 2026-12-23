@@ -5,13 +5,15 @@
     "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
-    "crossings": 0,
+    "crossings": 1,
     "bends": 6,
     "jogs": 0,
-    "length": 1812,
-    "area": 621600,
-    "areaPerNode": 62160,
-    "aspect": 2.32
+    "length": 1792,
+    "area": 641300,
+    "areaPerNode": 64130,
+    "aspect": 2.28,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "dataflow": {
     "overlaps": 0,
@@ -25,7 +27,9 @@
     "length": 2989,
     "area": 388212,
     "areaPerNode": 48527,
-    "aspect": 3.24
+    "aspect": 3.24,
+    "nearMisses": 7,
+    "uneven": 0
   },
   "event-driven": {
     "overlaps": 0,
@@ -33,13 +37,15 @@
     "edgeThroughLabel": 0,
     "outsideParent": 0,
     "diagonals": 0,
-    "crossings": 0,
+    "crossings": 1,
     "bends": 16,
     "jogs": 0,
-    "length": 4672,
-    "area": 878532,
-    "areaPerNode": 67579,
-    "aspect": 1.71
+    "length": 4662,
+    "area": 912500,
+    "areaPerNode": 70192,
+    "aspect": 1.71,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "gcp-serverless": {
     "overlaps": 0,
@@ -50,24 +56,12 @@
     "crossings": 0,
     "bends": 6,
     "jogs": 0,
-    "length": 1143,
-    "area": 224349,
-    "areaPerNode": 24928,
-    "aspect": 3.53
-  },
-  "inventory": {
-    "overlaps": 0,
-    "edgeThroughNode": 1,
-    "edgeThroughLabel": 18,
-    "outsideParent": 0,
-    "diagonals": 0,
-    "crossings": 10,
-    "bends": 72,
-    "jogs": 0,
-    "length": 15996,
-    "area": 2041080,
-    "areaPerNode": 127568,
-    "aspect": 1.04
+    "length": 1172,
+    "area": 233812,
+    "areaPerNode": 25979,
+    "aspect": 3.46,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "k8s-app": {
     "overlaps": 0,
@@ -78,10 +72,12 @@
     "crossings": 0,
     "bends": 10,
     "jogs": 0,
-    "length": 2345,
-    "area": 774257,
-    "areaPerNode": 64521,
-    "aspect": 1.84
+    "length": 2314,
+    "area": 810700,
+    "areaPerNode": 67558,
+    "aspect": 1.81,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "lifecycle": {
     "overlaps": 0,
@@ -95,7 +91,9 @@
     "length": 2780,
     "area": 295120,
     "areaPerNode": 32791,
-    "aspect": 4.8
+    "aspect": 4.8,
+    "nearMisses": 13,
+    "uneven": 0
   },
   "multi-account": {
     "overlaps": 0,
@@ -106,10 +104,12 @@
     "crossings": 0,
     "bends": 18,
     "jogs": 0,
-    "length": 5540,
-    "area": 1064280,
-    "areaPerNode": 96753,
-    "aspect": 3.61
+    "length": 5538,
+    "area": 1103200,
+    "areaPerNode": 100291,
+    "aspect": 3.52,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "multicloud": {
     "overlaps": 0,
@@ -120,10 +120,12 @@
     "crossings": 0,
     "bends": 6,
     "jogs": 0,
-    "length": 1979,
-    "area": 660790,
-    "areaPerNode": 50830,
-    "aspect": 3.38
+    "length": 1990,
+    "area": 679500,
+    "areaPerNode": 52269,
+    "aspect": 3.36,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "serverless": {
     "overlaps": 0,
@@ -134,10 +136,12 @@
     "crossings": 0,
     "bends": 8,
     "jogs": 0,
-    "length": 1702,
-    "area": 534014,
-    "areaPerNode": 48547,
-    "aspect": 2.8
+    "length": 1688,
+    "area": 558000,
+    "areaPerNode": 50727,
+    "aspect": 2.76,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "three-tier": {
     "overlaps": 0,
@@ -146,12 +150,14 @@
     "outsideParent": 0,
     "diagonals": 0,
     "crossings": 0,
-    "bends": 20,
+    "bends": 14,
     "jogs": 0,
-    "length": 6278,
-    "area": 1518660,
-    "areaPerNode": 116820,
-    "aspect": 2.58
+    "length": 4262,
+    "area": 1363200,
+    "areaPerNode": 104862,
+    "aspect": 2.7,
+    "nearMisses": 0,
+    "uneven": 0
   },
   "workflow": {
     "overlaps": 0,
@@ -165,6 +171,8 @@
     "length": 1905,
     "area": 344760,
     "areaPerNode": 31342,
-    "aspect": 5.1
+    "aspect": 5.1,
+    "nearMisses": 20,
+    "uneven": 0
   }
 }

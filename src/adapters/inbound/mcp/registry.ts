@@ -13,7 +13,6 @@ import { catalogTools } from "#adapters/inbound/mcp/tools/catalog.ts";
 import { sequenceTools } from "#adapters/inbound/mcp/tools/sequence.ts";
 import { flowTools } from "#adapters/inbound/mcp/tools/flow.ts";
 import { typedTools } from "#adapters/inbound/mcp/tools/typed.ts";
-import { inventoryTools } from "#adapters/inbound/mcp/tools/inventory.ts";
 import { createContracts, getSchemaTool } from "./contracts.ts";
 import type { Contracts } from "./contracts.ts";
 import type { ToolDef } from "./tool.ts";
@@ -26,7 +25,6 @@ export interface ToolRegistry {
 export function createToolRegistry(app: Application): ToolRegistry {
   const tools: ToolDef[] = [
     ...generateTools(app),
-    ...inventoryTools(app),
     ...checkTools(app),
     ...exportTools(app),
     ...catalogTools(app),

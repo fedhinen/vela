@@ -13,7 +13,7 @@ import type { ToolDef } from "#adapters/inbound/mcp/tool.ts";
 export function generateTools(app: Application): ToolDef[] {
   return [
     tool("auto_generate_diagram",
-      "Generate a fully positioned architecture .drawio diagram — AWS by default; Azure, Google Cloud and Kubernetes services via each service's `provider`, in one diagram if needed (multicloud). Computes layout (left→right flow by default, or a grid inventory with layout:'grid'), nested containers, and orthogonal edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
+      "Generate a fully positioned architecture .drawio diagram — AWS by default; Azure, Google Cloud and Kubernetes services via each service's `provider`, in one diagram if needed (multicloud). Computes layout (left→right flow by default, or a packed grid with layout:'grid'), nested containers, and orthogonal edge routing with the shared ELK compound engine — no manual x/y. Containers: pass `groups` + services' `parentId` for arbitrary nesting (multi-VPC, accounts, AZs, on-prem), OR just `subnet` on services for the classic single AWS Cloud → VPC → public/private subnet tree.",
       {
     title: z.string(),
     subtitle: z.string().optional(),
@@ -47,7 +47,7 @@ export function generateTools(app: Application): ToolDef[] {
     })).optional().describe("Explicit containers for arbitrary topologies. Services join one via `parentId`. Omit to derive the classic AWS Cloud → VPC → subnet tree from each service's `subnet`."),
     includeUsers: z.boolean().optional().default(true).describe("Adds a Users icon (id \"users\") outside the cloud; drawn only when a connection uses source or target \"users\"."),
     direction: z.enum(["LR", "TB"]).optional().describe("Layout flow: LR = left→right, landscape (default); TB = top→bottom. layout 'flow' only."),
-    layout: z.enum(["flow", "grid"]).optional().describe("flow = laid out by the connections (default); grid = account inventory: each container packs its resources in a near-square grid and the canvas grows as a landscape rectangle, connections move nothing."),
+    layout: z.enum(["flow", "grid"]).optional().describe("flow = laid out by the connections (default); grid = many resources, few connections: each container packs its resources in a near-square grid and the canvas grows as a landscape rectangle, connections move nothing."),
     sequence: sequenceSchema.optional().describe("A UML sequence of the same system, written as a second page (\"Sequence\") of the same .drawio. Use the architecture's wording for its participants."),
   },
       async ({ title, subtitle, outputPath, region, services, connections, groups, includeUsers, direction, layout: mode, sequence }) => {

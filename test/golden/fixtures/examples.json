@@ -732,42 +732,6 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "import_inventory": {
-        "type": "object",
-        "properties": {
-          "paths": {
-            "minItems": 1,
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Files or directories to read (absolute, or relative to the server's working directory)."
-          },
-          "outputPath": {
-            "type": "string",
-            "description": "Output .drawio file path"
-          },
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "region": {
-            "description": "Region label of the region container (e.g. us-east-1).",
-            "type": "string"
-          },
-          "inventoryPath": {
-            "description": "Also write the intermediate inventory JSON (services, groups, connections) here, ready to edit and pass to auto_generate_diagram.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "paths",
-          "outputPath"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
       "validate_diagram": {
         "type": "object",
         "properties": {

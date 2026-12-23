@@ -4,6 +4,20 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+- **Breaking — `import_inventory` removed:** the server no longer reads
+  Terraform, CloudFormation, AWS Config or AWS CLI files. The agent builds
+  `services` / `groups` / `connections` the way that fits (a script, `terraform
+  show -json`, docs, the user) and calls `auto_generate_diagram`. The `yaml`
+  dependency is gone with it. 11 tools remain.
+- **Layout — alignment:** after ELK, icons within 24 px of a shared axis are
+  put on it (10 px grid), containers grow to hold their contents and sibling
+  containers share their edges (a stacked column stretches to its
+  neighbour's height); routes follow their icons and stay orthogonal. Two new
+  scores, `nearMisses` and `uneven`, are 0 on every architecture scenario
+  (were up to 18 and 5); area +3–5%.
+- **Layout — back edges:** an arrow ELK lays out against the flow is laid
+  out again reversed and kept when the routes get shorter (three-tier: edge
+  length −33%, no loop around the VPC).
 - **Added — multicloud:** a service takes `provider` (`aws` default, `azure`,
   `gcp`, `k8s`) and is drawn with the icons draw.io ships for it; providers mix
   in one diagram. New container variants `azure-*`, `gcp-*`, `k8s-*`;

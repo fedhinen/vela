@@ -26,6 +26,8 @@ export interface Score {
   area: number;           // content bounding box (px²)
   areaPerNode: number;
   aspect: number;         // long side / short side
+  nearMisses: number;     // icon pairs whose centres are 1–20 px off a shared axis
+  uneven: number;         // containers whose neighbours reach further and leave a ragged edge
 }
 
 const SKIP = /^(title|subtitle|legend|type-legend|users-container)/;
@@ -140,6 +142,24 @@ export function scoreDrawio(xml: string, page?: string): Score {
   for (let i = 0; i < paths.length; i++) for (let j = i + 1; j < paths.length; j++)
     for (const [a, b] of segs(paths[i].line)) for (const [c, d] of segs(paths[j].line)) if (properCross(a, b, c, d)) crossings++;
 
+  // Alignment: almost-aligned icons read as a mistake; so do neighbouring boxes of other sizes.
+  let nearMisses = 0, uneven = 0;
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = center(boxes[i].icon), b = center(boxes[j].icon);
+    for (const d of [Math.abs(a.x - b.x), Math.abs(a.y - b.y)]) if (d >= 1 && d <= 20) nearMisses++;
+  }
+  // A container is uneven when a sibling beside it reaches further up/down (left/right)
+  // and no sibling of its own column (row) fills that stretch.
+  for (const g of groups) {
+    const a = absOf(g.attrs.id)!;
+    const sibs = groups.filter(o => o !== g && o.attrs.parent === g.attrs.parent).map(o => absOf(o.attrs.id)!);
+    const beside = sibs.filter(b => a.y < b.y + b.h && b.y < a.y + a.h), over = sibs.filter(b => a.x < b.x + b.w && b.x < a.x + a.w);
+    const top = Math.min(a.y, ...beside.map(b => b.y)), bottom = Math.max(a.y + a.h, ...beside.map(b => b.y + b.h));
+    const left = Math.min(a.x, ...over.map(b => b.x)), right = Math.max(a.x + a.w, ...over.map(b => b.x + b.w));
+    const filled = (lo: number, hi: number, k: 'y' | 'x') => hi - lo < 0.5 || over.concat(beside).some(b => k === 'y' ? b.x < a.x + a.w && a.x < b.x + b.w && b[k] < hi && b[k] + b.h > lo : b.y < a.y + a.h && a.y < b.y + b.h && b[k] < hi && b[k] + b.w > lo);
+    if (!filled(top, a.y, 'y') || !filled(a.y + a.h, bottom, 'y') || !filled(left, a.x, 'x') || !filled(a.x + a.w, right, 'x')) uneven++;
+  }
+
   const all = [...boxes.flatMap(b => b.all), ...groups.map(g => absOf(g.attrs.id)!)];
   const minX = Math.min(...all.map(b => b.x)), minY = Math.min(...all.map(b => b.y));
   const W = Math.max(...all.map(b => b.x + b.w)) - minX, H = Math.max(...all.map(b => b.y + b.h)) - minY;
@@ -149,6 +169,7 @@ export function scoreDrawio(xml: string, page?: string): Score {
     crossings, bends, jogs, length: Math.round(length), area,
     areaPerNode: Math.round(area / Math.max(1, nodes.length)),
     aspect: Math.round((Math.max(W, H) / Math.max(1, Math.min(W, H))) * 100) / 100,
+    nearMisses, uneven,
   };
 }
 

@@ -16,7 +16,8 @@ src/
                                engine.ts (createCompoundLayout over the port)
       engines/                 elk.ts, dagre.ts — the only importers of elkjs / dagre;
                                index.ts wires the production compound layout (ELK)
-    architecture/              compound / grid layout → draw.io XML; validateDiagram (rule codes + auto-repair)
+    architecture/              compound / grid layout, align (axes, even containers) → draw.io XML;
+                               validateDiagram (rule codes + auto-repair)
     sequence/, flow/           UML sequence and workflow / data-flow / lifecycle → draw.io XML
     typed/                     the nine typed kinds: <kind>.ts (spec) + drawio-<kind>.ts (generator),
                                index.ts (registry), validate.ts, style.ts, drawio-typed.ts
@@ -25,8 +26,6 @@ src/
         services.ts, service-icons.ts   service display name → icon → AWS4 shape
         shapes.ts                       DRAWIO_SHAPES (list_shapes), shapeForService
         groups.ts                       container variants (VPC, subnet, account…) → mxgraph.aws4 groups
-        inventory/                      import_inventory: parsers (Terraform HCL / JSON / state,
-                                        CloudFormation, AWS Config, AWS CLI), resource kinds, relations
   application/                 use cases — orchestrate the domain through ports; no Node APIs
     ports/index.ts             driven ports (below)
     index.ts                   createApplication(deps) → every use case
@@ -34,7 +33,6 @@ src/
       deps.ts                  AppDeps
       files.ts                 write through the Workspace, report WrittenFile[]
       architecture.ts          auto / manual architecture .drawio (multi-page), validate_diagram
-      inventory.ts             import_inventory
       players.ts               sequence, flow and typed diagrams → .drawio
       export.ts                .drawio → PNG / SVG / PDF
       catalog.ts               list_shapes
@@ -42,7 +40,7 @@ src/
   adapters/
     inbound/mcp/
       tool.ts                  ToolDef (name, description, Zod shape, handler → { text, isError?, written? })
-      tools/*.ts               the 12 tools, by area
+      tools/*.ts               the 11 tools, by area
       registry.ts              every tool in registration order + its contracts
       contracts.ts             tool inputs as tools/list announces them, openapi.yaml, get_schema
       server.ts, stdio.ts      createMcpServer (tools + schema://<name> resources); the stdio transport
@@ -80,8 +78,7 @@ the shapes draw.io knows under an older name in `aws/stencils.ts`.
 Containers: the AWS4 group styles (`aws/groups.ts`), plus `azure-*`, `gcp-*`
 and `k8s-*` variants drawn as rectangles in the vendor's colour
 (`providerGroupStyle`). Still AWS-only: the implicit AWS Cloud → VPC → subnet
-tree from `subnet` (`layout/membership.ts`), users / external actors, and
-`import_inventory`. OCI has no icon set in draw.io yet.
+tree from `subnet` (`layout/membership.ts`), users / external actors. OCI has no icon set in draw.io yet.
 
 ## Layout quality
 

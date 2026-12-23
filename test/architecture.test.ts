@@ -26,8 +26,8 @@ const IMPORT = /(?:^|\n)\s*(?:import|export)\s(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)
 const imports = (src: string) => [...src.matchAll(IMPORT)].map((m) => m[1] ?? m[2]);
 
 const LAYERS = ['domain', 'application', 'adapters', 'main'];
-// Pure libraries (no I/O): zod for schemas, yaml to read CloudFormation templates.
-const PURE_PACKAGES = new Set(['zod', 'yaml']);
+// Pure libraries (no I/O): zod for schemas.
+const PURE_PACKAGES = new Set(['zod']);
 // The graph layout libraries, behind the LayoutEngine port.
 const LAYOUT_PACKAGES = new Set(['elkjs', 'dagre']);
 const ALLOWED: Record<string, string[]> = {

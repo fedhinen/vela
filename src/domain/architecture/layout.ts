@@ -11,6 +11,7 @@ import { elkLayout as coreElkLayout } from "#domain/layout/engines/index.ts";
 import type { Membership, ResolvedGroup } from "#domain/layout/membership.ts";
 import type { DrawioConnection, DrawioGroup, DrawioPoint, DrawioService } from "./drawio-xml.ts";
 import { gridLayout, ICON, CELL_W, CELL_H, GAP } from "./gridLayout.ts";
+import { align } from "./align.ts";
 
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -126,12 +127,33 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     const edges = connections
       .filter(c => ids.has(c.source) && ids.has(c.target))
       .map(c => ({ id: c.id, source: c.source, target: c.target }));
-    const { nodes, edgePaths } = await elkLayout(serviceNodes, edges, membership, { direction, geometry: ICON_GEOMETRY, groups: groupsForLayout });
+    const opts = { direction, geometry: ICON_GEOMETRY, groups: groupsForLayout };
+    let { nodes, edgePaths } = await elkLayout(serviceNodes, edges, membership, opts);
+    // A connection between two containers that also talk the other way closes a
+    // cycle ELK breaks by looping that arrow around everything. Lay those out
+    // reversed (a short forward route) and turn the route back; keep the shorter.
+    const along = (id: string) => { const n = nodes.find(m => m.id === id)?.position; return (direction === "TB" ? n?.y : n?.x) ?? 0; };
+    const back = new Set(edges.filter(e => along(e.target) < along(e.source)).map(e => e.id));
+    if (back.size) {
+      const second = await elkLayout(serviceNodes, edges.map(e => (back.has(e.id) ? { ...e, source: e.target, target: e.source } : e)), membership, opts);
+      for (const id of back) second.edgePaths[id]?.reverse();
+      if (pathLength(second.edgePaths) < pathLength(edgePaths)) ({ nodes, edgePaths } = second);
+    }
     for (const n of nodes) {
       const x = Math.round(n.position?.x || 0), y = Math.round(n.position?.y || 0);
       if (n.type === "group") groupBox.set(n.id, { x, y, w: Math.round(n.style?.width || 0), h: Math.round(n.style?.height || 0) });
       else svcPos.set(n.id, { x, y });
     }
+    // Icons onto shared axes, containers fitted and evened out; routes follow.
+    const names = new Map(services.map(s => {
+      const n = nameBox(s);
+      return [s.id, direction === "TB" ? { x: ICON + 4, y: (ICON - n.height) / 2, w: n.width, h: n.height } : { x: (ICON - n.width) / 2, y: ICON + 2, w: n.width, h: n.height }];
+    }));
+    const parentOf = new Map<string, string | undefined>([
+      ...services.map(s => [s.id, membership[s.id]] as const),
+      ...groupsForLayout.map(g => [g.id, g.parent] as const),
+    ]);
+    align({ icon: ICON, services: svcPos, names, groups: groupBox, parentOf, pad: ICON_GEOMETRY.elkGroupPad, padTop: ICON_GEOMETRY.elkGroupPadTop, routes: edgePaths, ends: new Map(edges.map(e => [e.id, e])) });
     // ELK's orthogonal route, ends included: pinned as exit/entry ratios on the
     // icons so draw.io draws ELK's route instead of re-anchoring the ends.
     for (const [id, pts] of Object.entries(edgePaths)) paths[id] = pts.map(p => ({ x: Math.round(p.x + OFFSET_X), y: Math.round(p.y + OFFSET_Y) }));
@@ -158,6 +180,11 @@ export async function computeLayout(spec: LayoutInput): Promise<DrawioLayout> {
     return { ...c, points: pts.slice(1, -1), exitX: ratio(a.x, s.x), exitY: ratio(a.y, s.y), entryX: ratio(b.x, t.x), entryY: ratio(b.y, t.y) };
   });
   return { services: positioned, connections: connectionsOut, groups };
+}
+
+/** Total length of the routes (orthogonal, so |dx| + |dy| per segment). */
+function pathLength(paths: Record<string, DrawioPoint[]>): number {
+  return Object.values(paths).reduce((sum, pts) => sum + pts.slice(1).reduce((s, p, i) => s + Math.abs(p.x - pts[i].x) + Math.abs(p.y - pts[i].y), 0), 0);
 }
 
 /**

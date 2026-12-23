@@ -13,18 +13,10 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
   Kubernetes through each service's `provider` (mix them for multicloud). `shape` may be omitted (deduced from the
   service name; a name that resolves to nothing is refused). `sequence` adds a
   UML sequence as a second page of the same file.
-- **`import_inventory`** — an existing account drawn from its infrastructure
-  files: pass `paths` (files or folders) of Terraform (`.tf`, `terraform show
-  -json`, `.tfstate`), CloudFormation / SAM / CDK templates (JSON or YAML), AWS
-  Config items or AWS CLI `describe-*`/`list-*` output. It places resources in
-  region → VPC → subnet (or a container per service), counts IAM / log groups /
-  security groups, and derives the relations (API Gateway, SQS, DynamoDB, S3,
-  SNS, EventBridge → Lambda; WAF → protected resource; CloudFront → origin;
-  Route 53 → target; load balancer → targets via target groups; NAT → IGW).
-  Its report lists relations whose other end was not found: add the missing
-  source (e.g. a CLI dump of target health or Route 53 records) and run again.
-  `inventoryPath` writes the intermediate JSON to edit and re-render with
-  `auto_generate_diagram` (`layout: 'grid'`).
+- **An existing account** — the server reads no infrastructure files. Build
+  `services` / `groups` / `connections` yourself from whatever fits (`terraform
+  show -json`, `terraform graph`, AWS CLI, docs, the user) and pass them to
+  `auto_generate_diagram` (`layout: 'grid'` for many resources).
 - **`generate_diagram`** — only when you need manual x/y control.
 - **`generate_sequence_diagram`** — a UML sequence alone.
 - **`generate_workflow_diagram` / `generate_dataflow_diagram` /
@@ -96,6 +88,9 @@ omitted. Use the vendor's own service name and let the shape be deduced:
 - `k8s`: `"Ingress"`, `"Service"`, `"Deployment"`, `"StatefulSet"`, `"Pod"`,
   `"ConfigMap"`, `"Secret"`, `"Persistent Volume Claim"`, `"HPA"`…
 
+Azure icons are draw.io's `img/lib/azure2/*.svg` images: they render in
+draw.io and through `export_diagram`, not necessarily in other viewers.
+
 A name that resolves to no icon is refused with the services named: pass a
 `shape` from `list_shapes({ provider })`. For a multicloud view, give each
 cloud its own top-level container (`aws-cloud`, `azure-cloud`, `gcp-cloud`)
@@ -118,9 +113,12 @@ Azure: `azure-cloud`, `azure-subscription`, `azure-resource-group`,
     (`direction: 'LR'`; `'TB'` for top→bottom, names then sit right of the
     icons), with ELK's orthogonal routes.
     Users (only when a connection uses `users`) and `external` actors sit in
-    the graph, outside every container.
-  - `layout: 'grid'` — an account **inventory** (many resources, few
-    connections): each container packs its resources in a near-square grid
+    the graph, outside every container. After ELK, icons within 24 px of a
+    shared axis are put on it (10 px grid), containers grow to hold their
+    contents, and sibling containers side by side (stacked) share their top
+    and bottom (left and right) edges.
+  - `layout: 'grid'` — many resources, few connections (an account
+    overview): each container packs its resources in a near-square grid
     and containers are packed in rows, so the canvas grows as a rectangle.
     Group resources by service with `variant: 'group'` containers.
     Eight or more same-type lines from one resource into one container are

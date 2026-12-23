@@ -67,7 +67,6 @@ dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 | Tool | Purpose |
 |------|---------|
 | `auto_generate_diagram` | Architecture `.drawio`, auto-laid-out (ELK) — the main one. `shape` may be omitted (deduced from the service name); `sequence` adds a UML sequence page |
-| `import_inventory` | Account inventory `.drawio` (grid) with relations, read from Terraform, CloudFormation/CDK, AWS Config or AWS CLI files |
 | `generate_diagram` | Architecture `.drawio` with manual x/y positions |
 | `validate_diagram` | Lint services / connections / groups: dangling endpoints, duplicate ids, services with no drawable icon, broken parents, group cycles (stable rule codes, optional auto-repair) |
 | `generate_sequence_diagram` | UML sequence `.drawio` in one call |
@@ -77,7 +76,7 @@ dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 | `list_shapes` | The shape names of a provider (`aws`, `azure`, `gcp`, `k8s`) |
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
-12 tools in all. Every input is described by a
+11 tools in all. Every input is described by a
 JSON Schema served by `get_schema` (and as `schema://<name>` resources).
 
 ## Architecture: groups and nesting
@@ -93,7 +92,10 @@ multi-account, AZs, on-prem): declare `groups` (`id`, `label`, `parent?`,
 `gcp-cloud`, `gcp-project`, `gcp-region`, `gcp-zone`, `gcp-vpc`; `k8s-cluster`,
 `k8s-namespace`, `k8s-node`. A service takes `provider` (`aws` by default,
 `azure`, `gcp`, `k8s`) and that vendor's service name (`"Azure Functions"`,
-`"Cloud Run"`, `"Deployment"`). Third-party actors take
+`"Cloud Run"`, `"Deployment"`). Azure icons are the `img/lib/azure2/*.svg`
+images draw.io ships: they show in draw.io (desktop, web, VS Code) and in
+`export_diagram` output, but a viewer that is not draw.io may leave them
+blank. Third-party actors take
 `external: true`; connections take a `type` (`network`, `iam`, `event`, `data`)
 that sets their colour and dash.
 
@@ -403,7 +405,14 @@ npm run typecheck          # strict tsc over src/
 npm run build              # bundle src/ into bin/vela-mcp.js (not committed)
 npm test                   # build, then vitest
 npm start                  # run the server over stdio
+npm run score              # layout scores of test/fixtures/scenarios (Node ≥ 22.18)
 ```
+
+`npm run score -- <dir> --png` leaves the `.drawio` files (and PNGs, with
+draw.io desktop installed) in `<dir>`; `--baseline` rewrites the baseline that
+`test/layout-quality.test.ts` enforces. `scripts/build-catalogs.mjs`
+regenerates the provider icon catalogs: it needs draw.io desktop, `npx` and
+Node ≥ 22.18.
 
 The code is a hexagonal layout under `src/` — see
 [docs/architecture.md](docs/architecture.md) — and the agent-facing authoring

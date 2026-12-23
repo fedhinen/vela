@@ -1,1 +1,0 @@
-{"TargetGroups":[{"TargetGroupName":"web-tg","TargetGroupArn":"arn:aws:elasticloadbalancing:us-east-1:111:targetgroup/web-tg/fedcba9876543210","LoadBalancerArns":["arn:aws:elasticloadbalancing:us-east-1:111:loadbalancer/app/front/0123456789abcdef"]}]}

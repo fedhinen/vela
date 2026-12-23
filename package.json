@@ -45,13 +45,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node bin/vela-mcp.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "score": "node scripts/score-layouts.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "dagre": "^0.8.5",
     "elkjs": "^0.9.3",
-    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "overrides": {
