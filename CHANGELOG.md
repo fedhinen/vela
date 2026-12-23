@@ -4,6 +4,8 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+## [3.1.1] — 2026-12-23
+
 - **Changed — code mode snippets follow XDG:** the default `VELA_CODEMODE_DIR`
   is now `$XDG_DATA_HOME/vela/codemode` (`~/.local/share/vela/codemode`)
   instead of `~/.vela/codemode`. To keep saved snippets:
