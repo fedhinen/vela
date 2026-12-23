@@ -136,7 +136,8 @@ async () => {
 
 The answer is `{ executionId, result, logs? }`; `save_snippet({ name,
 executionId, description? })` keeps a script that worked. Snippets live in
-`VELA_CODEMODE_DIR` (default `~/.vela/codemode`) across restarts. Scripts run
+`VELA_CODEMODE_DIR` (default `$XDG_DATA_HOME/vela/codemode`, i.e.
+`~/.local/share/vela/codemode`) across restarts. Scripts run
 in workerd through Miniflare: no network, no filesystem, only `vela.*` and
 `codemode.*`, 60 s per script (a script that hangs restarts the sandbox). The
 `schema://` resources are not served in this mode; use `vela.get_schema`.

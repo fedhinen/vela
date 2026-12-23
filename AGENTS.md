@@ -65,7 +65,8 @@ async () => {
 
 - The answer is `{ executionId, result, logs? }`. `save_snippet({ name,
   executionId, description? })` keeps a script that worked; snippets live in
-  `VELA_CODEMODE_DIR` (default `~/.vela/codemode`) across restarts.
+  `VELA_CODEMODE_DIR` (default `$XDG_DATA_HOME/vela/codemode`, i.e.
+  `~/.local/share/vela/codemode`) across restarts.
 - The script runs in workerd (Miniflare, a Dynamic Worker per call): no
   network, no filesystem, only `vela.*` and `codemode.*`. 60 s per script —
   a script that hangs (even `while(true){}`) restarts the sandbox. The first
