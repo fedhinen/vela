@@ -1,6 +1,6 @@
 {
   "name": "vela-diagram-mcp",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "MCP server that writes editable draw.io diagrams: AWS architectures with native AWS4 shapes, UML sequences, flows and nine typed diagrams.",
   "type": "module",
   "license": "MIT-0",

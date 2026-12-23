@@ -4,6 +4,20 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-23
+
+- **Added — IBM Cloud:** `provider: "ibm"` draws from draw.io's IBM Cloud
+  library (`mxgraph.ibm_cloud`); the sidebar titles resolve (`"Virtual
+  Server"`, `"Kubernetes Service"`, `"Key Protect"`…). Containers `ibm-cloud`,
+  `ibm-region`, `ibm-zone`, `ibm-vpc`, `ibm-subnet`, `ibm-resource-group`.
+- **Changed — Google Cloud uses GCP Icons:** `provider: "gcp"` draws the
+  "GCP Icons" library (SVGs inlined in the style) instead of the gcp2
+  stencils. Service names resolve as before; shape keys follow the icon
+  titles (`cloud_pubsub` → `pub_sub`, `container_engine` → `kubernetes_engine`).
+- **Docs — icon catalog:** `docs/ICONS.md` lists every entry of the AWS, Azure,
+  Kubernetes, GCP Icons and IBM Cloud libraries (title → shape key), generated
+  with `node scripts/build-catalogs.mjs` from the installed draw.io.
+
 ## [3.1.1] — 2026-12-23
 
 - **Changed — code mode snippets follow XDG:** the default `VELA_CODEMODE_DIR`
