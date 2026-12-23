@@ -36,7 +36,7 @@
     "THIRD-PARTY-LICENSES"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22.19"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -45,19 +45,22 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node bin/vela-mcp.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "score": "node scripts/score-layouts.ts"
   },
   "dependencies": {
+    "@cloudflare/codemode": "^0.5.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "dagre": "^0.8.5",
     "elkjs": "^0.9.3",
+    "miniflare": "^5.20261217.1",
     "zod": "^4.6.7"
   },
   "overrides": {
     "esbuild": "$esbuild"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/dagre": "^0.7.52",
     "@types/node": "^22.20.5",
     "ajv": "^8.20.0",

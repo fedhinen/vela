@@ -23,5 +23,5 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "bin"]
+  "exclude": ["node_modules", "bin", "src/adapters/inbound/mcp/codemode/worker.ts"]
 }

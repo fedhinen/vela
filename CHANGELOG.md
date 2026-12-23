@@ -4,6 +4,16 @@ All notable changes to vela (formerly the AWS Architecture Diagram MCP server) a
 
 ## [Unreleased]
 
+- **Added — code mode:** `VELA_CODE_MODE=1` serves `code`, `save_snippet`
+  and `delete_snippet` (Cloudflare's `@cloudflare/codemode` durable runtime):
+  the agent writes a JS async arrow function calling `vela.<tool>(args)`,
+  discovers tools with `codemode.search` / `describe` and reruns saved
+  scripts with `codemode.run`. Scripts run in workerd through Miniflare (no
+  network, no fs, 60 s; a hung script restarts the sandbox); snippets persist
+  in `VELA_CODEMODE_DIR` (default `~/.vela/codemode`). Off by default.
+- **Breaking — Node ≥ 22.19:** required by Miniflare (code mode). New
+  dependencies: `@cloudflare/codemode`, `miniflare` (installs workerd,
+  ~150 MB).
 - **Breaking — `import_inventory` removed:** the server no longer reads
   Terraform, CloudFormation, AWS Config or AWS CLI files. The agent builds
   `services` / `groups` / `connections` the way that fits (a script, `terraform

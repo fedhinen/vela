@@ -1,0 +1,9 @@
+{
+  // The Code Mode host (src/adapters/inbound/mcp/codemode/worker.ts) runs in
+  // workerd, not Node: type-checked against the Workers types. Bundled by
+  // scripts/build.mjs into bin/codemode-worker.js.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["@cloudflare/workers-types"], "lib": ["ES2023"] },
+  "include": ["src/adapters/inbound/mcp/codemode/worker.ts"],
+  "exclude": []
+}

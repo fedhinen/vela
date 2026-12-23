@@ -7,13 +7,14 @@
 // the tools and renders one architecture and one sequence diagram (.drawio). Exits non-zero on any failure.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { execSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const EXPECTED_TOOLS = 12;
+const EXPECTED_TOOLS = 11;
 const out = mkdtempSync(join(tmpdir(), "diagram-smoke-"));
 const fail = (msg) => { console.error(`smoke: ${msg}`); process.exitCode = 1; };
 
@@ -36,3 +37,20 @@ try {
   await client.close();
   rmSync(out, { recursive: true, force: true });
 }
+
+// Code mode: one `code` call through workerd, started outside the package (as
+// npx does), then no workerd may outlive the server.
+const workerds = () => { try { return execSync("pgrep -f workerd", { encoding: "utf8" }).trim().split("\n").filter(Boolean).length; } catch { return 0; } };
+const before = workerds();
+const cm = new Client({ name: "smoke", version: "1" });
+await cm.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, "bin", "vela-mcp.js")], cwd: tmpdir(), env: { ...process.env, VELA_CODE_MODE: "1", VELA_CODEMODE_DIR: join(out, "codemode") }, stderr: "inherit" }));
+try {
+  const r = await cm.callTool({ name: "code", arguments: { code: "async () => (await vela.list_shapes({ provider: 'k8s' })) ? 'ok' : 'empty'" } });
+  if (r.isError || JSON.parse(r.content[0].text).result !== "ok") fail(`code mode: ${JSON.stringify(r.content).slice(0, 300)}`);
+} finally {
+  await cm.close();
+}
+await new Promise((r) => setTimeout(r, 2000));
+if (workerds() > before) fail("code mode: workerd still running after the server closed");
+if (!process.exitCode) console.log("smoke: code mode ok");
+rmSync(out, { recursive: true, force: true });

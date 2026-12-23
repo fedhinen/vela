@@ -29,6 +29,18 @@ at the end of this section):
     Copyright (c) 2012-2014 Chris Pettitt
     https://github.com/dagrejs/dagre
 
+  - @cloudflare/codemode 0.5.11 (bundled in bin/codemode-worker.js)
+    Copyright (c) Cloudflare, Inc.
+    https://github.com/cloudflare/agents
+
+  - acorn 8.19.2 (bundled in bin/codemode-worker.js)
+    Copyright (C) 2012-2022 by various contributors
+    https://github.com/acornjs/acorn
+
+  - miniflare 5.20261217.1
+    Copyright (c) Cloudflare, Inc.
+    https://github.com/cloudflare/workers-sdk
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

@@ -23,7 +23,7 @@ PNG, SVG or PDF. No HTML, no icons to download, no build step.
 
 ## Install
 
-Requires Node.js 18+. `npm ci` installs the dependencies and builds the
+Requires Node.js 22.19+. `npm ci` installs the dependencies and builds the
 bundle `bin/vela-mcp.js` (the `prepare` script):
 
 ```bash

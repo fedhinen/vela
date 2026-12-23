@@ -35,6 +35,44 @@ per view). Nothing else is produced: no HTML, no IaC, no prices.
   returns this server's own contract for any input — use it instead of
   guessing a field.
 
+## Code mode (`VELA_CODE_MODE=1`)
+
+Started with `VELA_CODE_MODE=1`, the server serves `code`, `save_snippet` and
+`delete_snippet` instead of the list above (Cloudflare's `@cloudflare/codemode`
+durable runtime). `code` takes a plain JavaScript async arrow function:
+
+- `vela.<tool>(args)` calls a tool and returns its result (JSON parsed when it
+  is JSON, else the text); an error or invalid arguments throw.
+- `codemode.search(query)` finds tools and snippets; `codemode.describe(
+  "vela.<tool>")` returns a tool's input as TypeScript — look it up before
+  the first call of a tool.
+- `codemode.run(name, input?)` runs a saved snippet.
+
+```js
+async () => {
+  const out = [];
+  for (const env of ["dev", "prod"]) {
+    out.push(await vela.auto_generate_diagram({
+      title: `API ${env}`, outputPath: `/tmp/api-${env}.drawio`,
+      services: [{ id: "fn", service: "AWS Lambda", category: "compute" },
+                 { id: "db", service: "Amazon DynamoDB", category: "database" }],
+      connections: [{ id: "c", source: "fn", target: "db", type: "data" }],
+    }));
+  }
+  return out;
+}
+```
+
+- The answer is `{ executionId, result, logs? }`. `save_snippet({ name,
+  executionId, description? })` keeps a script that worked; snippets live in
+  `VELA_CODEMODE_DIR` (default `~/.vela/codemode`) across restarts.
+- The script runs in workerd (Miniflare, a Dynamic Worker per call): no
+  network, no filesystem, only `vela.*` and `codemode.*`. 60 s per script —
+  a script that hangs (even `while(true){}`) restarts the sandbox. The first
+  call starts workerd (~0.5 s).
+- Await tool calls one at a time; return a short summary, not whole files.
+  The `schema://` resources are not served in this mode (`vela.get_schema`).
+
 ## Authoring a good architecture call
 
 1. **Name services canonically.** Use the official AWS name (e.g. `"Amazon
