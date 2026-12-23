@@ -1,11 +1,24 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.svg">
+    <img src="assets/logo-lockup.svg" alt="vela" width="336">
+  </picture>
+</p>
+
+<p align="center"><b>Describe a system, get an editable draw.io diagram.</b></p>
+
 # vela — draw.io diagrams over MCP
 
 An [MCP](https://modelcontextprotocol.io/) server that turns a described system
 into an **editable [draw.io](https://www.drawio.com/) file**: cloud
-architectures with the native AWS, Azure, Google Cloud and Kubernetes icons
-(mixed in one diagram for multicloud), UML sequences, flows and nine typed diagrams. Every
-tool writes `.drawio` (one page per view); `export_diagram` turns one into
-PNG, SVG or PDF. No HTML, no icons to download, no build step.
+architectures with native icons, UML sequences, flows and nine typed diagrams.
+Every tool writes `.drawio` (one page per view); `export_diagram` turns one
+into PNG, SVG or PDF. No HTML, no icons to download, no build step.
+
+- **Kubernetes · AWS · Google Cloud · Azure** — each service picks its vendor
+  with `provider`, and one diagram can mix them for multicloud.
+- **[Code mode](#code-mode)** — one `code` tool runs a JavaScript script over
+  every tool, sandboxed in workerd.
 
 > Provided "as is", for illustration and documentation. Review any diagram
 > before you rely on it.
@@ -76,8 +89,57 @@ dependencies and builds `bin/vela-mcp.js`, which `.mcp.json` starts.
 | `list_shapes` | The shape names of a provider (`aws`, `azure`, `gcp`, `k8s`) |
 | `get_schema` | Any published contract (also served as `schema://<name>` resources) |
 
-11 tools in all. Every input is described by a
-JSON Schema served by `get_schema` (and as `schema://<name>` resources).
+11 tools in all ([code mode](#code-mode) serves 3 instead). Every input is
+described by a JSON Schema served by `get_schema` (and as `schema://<name>`
+resources).
+
+## Code mode
+
+Start the server with `VELA_CODE_MODE=1` and it serves `code`, `save_snippet`
+and `delete_snippet` in place of the tools above (Cloudflare's
+`@cloudflare/codemode` durable runtime). Off by default.
+
+```json
+{
+  "mcpServers": {
+    "vela-code": {
+      "command": "node",
+      "args": ["/absolute/path/to/vela/bin/vela-mcp.js"],
+      "env": { "VELA_CODE_MODE": "1" }
+    }
+  }
+}
+```
+
+`code` takes a plain JavaScript async arrow function:
+
+- `vela.<tool>(args)` calls a tool and returns its result (JSON parsed when it
+  is JSON, else the text); an error or invalid arguments throw.
+- `codemode.search(query)` finds tools and snippets; `codemode.describe("vela.<tool>")`
+  returns a tool's input as TypeScript.
+- `codemode.run(name, input?)` runs a saved snippet.
+
+```js
+async () => {
+  const out = [];
+  for (const env of ["dev", "prod"]) {
+    out.push(await vela.auto_generate_diagram({
+      title: `API ${env}`, outputPath: `/tmp/api-${env}.drawio`,
+      services: [{ id: "fn", service: "AWS Lambda", category: "compute" },
+                 { id: "db", service: "Amazon DynamoDB", category: "database" }],
+      connections: [{ id: "c", source: "fn", target: "db", type: "data" }],
+    }));
+  }
+  return out;
+}
+```
+
+The answer is `{ executionId, result, logs? }`; `save_snippet({ name,
+executionId, description? })` keeps a script that worked. Snippets live in
+`VELA_CODEMODE_DIR` (default `~/.vela/codemode`) across restarts. Scripts run
+in workerd through Miniflare: no network, no filesystem, only `vela.*` and
+`codemode.*`, 60 s per script (a script that hangs restarts the sandbox). The
+`schema://` resources are not served in this mode; use `vela.get_schema`.
 
 ## Architecture: groups and nesting
 
